@@ -1,10 +1,22 @@
 """Actian: Ingres, Actian X, Vector and the Actian Data Platform, which share
 the Ingres protocol, SQL and drivers.
 
-Today an Ingres database is a source of the RDBMS ingestion
-(``source.type: ingres``): the pandas engine reads it through
-``debussy.provider.platform.actian.connection`` (ODBC or JDBC), and the Spark engine
-over JDBC (``debussy.engine.spark.jdbc``).
+* A source of the RDBMS ingestion (``source.type: ingres``): the pandas
+  engine reads it through ``debussy.provider.platform.actian.connection`` (ODBC or
+  JDBC), and the Spark engine over JDBC (``debussy.engine.spark.jdbc``).
+* The warehouse (``warehouse: {type: actian}``): the Actian Data Platform
+  Warehouse and the Actian Analytics Engine
+  (``debussy.provider.platform.actian.data_platform.warehouse``). In the environment,
+  a provider of type ``actian`` holds its ``connection_id`` (the connection
+  JSON, as for a source), and the warehouse names it::
+
+      providers:
+        google: {type: gcp, connection_id: google_cloud_debussy, project: ...}
+        actian: {type: actian, connection_id: actian_warehouse}
+      warehouse: {type: actian, provider: actian, catalog: <database>}
+
+  Storage stays with the cloud provider; the warehouse reads the raw vault
+  with its own credentials for the bucket.
 
 Two drivers, one per extra, chosen by the connection's ``driver`` key:
 
@@ -19,3 +31,6 @@ Two drivers, one per extra, chosen by the connection's ``driver`` key:
 
 #: Top-level module -> the extra that installs it (``debussy.provider.missing_extra``).
 EXTRAS = {"pyodbc": "actian", "jpype": "actian-jdbc"}
+
+#: The warehouses this provider implements (``debussy.provider.routing.warehouse``).
+WAREHOUSES = {"actian": "debussy.provider.platform.actian.data_platform.warehouse"}

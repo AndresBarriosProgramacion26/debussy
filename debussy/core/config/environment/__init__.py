@@ -271,11 +271,19 @@ class ConfigEnvironment:
             values["warehouse"] = self.warehouse.type
         values["catalog"] = self.catalog
         provider = self.warehouse_provider
+        storage = self.storage_provider
         if provider is not None:
             values["warehouse_connection_id"] = provider.connection_id
-            values["project"] = provider.project
-            values["region"] = provider.region
-            values["zone"] = provider.zone
+        # The project, region and zone of the warehouse's provider, else of
+        # the provider with storage (a warehouse that is a service of its
+        # own, such as Actian, has none).
+        for key in ("project", "region", "zone"):
+            for source in (provider, storage):
+                if source is not None and getattr(source, key):
+                    values[key] = getattr(source, key)
+                    break
+        if storage is not None:
+            values["storage_connection_id"] = storage.connection_id
         return {key: value for key, value in values.items() if value is not None}
 
     # -- providers -------------------------------------------------------
@@ -291,6 +299,13 @@ class ConfigEnvironment:
     @property
     def warehouse_provider(self) -> Provider | None:
         return self.provider(self.warehouse.provider if self.warehouse else None)
+
+    @property
+    def storage_provider(self) -> Provider | None:
+        """The provider with storage, when exactly one has it."""
+        storage = storage_schemes()
+        matches = [p for p in self.providers.values() if p.type in storage]
+        return matches[0] if len(matches) == 1 else None
 
     @property
     def warehouse_connection_id(self) -> str | None:
