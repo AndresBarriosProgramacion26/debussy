@@ -195,7 +195,7 @@ def test_warehouse_actions_need_a_configured_warehouse(monkeypatch):
     monkeypatch.delenv("DEBUSSY__NOCLOUD__WAREHOUSE", raising=False)
     dag = DAG(dag_id="no_warehouse", schedule=None, start_date=dt.datetime(2026, 1, 1))
     spec = TaskSpec(name="query", action="warehouse.query", params={"sql": "select 1"})
-    with pytest.raises(ValueError, match="one of: bigquery, duckdb"):
+    with pytest.raises(ValueError, match="one of: actian, bigquery, duckdb"):
         build_task(spec, dag=dag)
 
 

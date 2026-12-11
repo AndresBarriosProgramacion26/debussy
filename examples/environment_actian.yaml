@@ -1,0 +1,39 @@
+# The same layers as environment.yaml, with the Actian Data Platform Warehouse
+# (or the Actian Analytics Engine) as the warehouse: storage stays in Google
+# Cloud Storage, and the warehouse reads the raw vault from it with its own
+# credentials for the bucket.
+#
+# actian_warehouse is a connection id: locally the JSON object in
+# DEBUSSY__CONNECTION__ACTIAN_WAREHOUSE (keys in
+# debussy.provider.platform.actian.connection), on Airflow an Airflow connection.
+# Replace the placeholders before running it.
+providers:
+  main:
+    type: gcp
+    connection_id: google_cloud_debussy
+    project: my-gcp-project  # replace with your GCP project id
+    region: us-central1
+    zone: us-central1-a
+  actian:
+    type: actian
+    connection_id: actian_warehouse
+
+warehouse:
+  type: actian
+  provider: actian
+  catalog: my-database  # the warehouse's database
+
+layers:
+  transient:
+    landing_bucket: gs://my-landing-bucket  # replace every bucket with one of yours
+  raw:
+    raw_vault_bucket: gs://my-raw-vault-bucket
+    raw_dataset: debussy_raw
+  clean:
+    trusted_dataset: debussy_trusted
+  enhanced:
+    refined_dataset: debussy_refined
+  reverse_etl:
+    reverse_etl_dataset: debussy_reverse_etl
+    temp_dataset: debussy_temp
+    reverse_etl_bucket: gs://my-reverse-etl-bucket

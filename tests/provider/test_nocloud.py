@@ -71,7 +71,7 @@ def test_warehouse_type(monkeypatch):
     monkeypatch.setenv(core_warehouse.WAREHOUSE_TYPE_VARIABLE, "snowflake")
     assert warehouses.configured_warehouse() == "snowflake"
     with pytest.raises(
-        ValueError, match=r"the warehouses are \['bigquery', 'duckdb'\]"
+        ValueError, match=r"the warehouses are \['actian', 'bigquery', 'duckdb'\]"
     ):
         actions.resolve("warehouse.query")(sql="SELECT 1")
 
@@ -91,7 +91,7 @@ def test_a_local_run_without_a_warehouse_uses_duckdb(tmp_path, monkeypatch, capl
         "No warehouse configured: using the local DuckDB file "
         ".debussy/local/data/warehouse.duckdb and the storage folder "
         ".debussy/local/data/storage. Set the environment's warehouse to one of: "
-        "bigquery, duckdb."
+        "actian, bigquery, duckdb."
     )
     assert nocloud.storage_root() == tmp_path / ".debussy/local/data/storage"
     actions.resolve("warehouse.query")(sql="SELECT 1")
@@ -105,7 +105,7 @@ def test_airflow_needs_a_configured_warehouse(monkeypatch):
         warehouses.airflow_warehouse()
     assert str(error.value) == (
         "No warehouse configured: set the environment's warehouse to one of: "
-        "bigquery, duckdb."
+        "actian, bigquery, duckdb."
     )
     monkeypatch.setenv(core_warehouse.WAREHOUSE_TYPE_VARIABLE, "duckdb")
     assert warehouses.airflow_warehouse() == "duckdb"
@@ -113,6 +113,7 @@ def test_airflow_needs_a_configured_warehouse(monkeypatch):
 
 def test_the_providers_declare_their_warehouses():
     assert warehouses.registered() == {
+        "actian": "debussy.provider.platform.actian.data_platform.warehouse",
         "bigquery": "debussy.provider.cloud.gcp.bigquery.warehouse",
         "duckdb": "debussy.provider.cloud.nocloud.duckdb.warehouse",
     }
