@@ -59,8 +59,8 @@ Credentials stay in your shell: the script checks that the variables it needs
 are set, never reads or prints their values, and passes your environment on
 to each run. Airflow cases need the guide's section 4.1 done once (the
 ``debussy_tests.py`` loader in ``$AIRFLOW_HOME/dags``), or ``--setup-airflow``,
-which does the same in ``<home>/airflow`` (CI runs the SQLite and DuckDB
-cases on Airflow this way, with ``--strict``).
+which does the same in ``<home>/airflow`` (CI runs every SQLite and DuckDB
+case this way, with ``--strict``).
 
 Each run writes one log per case and ``summary.json`` under
 ``<home>/e2e/runs/<timestamp>/``; ``--rerun-failed`` reruns what failed in the
