@@ -58,7 +58,9 @@ keeps its own copy of ``sakila.db`` and the reverse ETL destination under
 Credentials stay in your shell: the script checks that the variables it needs
 are set, never reads or prints their values, and passes your environment on
 to each run. Airflow cases need the guide's section 4.1 done once (the
-``debussy_tests.py`` loader in ``$AIRFLOW_HOME/dags``).
+``debussy_tests.py`` loader in ``$AIRFLOW_HOME/dags``), or ``--setup-airflow``,
+which does the same in ``<home>/airflow`` (CI runs the SQLite and DuckDB
+cases on Airflow this way, with ``--strict``).
 
 Each run writes one log per case and ``summary.json`` under
 ``<home>/e2e/runs/<timestamp>/``; ``--rerun-failed`` reruns what failed in the
@@ -257,7 +259,7 @@ def skip_reason(case: Case, settings: Settings) -> str | None:
         variables.append(source["connection_variable"])
     if case.orchestrator == "airflow":
         if settings.venv_airflow is None:
-            return "venv_airflow not in the settings file"
+            return "no venv_airflow in the settings file"
         if not (settings.airflow_home / "dags" / "debussy_tests.py").exists():
             return "no Airflow loader: run the testing guide's section 4.1 once"
         variables += [
@@ -577,6 +579,52 @@ def prepare(
             raise SystemExit(f"Creating the Ingres source table failed: see {log.name}")
 
 
+#: The Airflow loader of the testing guide's section 4.1: it reads only the
+#: folders in ``DEBUSSY_TEST_PIPELINES``, with ``DEBUSSY_TEST_ENV``.
+AIRFLOW_LOADER = '''\
+"""The pipelines under test. DEBUSSY_TEST_ENV picks the environment and
+DEBUSSY_TEST_PIPELINES the folders (relative to this DAGs folder)."""
+
+import os
+
+from debussy.orchestrator.airflow import load_dags
+
+for folder in os.environ["DEBUSSY_TEST_PIPELINES"].split(":"):
+    load_dags(globals(), pipelines_dir=folder, environment_file=os.environ["DEBUSSY_TEST_ENV"])
+'''
+
+
+def setup_airflow(settings: Settings, log, dry_run: bool) -> None:
+    """The testing guide's section 4.1 in ``<home>/airflow``: the DAGs
+    folder with the ``tests`` link to ``<home>/pipelines/tests``, the
+    ``.airflowignore``, the loader (an existing one is kept) and the
+    metadata database."""
+    if settings.venv_airflow is None:
+        raise SystemExit("--setup-airflow needs venv_airflow in the settings file")
+    dags = settings.airflow_home / "dags"
+    if not dry_run:
+        dags.mkdir(parents=True, exist_ok=True)
+        tests = settings.home / "pipelines" / "tests"
+        tests.mkdir(parents=True, exist_ok=True)
+        link = dags / "tests"
+        if not link.exists():
+            link.symlink_to(tests, target_is_directory=True)
+        ignore = dags / ".airflowignore"
+        lines = ignore.read_text().splitlines() if ignore.exists() else []
+        if "tests/" not in lines:
+            ignore.write_text("\n".join([*lines, "tests/"]) + "\n")
+        loader = dags / "debussy_tests.py"
+        if not loader.exists():
+            loader.write_text(AIRFLOW_LOADER)
+    variables = {
+        "AIRFLOW_HOME": str(settings.airflow_home),
+        "AIRFLOW__CORE__LOAD_EXAMPLES": "False",
+    }
+    airflow = settings.tool(settings.venv_airflow, "airflow")
+    if not run_step(Step([airflow, "db", "migrate"], variables), log, dry_run):
+        raise SystemExit(f"airflow db migrate failed: see {log.name}")
+
+
 # --- Checks -------------------------------------------------------------------
 
 
@@ -762,6 +810,17 @@ def main(argv: list[str] | None = None) -> int:
         help="the cases that failed in the latest run",
     )
     parser.add_argument(
+        "--setup-airflow",
+        action="store_true",
+        help="prepare <home>/airflow for the Airflow cases (the guide's section 4.1)",
+    )
+    parser.add_argument(
+        "--strict",
+        action="store_true",
+        help="a case skipped for any reason but a source or warehouse left out "
+        "of the settings file fails the run (for CI)",
+    )
+    parser.add_argument(
         "--keep",
         action="store_true",
         help="keep the e2e source, storage and DuckDB files",
@@ -786,6 +845,9 @@ def main(argv: list[str] | None = None) -> int:
 
     folder = settings.e2e / "runs" / datetime.now().strftime("%Y%m%d-%H%M%S")
     folder.mkdir(parents=True, exist_ok=True)
+    if args.setup_airflow:
+        with open(folder / "setup-airflow.log", "w") as log:
+            setup_airflow(settings, log, args.dry_run)
     runnable = [c for c in cases if skip_reason(c, settings) is None]
     with open(folder / "prepare.log", "w") as log:
         prepare(runnable, settings, log, args.dry_run, args.keep)
@@ -811,7 +873,14 @@ def main(argv: list[str] | None = None) -> int:
         ", ".join(f"{n} {s.lower()}" for s, n in counts.items() if n),
         f"- logs in {folder}",
     )
-    return 1 if counts["FAIL"] else 0
+    blocked = [
+        r
+        for r in everything
+        if r.status == "SKIP" and not r.detail.endswith("not in the settings file")
+    ]
+    if counts["FAIL"] or (args.strict and blocked):
+        return 1
+    return 0
 
 
 if __name__ == "__main__":

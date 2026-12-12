@@ -55,7 +55,7 @@ def test_cases_are_skipped_with_a_reason(settings, monkeypatch):
     assert "bigquery not in the settings file" in matrix.skip_reason(bigquery, settings)
     airflow = matrix.Case("ingestion", "duckdb", "pandas", "airflow")
     assert (
-        matrix.skip_reason(airflow, settings) == "venv_airflow not in the settings file"
+        matrix.skip_reason(airflow, settings) == "no venv_airflow in the settings file"
     )
     monkeypatch.setenv("E2E_TEST_INGRES", "{}")
     assert matrix.skip_reason(ingres, settings) is None
@@ -98,4 +98,40 @@ def test_the_commands_of_a_case(settings):
     assert airflow[1].command[-1] == matrix.REVERSE_ETL_DATE
     assert airflow[1].variables["DEBUSSY_TEST_PIPELINES"] == (
         "tests/e2e/e2e_reverse_etl_duckdb_pandas_airflow"
+    )
+
+
+def test_setup_airflow_prepares_the_dags_folder(settings, monkeypatch):
+    settings.venv_airflow = settings.venv_local
+    commands = []
+    monkeypatch.setattr(
+        matrix, "run_step", lambda step, log, dry_run: commands.append(step) or True
+    )
+    case = matrix.Case("ingestion", "duckdb", "pandas", "airflow")
+    assert "no Airflow loader" in matrix.skip_reason(case, settings)
+    for _ in range(2):  # a second setup keeps what is there
+        matrix.setup_airflow(settings, io.StringIO(), dry_run=False)
+    dags = settings.airflow_home / "dags"
+    assert (dags / "tests").resolve() == settings.home / "pipelines" / "tests"
+    assert (dags / ".airflowignore").read_text() == "tests/\n"
+    assert "load_dags" in (dags / "debussy_tests.py").read_text()
+    assert [step.command[1:] for step in commands] == [["db", "migrate"]] * 2
+    assert matrix.skip_reason(case, settings) is None
+
+
+def test_strict_fails_on_a_case_that_cannot_run(settings, tmp_path, monkeypatch):
+    config = tmp_path / "e2e.toml"
+    monkeypatch.setattr(matrix, "prepare", lambda *args: None)
+    only = "flow=ingestion,source=sqlite,orchestrator=airflow,engine=pandas"
+    # No venv_airflow: the case is skipped, which --strict turns into a failure.
+    assert matrix.main(["--config", str(config), "--only", only, "--dry-run"]) == 0
+    assert (
+        matrix.main(["--config", str(config), "--only", only, "--dry-run", "--strict"])
+        == 1
+    )
+    # A warehouse left out of the settings file is skipped without failing.
+    only = "source=sqlite,warehouse=bigquery,orchestrator=local"
+    assert (
+        matrix.main(["--config", str(config), "--only", only, "--dry-run", "--strict"])
+        == 0
     )
