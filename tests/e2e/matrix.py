@@ -115,11 +115,14 @@ class Case:
 
     @property
     def id(self) -> str:
+        """``e2e_<orchestrator>_<engine>_<flow>_<from>_<to>``, in the
+        direction of the data: ``..._ingestion_sqlite_duckdb``,
+        ``..._reverse_etl_duckdb_sqlite``."""
         if self.flow == "ingestion":
-            parts = [self.source, self.warehouse, self.engine, self.orchestrator]
+            ends = [self.source, self.warehouse]
         else:
-            parts = [self.warehouse, self.engine, self.orchestrator]
-        return "e2e_" + "_".join([self.flow, *parts])
+            ends = [self.warehouse, "sqlite"]
+        return "_".join(["e2e", self.orchestrator, self.engine, self.flow, *ends])
 
     @property
     def movement(self) -> str:
@@ -135,18 +138,18 @@ class Case:
 
 
 def all_cases() -> list[Case]:
-    cases = [
-        Case("ingestion", warehouse, engine, orchestrator, source)
-        for warehouse, source, engine, orchestrator in itertools.product(
-            WAREHOUSES, SOURCES, ENGINES, ORCHESTRATORS
-        )
-    ]
-    cases += [
-        Case("reverse_etl", warehouse, engine, orchestrator)
-        for warehouse, engine, orchestrator in itertools.product(
-            WAREHOUSES, ENGINES, ORCHESTRATORS
-        )
-    ]
+    """Every case, in the order they run: by orchestrator (local first),
+    engine, flow, source and warehouse, as their ids read."""
+    cases = []
+    for orchestrator, engine in itertools.product(ORCHESTRATORS, ENGINES):
+        cases += [
+            Case("ingestion", warehouse, engine, orchestrator, source)
+            for source, warehouse in itertools.product(SOURCES, WAREHOUSES)
+        ]
+        cases += [
+            Case("reverse_etl", warehouse, engine, orchestrator)
+            for warehouse in WAREHOUSES
+        ]
     return cases
 
 
@@ -179,8 +182,8 @@ def select(cases: list[Case], wanted: dict[str, set[str]]) -> list[Case]:
         and not (case.flow == "reverse_etl" and "source" in wanted)
     ]
     needed = [d for case in chosen if (d := dependency(case)) and d not in chosen]
-    ordered = list(dict.fromkeys(needed + chosen))
-    return sorted(ordered, key=lambda case: FLOWS.index(case.flow))
+    # A reverse ETL case reads an ingestion that must run before it.
+    return list(dict.fromkeys(needed + chosen))
 
 
 @dataclass
@@ -714,6 +717,22 @@ class Result:
     source: str = ""
 
 
+#: The end of the skip reason of a case whose source or warehouse the
+#: settings file leaves out: not printed, only counted.
+NOT_CONFIGURED = "not in the settings file"
+
+
+def not_configured(result: Result) -> bool:
+    """Whether ``result`` was skipped because its source or warehouse is
+    left out of the settings file (``source ingres not in the settings
+    file``)."""
+    return (
+        result.status == "SKIP"
+        and result.detail.endswith(NOT_CONFIGURED)
+        and result.detail.split()[0] in ("source", "warehouse")
+    )
+
+
 def run_case(
     case: Case, settings: Settings, folder: Path, dry_run: bool, results: dict
 ) -> Result:
@@ -857,6 +876,10 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{case.id:55} ...", end="\r", flush=True)
         result = run_case(case, settings, folder, args.dry_run, results)
         results[case.id] = result
+        if not_configured(result):
+            if sys.stdout.isatty():
+                print(" " * 60, end="\r")
+            continue
         print(f"{case.id:55} {result.status:4} {result.seconds:6.0f}s  {result.detail}")
     extra = compare_hash_keys(list(results.values()))
     for result in extra:
@@ -869,15 +892,17 @@ def main(argv: list[str] | None = None) -> int:
         s: sum(r.status == s for r in everything)
         for s in ("PASS", "FAIL", "SKIP", "DRY")
     }
+    hidden = [r for r in everything if not_configured(r)]
+    if hidden:
+        names = sorted({r.detail.split()[1] for r in hidden})
+        print(
+            f"{len(hidden)} cases not configured ({', '.join(names)}): --list shows them"
+        )
     print(
         ", ".join(f"{n} {s.lower()}" for s, n in counts.items() if n),
         f"- logs in {folder}",
     )
-    blocked = [
-        r
-        for r in everything
-        if r.status == "SKIP" and not r.detail.endswith("not in the settings file")
-    ]
+    blocked = [r for r in everything if r.status == "SKIP" and not not_configured(r)]
     if counts["FAIL"] or (args.strict and blocked):
         return 1
     return 0

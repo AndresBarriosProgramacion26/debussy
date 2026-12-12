@@ -27,8 +27,22 @@ def test_every_combination_is_a_case():
     assert len(cases) == 2 * 3 * 2 * 2 + 3 * 2 * 2
     assert len({case.id for case in cases}) == len(cases)
     assert matrix.Case("ingestion", "actian", "spark", "airflow", "ingres").id == (
-        "e2e_ingestion_ingres_actian_spark_airflow"
+        "e2e_airflow_spark_ingestion_ingres_actian"
     )
+    assert matrix.Case("reverse_etl", "duckdb", "pandas", "local").id == (
+        "e2e_local_pandas_reverse_etl_duckdb_sqlite"
+    )
+    # Local first, then Airflow; in each, pandas then Spark; ingestions first.
+    assert [case.id for case in cases[:7]] == [
+        "e2e_local_pandas_ingestion_sqlite_duckdb",
+        "e2e_local_pandas_ingestion_sqlite_bigquery",
+        "e2e_local_pandas_ingestion_sqlite_actian",
+        "e2e_local_pandas_ingestion_ingres_duckdb",
+        "e2e_local_pandas_ingestion_ingres_bigquery",
+        "e2e_local_pandas_ingestion_ingres_actian",
+        "e2e_local_pandas_reverse_etl_duckdb_sqlite",
+    ]
+    assert cases[-1].id == "e2e_airflow_spark_reverse_etl_actian_sqlite"
 
 
 def test_a_filter_adds_the_ingestion_a_reverse_etl_reads():
@@ -36,7 +50,7 @@ def test_a_filter_adds_the_ingestion_a_reverse_etl_reads():
         matrix.all_cases(), matrix.parse_filter("flow=reverse_etl,warehouse=actian")
     )
     assert [case.id for case in chosen][0] == (
-        "e2e_ingestion_sqlite_actian_pandas_local"
+        "e2e_local_pandas_ingestion_sqlite_actian"
     )
     assert len(chosen) == 5
     only_sources = matrix.select(
@@ -97,7 +111,7 @@ def test_the_commands_of_a_case(settings):
     ]
     assert airflow[1].command[-1] == matrix.REVERSE_ETL_DATE
     assert airflow[1].variables["DEBUSSY_TEST_PIPELINES"] == (
-        "tests/e2e/e2e_reverse_etl_duckdb_pandas_airflow"
+        "tests/e2e/e2e_airflow_pandas_reverse_etl_duckdb_sqlite"
     )
 
 
@@ -135,3 +149,20 @@ def test_strict_fails_on_a_case_that_cannot_run(settings, tmp_path, monkeypatch)
         matrix.main(["--config", str(config), "--only", only, "--dry-run", "--strict"])
         == 0
     )
+
+
+def test_cases_not_configured_are_counted_not_printed(
+    settings, tmp_path, monkeypatch, capsys
+):
+    monkeypatch.setattr(matrix, "prepare", lambda *args: None)
+    only = "flow=ingestion,orchestrator=local,engine=pandas,source=sqlite"
+    assert (
+        matrix.main(
+            ["--config", str(tmp_path / "e2e.toml"), "--only", only, "--dry-run"]
+        )
+        == 0
+    )
+    output = capsys.readouterr().out
+    assert "e2e_local_pandas_ingestion_sqlite_duckdb" in output
+    assert "bigquery" not in output.splitlines()[0]
+    assert "2 cases not configured (actian, bigquery): --list shows them" in output
