@@ -82,7 +82,11 @@ def test_cases_are_skipped_with_a_reason(settings, monkeypatch):
         for source in matrix.SOURCES
         for engine in matrix.ENGINES
     ]
-    + [matrix.Case("reverse_etl", w, "spark", "local") for w in matrix.WAREHOUSES],
+    + [
+        matrix.Case("reverse_etl", warehouse, engine, "local")
+        for warehouse in matrix.WAREHOUSES
+        for engine in matrix.ENGINES
+    ],
     ids=lambda case: case.id,
 )
 def test_the_pipelines_plan(case, settings, monkeypatch):
@@ -100,13 +104,15 @@ def test_the_commands_of_a_case(settings):
     assert len(local) == 1
     assert "--storage-root" in local[0].command
     assert local[0].command[-4:-2] == ["--storage-root", str(settings.storage_root)]
-    assert "E2E_SQLITE_SAKILA_CONNECTION" in local[0].variables
+    assert matrix.SQLITE_SOURCE_VARIABLE in local[0].variables
     settings.venv_airflow = settings.venv_local
     airflow = matrix.steps(
         matrix.Case("reverse_etl", "duckdb", "pandas", "airflow"), settings
     )
+    # A reverse ETL runs twice.
     assert [step.command[1:3] for step in airflow] == [
         ["dags", "reserialize"],
+        ["dags", "test"],
         ["dags", "test"],
     ]
     assert airflow[1].command[-1] == matrix.REVERSE_ETL_DATE
@@ -166,3 +172,47 @@ def test_cases_not_configured_are_counted_not_printed(
     assert "e2e_local_pandas_ingestion_sqlite_duckdb" in output
     assert "bigquery" not in output.splitlines()[0]
     assert "2 cases not configured (actian, bigquery): --list shows them" in output
+
+
+def test_every_case_runs_its_example(settings):
+    """Each case takes its example, renamed: an example of its own per
+    source or warehouse and engine, with nothing but the names changed."""
+    import yaml
+
+    for case in matrix.all_cases():
+        assert matrix.example_file(case).exists(), case.id
+    case = matrix.Case("reverse_etl", "actian", "spark", "airflow")
+    pipeline = yaml.safe_load(matrix.write_pipeline(case, settings).read_text())
+    example = yaml.safe_load(matrix.example_file(case).read_text())
+    assert pipeline["name"] == pipeline["pipeline"]["id"] == case.id
+    assert pipeline["engine"] == example["engine"]
+    (movement,) = pipeline["movements"]
+    assert "sqlite_sakila_e2e_pandas_local " in movement["reverse_etl_query"]
+    assert f"{case.id}_films_per_actor" in movement["extraction_query_from_temp"]
+    assert (
+        movement["destination_uri"]
+        == "reverse_etl.films_per_actor_spark_airflow_actian"
+    )
+    ingestion = matrix.Case("ingestion", "duckdb", "pandas", "local", "ingres")
+    pipeline = yaml.safe_load(matrix.write_pipeline(ingestion, settings).read_text())
+    assert pipeline["source"]["connection"] == "env:E2E_TEST_INGRES"
+    assert pipeline["movements"][0]["name"] == "e2e_pandas_local"
+    assert (
+        "${E2E_LOCAL_PANDAS_INGESTION_INGRES_DUCKDB_WINDOW_START}"
+        in (pipeline["movements"][0]["extraction_query"])
+    )
+
+
+def test_a_changed_example_fails_its_cases(settings, tmp_path, monkeypatch):
+    example = tmp_path / "composition.yaml"
+    original = matrix.example_file(
+        matrix.Case("reverse_etl", "duckdb", "pandas", "local")
+    )
+    example.write_text(
+        original.read_text().replace("sqlite_sakila_film_actor", "other")
+    )
+    monkeypatch.setattr(matrix, "REPO", tmp_path)
+    monkeypatch.setattr(matrix, "example_file", lambda case: example)
+    case = matrix.Case("reverse_etl", "duckdb", "pandas", "local")
+    with pytest.raises(matrix.ExampleChanged, match="reverse_etl_query"):
+        matrix.write_pipeline(case, settings)

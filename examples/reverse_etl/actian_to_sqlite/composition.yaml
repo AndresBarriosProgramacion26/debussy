@@ -1,0 +1,45 @@
+# Reverse ETL from the Actian warehouse to SQLite: the films per actor of the
+# raw table that examples/data_ingestion/sqlite_sakila_ingestion loads into an
+# Actian environment, back to a SQLite file. The SQL is Actian's dialect, and
+# names tables <schema>.<table>. See README.md in this folder:
+#
+#   debussy run examples/reverse_etl/actian_to_sqlite/composition.yaml \
+#     --env my-actian-environment.yaml --logical-date 2022-01-01
+composition_type: reverse_etl_warehouse_to_rdbms
+name: reverse_etl_actian_to_sqlite
+pipeline:
+  id: reverse_etl_actian_to_sqlite
+  description: Reverse ETL of the films per actor from the Actian warehouse to a SQLite database file
+  schedule: null
+  max_active_runs: 1
+  start_date: {year: 2022, month: 1, day: 1}
+  tags:
+    - framework:debussy
+    - project:example
+    - destiny:sqlite
+    - type:reverse_etl
+    - tier:5
+  airflow:
+    default_args: {owner: debussy}
+movements:
+  - name: films_per_actor
+    reverse_etl_query: >
+      SELECT actor_id, count(*) AS films,
+      CAST('{{ logical_date }}' AS TIMESTAMP) AS execution_date,
+      CURRENT_TIMESTAMP AS load_ts
+      FROM ${DEBUSSY__RAW_DATASET}.sqlite_sakila_film_actor GROUP BY actor_id
+    reverse_etl_dataset_partition_type: DAY
+    reverse_etl_dataset_partition_field: execution_date
+    extraction_query_from_temp: >
+      SELECT actor_id, films, execution_date
+      FROM ${DEBUSSY__REVERSE_ETL_DATASET}.reverse_etl_actian_to_sqlite_films_per_actor
+      WHERE execution_date = CAST('{{{{ logical_date }}}}' AS TIMESTAMP)
+    output_config:
+      format: PARQUET
+      file_name: films_per_actor_{{ ds_nodash }}.parquet
+    destination_type: sqlite
+    destination_uri: reverse_etl.films_per_actor
+    destination_connection_id: sqlite_reverse_etl
+    # Rows read and written at a time (default 50000). The export may be many
+    # files (<file_name>-*.parquet); each batch is committed on its own.
+    # batch_size: 50000

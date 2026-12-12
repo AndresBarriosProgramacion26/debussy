@@ -342,7 +342,7 @@ def test_the_sqlite_example_loads_into_sqlite_locally():
     (task,) = [t for t in plan.tasks.values() if t.spec.action == "storage.to_rdbms"]
     assert task.spec.params["rdbms_type"] == "sqlite"
     assert task.spec.params["connection"] == "sqlite_reverse_etl"
-    assert task.spec.params["table_name"] == "synthetic_example"
+    assert task.spec.params["table_name"] == "reverse_etl.films_per_actor"
 
 
 def test_bigquery_timestamps_load_as_datetimes(destination):
