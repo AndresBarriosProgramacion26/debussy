@@ -376,3 +376,36 @@ def test_run_the_sqlite_example_with_no_cloud(tmp_path, monkeypatch, capsys):
         (2, 31, "2006-02-15", "incr", 32),
         (3, 17, "2006-02-15", "incr", 32),
     ]
+
+
+def test_query_truncates_only_its_partition(lake):
+    """A reverse ETL rerun replaces its day instead of adding the rows again."""
+    day = {"type": "DAY", "field": "d"}
+    for date in ("2022-01-01", "2022-01-02", "2022-01-01"):
+        sql = f"SELECT 1 AS a, TIMESTAMP '{date} 00:00:00' AS d"
+        partition = date.replace("-", "")
+        assert (
+            warehouse.query(
+                sql,
+                "p.out.days",
+                write_mode="truncate",
+                partitioning=day,
+                partition=partition,
+            )
+            == "1"
+        )
+    assert query("SELECT strftime(d, '%Y%m%d') FROM out.days ORDER BY d") == [
+        ("20220101",),
+        ("20220102",),
+    ]
+
+
+def test_the_logical_date_partition_of_each_partition_type():
+    assert core_warehouse.logical_date_partition("DAY") == (
+        "{{ logical_date.strftime('%Y%m%d') }}"
+    )
+    assert core_warehouse.logical_date_partition("hour") == (
+        "{{ logical_date.strftime('%Y%m%d%H') }}"
+    )
+    with pytest.raises(ValueError, match="WEEK"):
+        core_warehouse.logical_date_partition("WEEK")

@@ -114,3 +114,19 @@ def test_errors():
         )
     with pytest.raises(ValueError, match="<catalog>.<schema>.<table>"):
         bigquery_request("warehouse.update_table", {"table": "d.t"})
+
+
+def test_query_into_a_partition():
+    _, params = bigquery_request(
+        "warehouse.query",
+        {
+            "sql": "SELECT 1",
+            "destination_table": "p.d.t",
+            "write_mode": "truncate",
+            "partitioning": {"type": "DAY", "field": "_ts"},
+            "partition": "20220101",
+        },
+    )
+    query = params["configuration"]["query"]
+    assert query["destinationTable"]["tableId"] == "t$20220101"
+    assert query["writeDisposition"] == "WRITE_TRUNCATE"

@@ -297,3 +297,15 @@ layers:
     assert environment.storage_connection_id(environment.reverse_etl_bucket) == (
         "google_cloud_debussy"
     )
+
+
+def test_query_truncates_only_its_partition(database, monkeypatch):
+    calls = []
+    monkeypatch.setattr(db, "prepare_write", lambda *args: calls.append(args[1:]))
+    warehouse.query(
+        sql="SELECT 1 AS a",
+        destination_table="my-db.reverse_etl.films",
+        write_mode="truncate",
+        partition="20060215",
+    )
+    assert calls == [("reverse_etl", "films", "20060215", "truncate")]

@@ -100,7 +100,7 @@
             "destinationTable": {
               "datasetId": "debussy_reverse_etl",
               "projectId": "my-gcp-project",
-              "tableId": "reverse_etl_duckdb_to_sqlite_films_per_actor"
+              "tableId": "reverse_etl_duckdb_to_sqlite_films_per_actor${{ logical_date.strftime('%Y%m%d') }}"
             },
             "query": "SELECT actor_id, count(*) AS films, CAST('{{ logical_date }}' AS TIMESTAMP) AS execution_date, now() AS load_ts FROM debussy_raw.sqlite_sakila_film_actor GROUP BY actor_id\n",
             "timePartitioning": {
@@ -109,7 +109,7 @@
               "type": "DAY"
             },
             "useLegacySql": false,
-            "writeDisposition": "WRITE_APPEND"
+            "writeDisposition": "WRITE_TRUNCATE"
           }
         },
         "gcp_conn_id": "google_cloud_debussy",

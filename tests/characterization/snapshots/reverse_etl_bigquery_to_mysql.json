@@ -106,7 +106,7 @@
             "destinationTable": {
               "datasetId": "debussy_reverse_etl",
               "projectId": "my-gcp-project",
-              "tableId": "reverse_etl_bigquery_to_mysql_synthetic_example"
+              "tableId": "reverse_etl_bigquery_to_mysql_synthetic_example${{ logical_date.strftime('%Y%m%d') }}"
             },
             "query": "SELECT CURRENT_TIMESTAMP as load_ts, '{{ ts_nodash }}' as date, TIMESTAMP('{{ logical_date }}') as execution_date\n",
             "timePartitioning": {
@@ -115,7 +115,7 @@
               "type": "DAY"
             },
             "useLegacySql": false,
-            "writeDisposition": "WRITE_APPEND"
+            "writeDisposition": "WRITE_TRUNCATE"
           }
         },
         "gcp_conn_id": "google_cloud_debussy",

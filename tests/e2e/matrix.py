@@ -396,6 +396,20 @@ def destination_table(case: Case) -> str:
     return f"films_per_actor_{case.engine}_{case.orchestrator}_{case.warehouse}"
 
 
+def create_destination(case: Case, settings: Settings) -> None:
+    """The destination table with a primary key, as a reverse ETL table
+    should have: the second run upserts the same rows instead of adding them
+    again (a table without a key gets plain inserts)."""
+    settings.destination.parent.mkdir(parents=True, exist_ok=True)
+    with sqlite3.connect(settings.destination) as connection:
+        connection.execute(
+            f"CREATE TABLE IF NOT EXISTS {destination_table(case)} ("
+            "actor_id INTEGER NOT NULL, films INTEGER, "
+            "execution_date TIMESTAMP NOT NULL, "
+            "PRIMARY KEY (actor_id, execution_date))"
+        )
+
+
 def reverse_etl_pipeline(case: Case, settings: Settings) -> dict:
     """The case's reverse ETL example with names of its own: the pipeline
     (so its reverse ETL table), the raw table it reads (the ingestion it
@@ -719,9 +733,9 @@ def check_reverse_etl(case: Case, settings: Settings) -> tuple[bool, str, list]:
     table = destination_table(case)
     with sqlite3.connect(settings.destination) as connection:
         try:
-            count = connection.execute(
-                f"SELECT count(DISTINCT actor_id) FROM {table}"
-            ).fetchone()[0]
+            count, rows = connection.execute(
+                f"SELECT count(DISTINCT actor_id), count(*) FROM {table}"
+            ).fetchone()
         except sqlite3.OperationalError as error:
             return False, f"{settings.destination}: {error}", []
         # The Spark load's staging tables (<table>__dby_<id>) are dropped.
@@ -732,9 +746,11 @@ def check_reverse_etl(case: Case, settings: Settings) -> tuple[bool, str, list]:
         ]
     if count != actors:
         return False, f"{count} actors in {table}, expected {actors}", []
+    if rows != actors:
+        return False, f"{rows} rows for {actors} actors in {table}", []
     if staging:
         return False, f"staging tables left: {', '.join(staging)}", []
-    return True, f"{count} actors in {table} after {runs(case)} runs", []
+    return True, f"{rows} rows, {count} actors in {table} after {runs(case)} runs", []
 
 
 # --- Running ------------------------------------------------------------------
@@ -782,6 +798,8 @@ def run_case(
         except ExampleChanged as error:
             return Result(case.id, "FAIL", str(error))
         log.write(f"Pipeline: {path} (from {example_file(case).relative_to(REPO)})\n")
+        if case.flow == "reverse_etl" and not dry_run:
+            create_destination(case, settings)
         for step in steps(case, settings):
             if not run_step(step, log, dry_run):
                 return Result(

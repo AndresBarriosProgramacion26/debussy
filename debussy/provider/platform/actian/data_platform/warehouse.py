@@ -268,11 +268,13 @@ def query(
     write_mode: str | None = None,
     create_mode: str | None = "if_needed",
     partitioning: dict | None = None,
+    partition: str | None = None,
     connection_id: str | None = None,
     **_,
 ) -> str:
     """Run an Actian query. With ``destination_table``, write its rows there
-    (``write_mode`` ``append``, ``truncate`` or ``empty``, the default),
+    (``write_mode`` ``append``, ``truncate`` or ``empty``, the default, on
+    the table or on its ``partition``),
     creating the table if needed. Returns the number of rows written, or
     ``0`` without a destination."""
     text = sql.strip().rstrip(";")
@@ -294,7 +296,7 @@ def query(
                 "WHERE 1 = 0"
             )
             db.save_partitioning(cursor, schema, name, partitioning)
-        db.prepare_write(cursor, schema, name, None, write_mode)
+        db.prepare_write(cursor, schema, name, partition, write_mode)
         cursor.execute(f"INSERT INTO {target} SELECT * FROM ({text}) debussy_query")
         return cursor.rowcount
 
