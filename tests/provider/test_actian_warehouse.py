@@ -275,8 +275,7 @@ def test_the_environment_names_the_warehouse_and_storage_connections(tmp_path):
         """
 providers:
   google: {type: gcp, connection_id: google_cloud_debussy, project: my-project}
-  actian: {type: actian, connection_id: actian_warehouse}
-warehouse: {type: actian, provider: actian, catalog: sakila}
+warehouse: {type: actian, connection_id: actian_warehouse, catalog: sakila}
 layers:
   raw: {raw_vault_bucket: my-bucket/raw_vault, raw_dataset: debussy_raw}
   clean: {trusted_dataset: debussy_trusted}
@@ -291,3 +290,10 @@ layers:
     assert variables["project"] == "my-project"
     assert variables["catalog"] == "sakila"
     assert variables["raw_vault_bucket"] == "gs://my-bucket/raw_vault"
+    environment = ConfigEnvironment.load_from_file(str(path))
+    # The warehouse has its own connection: the only provider is not its own,
+    # and storage keeps the provider's connection.
+    assert environment.warehouse_provider is None
+    assert environment.storage_connection_id(environment.reverse_etl_bucket) == (
+        "google_cloud_debussy"
+    )

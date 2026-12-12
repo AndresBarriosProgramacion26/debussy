@@ -131,13 +131,12 @@ The SQL of a pipeline is written in its warehouse's dialect: a reverse ETL `extr
 
 ### The Actian warehouse
 
-Storage stays with the cloud provider; the warehouse is a provider of its own, with its connection ([`examples/environment_actian.yaml`](../examples/environment_actian.yaml)):
+Storage stays with the cloud provider. The warehouse is a service of its own, so it gives its own connection instead of pointing to a provider ([`examples/environment_actian.yaml`](../examples/environment_actian.yaml)):
 
 ```yaml
 providers:
   main: {type: gcp, connection_id: google_cloud_debussy, project: my-gcp-project}
-  actian: {type: actian, connection_id: actian_warehouse}
-warehouse: {type: actian, provider: actian, catalog: my-database}
+warehouse: {type: actian, connection_id: actian_warehouse, catalog: my-database}
 ```
 
 `actian_warehouse` is a connection id (locally `DEBUSSY__CONNECTION__ACTIAN_WAREHOUSE`, on Airflow an Airflow connection with the keys of `debussy.provider.platform.actian.connection` in its extra) or a secret URI. The catalog is the database; schemas are the layers' datasets (`debussy env create` creates them). `DEBUSSY__PROJECT` comes from the storage provider.

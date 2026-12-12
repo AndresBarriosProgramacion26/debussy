@@ -126,14 +126,17 @@ class Provider:
 @dataclass(frozen=True)
 class Warehouse:
     """The warehouse the ``warehouse.*`` actions run on
-    (``debussy.provider.routing.warehouse``), and the provider whose credentials it
-    uses. ``provider`` may be left out when there is one provider.
+    (``debussy.provider.routing.warehouse``), and its credentials: a
+    warehouse of a cloud (BigQuery) uses its ``provider``'s, which may be left
+    out when there is one provider; a warehouse that is a service of its own
+    (Actian) gives its ``connection_id`` and needs no entry in ``providers``.
     ``catalog`` is the first level of table names
     (``<catalog>.<schema>.<table>``): a Snowflake database, a Databricks
     catalog. Left out, it is the provider's project (BigQuery)."""
 
     type: str
     provider: str | None = None
+    connection_id: str | None = None
     catalog: str | None = None
 
 
@@ -272,8 +275,7 @@ class ConfigEnvironment:
         values["catalog"] = self.catalog
         provider = self.warehouse_provider
         storage = self.storage_provider
-        if provider is not None:
-            values["warehouse_connection_id"] = provider.connection_id
+        values["warehouse_connection_id"] = self.warehouse_connection_id
         # The project, region and zone of the warehouse's provider, else of
         # the provider with storage (a warehouse that is a service of its
         # own, such as Actian, has none).
@@ -298,6 +300,11 @@ class ConfigEnvironment:
 
     @property
     def warehouse_provider(self) -> Provider | None:
+        """The warehouse's provider: the one it names, else the only
+        provider, unless the warehouse has its own connection."""
+        if self.warehouse is not None and self.warehouse.provider is None:
+            if self.warehouse.connection_id is not None:
+                return None
         return self.provider(self.warehouse.provider if self.warehouse else None)
 
     @property
@@ -309,8 +316,10 @@ class ConfigEnvironment:
 
     @property
     def warehouse_connection_id(self) -> str | None:
-        """The connection of the warehouse's provider (an Airflow connection,
-        or ``DEBUSSY__GCP__<ID>`` locally)."""
+        """The warehouse's connection, else its provider's (an Airflow
+        connection, or ``DEBUSSY__GCP__<ID>`` locally)."""
+        if self.warehouse is not None and self.warehouse.connection_id:
+            return self.warehouse.connection_id
         provider = self.warehouse_provider
         return provider.connection_id if provider else None
 

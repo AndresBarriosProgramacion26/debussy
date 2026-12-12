@@ -14,13 +14,10 @@ providers:
     project: my-gcp-project  # replace with your GCP project id
     region: us-central1
     zone: us-central1-a
-  actian:
-    type: actian
-    connection_id: actian_warehouse
 
 warehouse:
   type: actian
-  provider: actian
+  connection_id: actian_warehouse  # the warehouse's own connection: no provider entry
   catalog: my-database  # the warehouse's database
 
 layers:
