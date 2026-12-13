@@ -5,7 +5,8 @@ from debussy.provider.cloud.gcp.credentials import connection_credentials
 
 def read(secret_name: str, gcp_conn_id: str | None = None) -> str:
     """The payload of ``projects/<project>/secrets/<name>``, latest version
-    unless the name has ``/versions/<version>``."""
+    unless the name has ``/versions/<version>``.
+    """
     from google.cloud import secretmanager
 
     creds, _ = connection_credentials(gcp_conn_id)

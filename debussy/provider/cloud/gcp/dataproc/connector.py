@@ -51,7 +51,8 @@ def connector_jar() -> str:
 
 def hadoop_properties(connection_id: str | None) -> dict[str, str]:
     """The Spark properties that register the connector, with the
-    credentials and project of ``connection_id``."""
+    credentials and project of ``connection_id``.
+    """
     settings = gcp_settings(connection_id)
     properties = {
         "spark.hadoop.fs.gs.impl": "com.google.cloud.hadoop.fs.gcs.GoogleHadoopFileSystem",
@@ -73,7 +74,8 @@ def hadoop_properties(connection_id: str | None) -> dict[str, str]:
 
 def local_config(connection_id: str | None, hosts: tuple[str, ...] = ()) -> dict:
     """What a local Spark job needs for ``gs://``: ``jar_file_uris`` and
-    ``properties``. ``hosts``, the job's buckets, are not needed."""
+    ``properties``. ``hosts``, the job's buckets, are not needed.
+    """
     return {
         "jar_file_uris": [connector_jar()],
         "properties": hadoop_properties(connection_id),

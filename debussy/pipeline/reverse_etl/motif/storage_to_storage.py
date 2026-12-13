@@ -9,7 +9,8 @@ DESTINATION_TYPES = ("gcs", "s3", "azure_blob", "adls", "sftp", "local")
 
 def airflow_only(destination_type: str) -> bool:
     """Whether no provider copies to ``destination_type`` on local runs yet
-    (``debussy.provider.routing.storage.local_destination_types``)."""
+    (``debussy.provider.routing.storage.local_destination_types``).
+    """
     from debussy.provider.routing.storage import local_destination_types
 
     return destination_type not in local_destination_types()

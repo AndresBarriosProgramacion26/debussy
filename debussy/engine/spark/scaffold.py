@@ -1,5 +1,6 @@
 """The Spark engine's part of a new environment file (``debussy init``)
-(``debussy.core.config.environment.scaffold`` explains the interface)."""
+(``debussy.core.config.environment.scaffold`` explains the interface).
+"""
 
 from debussy.core.config.environment import (
     engine_default_runners,
@@ -40,7 +41,8 @@ def _default_runner(answers: Answers) -> str:
 
 def _needs_job_files(answers: Answers) -> bool:
     """Whether the runner reads job files from the artifact bucket (a runner
-    with ``packaged_files`` reads the installed package's)."""
+    with ``packaged_files`` reads the installed package's).
+    """
     runner = engine_runners("spark").get(answers.get("spark_runner", ""), {})
     return _used(answers) and not runner.get("packaged_files")
 

@@ -1,7 +1,8 @@
 """Rewrites of Airflow 2 template names and Debussy 1.x variables inside a
 pipeline file's text. Template names change only inside Jinja expressions
 (``{{ ... }}``, also the doubled ``{{{{ ... }}}}`` of reverse ETL queries), so
-a column called ``execution_date`` stays as it is."""
+a column called ``execution_date`` stays as it is.
+"""
 
 import re
 from pathlib import Path
@@ -75,7 +76,8 @@ def rewrite_variables(
     text: str, yaml_path: Path, dags_folder: Path | None
 ) -> tuple[str, list[str]]:
     """``${DEBUSSY_CONCERT__...}`` variables and ``gs://`` in front of
-    bucket variables (which are URIs in 2.0)."""
+    bucket variables (which are URIs in 2.0).
+    """
     changes: list[str] = []
 
     def dags_folder_path(match: re.Match) -> str:

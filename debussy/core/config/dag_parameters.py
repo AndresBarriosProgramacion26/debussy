@@ -1,6 +1,7 @@
 """Deprecated: the ``dag_parameters`` section is now ``pipeline``
 (``debussy.core.config.pipeline``). ``ConfigDagParameters`` still builds a
-pipeline's old DAG arguments until Debussy 3.0."""
+pipeline's old DAG arguments until Debussy 3.0.
+"""
 
 import datetime as dt
 
@@ -8,7 +9,8 @@ import datetime as dt
 class ConfigDagParameters:
     """The old ``dag_parameters`` mapping (``dag_id`` and the Airflow DAG
     arguments). Pass a ``ConfigPipeline`` instead; a config built with this
-    one converts it, with a ``DebussyDeprecationWarning``."""
+    one converts it, with a ``DebussyDeprecationWarning``.
+    """
 
     dag_id: str
     start_date: dt.datetime

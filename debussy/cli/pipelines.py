@@ -1,5 +1,6 @@
 """``debussy validate``, ``debussy plan`` and ``debussy run``: load a pipeline,
-build its local plan, and check, show or run it."""
+build its local plan, and check, show or run it.
+"""
 
 import argparse
 import json
@@ -105,7 +106,8 @@ def parse_setting(value: str) -> tuple[str, str]:
 
 def parse_param(value: str) -> tuple[str, object]:
     """``key=value``. An integer, a decimal number, ``true`` or ``false``
-    becomes that type; anything else stays a string."""
+    becomes that type; anything else stays a string.
+    """
     key, sep, raw = value.partition("=")
     if not sep or not key:
         raise argparse.ArgumentTypeError(f"expected key=value, got {value!r}")
@@ -121,7 +123,8 @@ def parse_param(value: str) -> tuple[str, object]:
 
 def render_plan(plan: Plan) -> str:
     """The tasks in run order, numbered, each with its action and the numbers
-    of the tasks it waits for."""
+    of the tasks it waits for.
+    """
     tasks = plan.to_dict()["tasks"]
     numbers = {task["id"]: index for index, task in enumerate(tasks, start=1)}
     width = len(str(len(tasks)))

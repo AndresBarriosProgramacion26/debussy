@@ -1,6 +1,7 @@
 """The Google Cloud part of a new environment file (``debussy init``): the
 project, region and connection, and buckets in Cloud Storage
-(``debussy.core.config.environment.scaffold``)."""
+(``debussy.core.config.environment.scaffold``).
+"""
 
 from debussy.core.config.environment.scaffold import Answers, Question
 

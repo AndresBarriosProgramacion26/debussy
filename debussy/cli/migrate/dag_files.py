@@ -3,7 +3,8 @@
 A file that only calls ``airflow_easy_setup(...)`` and plays the composition
 tells which YAML it loads, its ``composition_type`` and ``os_env_prefix``;
 in 2.0 one ``load_dags`` file replaces all of them. Other files that import
-``debussy_concert`` are left alone and reported."""
+``debussy_concert`` are left alone and reported.
+"""
 
 import ast
 from dataclasses import dataclass
@@ -95,7 +96,8 @@ def read_easy_setup(path: Path, text: str) -> EasySetup | None:
 
 def _only_setup(tree: ast.Module) -> bool:
     """Imports from ``debussy_concert``, the setup call and plays of the
-    composition (``auto_play()``, ``play(...)``, ``build(...)``)."""
+    composition (``auto_play()``, ``play(...)``, ``build(...)``).
+    """
     for node in tree.body:
         if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant):
             continue  # docstring
@@ -143,7 +145,8 @@ def has_loader(text: str) -> bool:
 
 def loader_text(groups: dict[str | None, list[str]]) -> str:
     """The 2.0 loader: one ``load_dags`` call per environment file, over the
-    folder that holds its pipelines (paths relative to the DAGs folder)."""
+    folder that holds its pipelines (paths relative to the DAGs folder).
+    """
     lines = [
         '"""Debussy pipelines: one DAG per pipeline YAML file (written by',
         '`debussy migrate`, replacing the airflow_easy_setup DAG files)."""',

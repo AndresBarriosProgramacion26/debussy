@@ -47,7 +47,8 @@ def batch(params: dict) -> dict:
 
 def request(action: str, params: dict) -> tuple[str, dict, frozenset]:
     """The ``dataproc.create_batch`` action, params and templated params of
-    ``spark.submit``."""
+    ``spark.submit``.
+    """
     if action != "spark.submit":
         raise ValueError(f"The dataproc_serverless runner has no action {action!r}")
     return (

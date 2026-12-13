@@ -46,7 +46,8 @@ Answers = dict[str, str]
 @dataclass(frozen=True)
 class Question:
     """One question: ``key`` in the answers, the text shown, a default that
-    may depend on earlier answers, the allowed answers, and when it applies."""
+    may depend on earlier answers, the allowed answers, and when it applies.
+    """
 
     key: str
     text: str
@@ -59,7 +60,8 @@ class Question:
 
 def provider_scaffolds() -> dict[str, ModuleType]:
     """Provider type -> its scaffold module, in the order of
-    ``debussy.provider.PROVIDER_PACKAGES``: the first is the default."""
+    ``debussy.provider.PROVIDER_PACKAGES``: the first is the default.
+    """
     from debussy.provider import declared
 
     return {
@@ -158,7 +160,8 @@ LAYER_QUESTIONS = (
 
 def questions() -> tuple[Question, ...]:
     """Every question, in order: the provider and its own questions, the
-    warehouse, the base location, the layers, then the engines'."""
+    warehouse, the base location, the layers, then the engines'.
+    """
     scaffolds = provider_scaffolds()
     kinds = tuple(scaffolds)
     provider_questions = tuple(
@@ -206,7 +209,8 @@ def ask_all(
 ) -> Answers:
     """Answer every question that applies, in order. ``given`` answers are
     used as they are; ``ask(question, default)`` answers the others (return
-    the default to accept it)."""
+    the default to accept it).
+    """
     answers: Answers = {}
     given = given or {}
     for question in questions():

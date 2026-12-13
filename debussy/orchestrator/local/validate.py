@@ -28,7 +28,8 @@ def validate_plan(
     """Every reason the plan cannot run locally, in task order. Empty when it
     can: each named action has a local implementation, and the orchestrator has
     every capability the tasks need. ``task_ids`` limits the check to the
-    tasks a partial run selects."""
+    tasks a partial run selects.
+    """
     registry = actions if registry is None else registry
     capabilities = frozenset(capabilities)
     problems = []

@@ -19,7 +19,8 @@ from debussy.provider import declared
 
 def read_secret(secret_uri: str, conn_id: str | None = None) -> dict:
     """The JSON object ``secret_uri`` names. ``conn_id`` selects the
-    provider's credentials, for secrets kept in a cloud."""
+    provider's credentials, for secrets kept in a cloud.
+    """
     raw = read_raw(secret_uri, conn_id)
     try:
         data = json.loads(raw)

@@ -84,13 +84,15 @@ class ActionRegistry(Generic[Implementation]):
 # Small callables motifs use as task actions.
 def identity(value):
     """Return ``value``: makes a rendered template a task result that later
-    tasks can read with ``result_of``."""
+    tasks can read with ``result_of``.
+    """
     return value
 
 
 def short_id_task(name: str) -> TaskSpec:
     """A task whose result is a short id unique to the task instance, used to
-    name resources a run creates (a Spark job, a staging table)."""
+    name resources a run creates (a Spark job, a staging table).
+    """
     return TaskSpec(
         name=name,
         action=identity,

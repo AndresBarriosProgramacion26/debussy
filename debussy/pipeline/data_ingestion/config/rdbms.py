@@ -96,7 +96,8 @@ class ConfigRdbmsDataIngestion(ConfigDataIngestionBase):
     @property
     def spark_settings(self) -> dict:
         """``spark_config``, or the same settings read from the old
-        ``dataproc_config``."""
+        ``dataproc_config``.
+        """
         if self.spark_config is not None:
             return dict(self.spark_config)
         if self.dataproc_config is None:
@@ -112,7 +113,8 @@ class ConfigRdbmsDataIngestion(ConfigDataIngestionBase):
     def spark_runner(self) -> str:
         """The Spark runner: ``spark_config``'s ``runner``, else the
         environment's ``engines.spark.runner``, else the old
-        ``dataproc_config``'s ``type``, else the provider's default."""
+        ``dataproc_config``'s ``type``, else the provider's default.
+        """
         if self.spark_config and self.spark_config.get("runner"):
             return self.spark_config["runner"]
         engine = self.environment.engines.get("spark")

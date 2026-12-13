@@ -16,7 +16,8 @@ class StorageToRdbmsQueryMotif(MotifBase, PStorageToRdbmsMotif):
     read and written at a time (the engine's default when None).
 
     The storage URI may name many files with ``*`` in the file name: the
-    warehouse's sharded export."""
+    warehouse's sharded export.
+    """
 
     group_tasks = False
     destination_table = None

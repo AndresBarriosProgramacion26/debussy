@@ -52,7 +52,8 @@ class SparkExportRdbmsTableToStorageMotif(MotifBase, PExportDataToStorageMotif):
 
     Tasks: ``stage_credentials``, ``start_spark`` (runners that start a
     runtime), ``jdbc_to_raw_vault``, ``stop_spark`` and ``delete_credentials``
-    (both whatever the job's outcome)."""
+    (both whatever the job's outcome).
+    """
 
     config: ConfigRdbmsDataIngestion
 
@@ -81,7 +82,8 @@ class SparkExportRdbmsTableToStorageMotif(MotifBase, PExportDataToStorageMotif):
     @property
     def job_name(self) -> str:
         """The job's name, unique to the run: lower case letters, digits and
-        ``-``, at most 33 characters."""
+        ``-``, at most 33 characters.
+        """
 
         def short(value: str) -> str:
             return "".join(c for c in value.lower() if c.isalnum())[:10]
@@ -226,7 +228,8 @@ class PandasExportRdbmsTableToStorageMotif(MotifBase, PExportDataToStorageMotif)
     ``file_format`` is the format of the file, passed to the action. It is
     ``parquet`` and not set from the YAML yet: the rest of the raw vault (the
     BigQuery load job, the external tables, the Spark job) reads Parquet
-    only, so another format needs those to follow first."""
+    only, so another format needs those to follow first.
+    """
 
     config: ConfigRdbmsDataIngestion
 
@@ -280,7 +283,8 @@ class PandasExportRdbmsTableToStorageMotif(MotifBase, PExportDataToStorageMotif)
 def column_types(movement_parameters) -> dict[str, str]:
     """The type of each column of the raw table, so the Parquet files carry the
     types the table expects whatever the source returns (both engines cast
-    to them)."""
+    to them).
+    """
     table = movement_parameters.raw_table_definition
     if table is None or table.schema is None:
         return {}

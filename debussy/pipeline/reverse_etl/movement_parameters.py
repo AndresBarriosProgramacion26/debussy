@@ -23,7 +23,8 @@ class AvroFile(OutputConfig):
 @dataclass(frozen=True)
 class ParquetFile(OutputConfig):
     """A Parquet file: typed columns, NULL kept apart from empty text, and
-    compressed (``SNAPPY`` by default; ``GZIP``, ``ZSTD`` or ``NONE``)."""
+    compressed (``SNAPPY`` by default; ``GZIP``, ``ZSTD`` or ``NONE``).
+    """
 
     compression: str = "SNAPPY"
 

@@ -83,7 +83,8 @@ class LoadStorageToTableMotif(MotifBase):
 
 def _hive_prefix(options) -> str | None:
     """The source URI prefix of Hive partitioning options (the REST dict or a
-    google-cloud-bigquery ``HivePartitioningOptions``), in ``AUTO`` mode."""
+    google-cloud-bigquery ``HivePartitioningOptions``), in ``AUTO`` mode.
+    """
     if not options:
         return None
     if hasattr(options, "to_api_repr"):

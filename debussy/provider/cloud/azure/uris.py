@@ -1,6 +1,7 @@
 """Azure Data Lake Storage Gen2 URIs, with no client library: a bucket value
 of an ``azure`` platform is ``<container>/<path>``, and the storage account
-comes from the platform's ``account`` key."""
+comes from the platform's ``account`` key.
+"""
 
 #: The host of a storage account's Data Lake Storage Gen2 endpoint.
 DFS_HOST = "{account}.dfs.core.windows.net"
@@ -8,7 +9,8 @@ DFS_HOST = "{account}.dfs.core.windows.net"
 
 def bucket_uri(value: str, platform) -> str:
     """``abfss://<container>@<account>.dfs.core.windows.net/<path>`` for the
-    bucket value ``<container>/<path>`` (``BUCKET_URIS``)."""
+    bucket value ``<container>/<path>`` (``BUCKET_URIS``).
+    """
     account = platform.options.get("account") if platform is not None else None
     if not account:
         raise ValueError(
@@ -22,7 +24,8 @@ def bucket_uri(value: str, platform) -> str:
 
 def split(uri: str) -> tuple[str, str, str]:
     """The account, container and path of
-    ``abfss://<container>@<account>.dfs.core.windows.net/<path>``."""
+    ``abfss://<container>@<account>.dfs.core.windows.net/<path>``.
+    """
     scheme, separator, rest = uri.partition("://")
     if scheme not in ("abfs", "abfss") or not separator:
         raise ValueError(f"Expected an abfss:// URI, got {uri!r}")

@@ -1,5 +1,6 @@
 """Airflow orchestrator. ``load_dags`` is imported on first use because it pulls in
-every pipeline, which in turn import this package."""
+every pipeline, which in turn import this package.
+"""
 
 
 def __getattr__(name):

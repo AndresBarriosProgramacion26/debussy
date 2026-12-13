@@ -24,7 +24,8 @@ from debussy.provider.cloud.aws.credentials import session
 def local_config(connection_id: str | None, hosts: tuple[str, ...] = ()) -> dict:
     """What a local Spark job needs for ``s3://``: ``packages``,
     ``properties`` and ``environment``. ``hosts``, the job's buckets, are
-    not needed."""
+    not needed.
+    """
     found, endpoint_url = session(connection_id)
     properties = {
         "spark.hadoop.fs.s3.impl": "org.apache.hadoop.fs.s3a.S3AFileSystem",

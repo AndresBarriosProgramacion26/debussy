@@ -1,6 +1,7 @@
 """The Azure part of a new environment file (``debussy init``): the storage
 account, region and connection, and containers in ADLS Gen2
-(``debussy.core.config.environment.scaffold``)."""
+(``debussy.core.config.environment.scaffold``).
+"""
 
 from debussy.core.config.environment.scaffold import Answers, Question
 

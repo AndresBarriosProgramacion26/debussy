@@ -1,6 +1,7 @@
 """Pipeline YAML files of Debussy 1.x and the 2.0 pre-releases, in the 2.0
 form. The file is edited as text, line by line, so comments, order and
-quoting stay as they were; only the keys and values below change."""
+quoting stay as they were; only the keys and values below change.
+"""
 
 import re
 from dataclasses import dataclass, field
@@ -92,7 +93,8 @@ def _top_keys(lines: list[str]) -> dict[str, int]:
 
 def _block_end(lines: list[str], start: int) -> int:
     """The end (exclusive) of the block of the top-level key at ``start``,
-    without the blank and comment lines before the next key."""
+    without the blank and comment lines before the next key.
+    """
     end = start + 1
     while end < len(lines) and not TOP_KEY.match(lines[end]):
         end += 1
@@ -127,7 +129,8 @@ def _rename_key(line: str, new: str) -> str:
 def migrate_pipeline_section(lines: list[str], migrated: Migrated) -> list[str]:
     """``dag_parameters`` -> ``pipeline``: ``dag_id`` -> ``id``,
     ``schedule_interval`` -> ``schedule``, ``default_args.retries`` up to
-    ``retries``, and the keys that are not neutral under ``airflow``."""
+    ``retries``, and the keys that are not neutral under ``airflow``.
+    """
     keys = _top_keys(lines)
     if "dag_parameters" not in keys:
         return lines
@@ -191,7 +194,8 @@ def _lift_retries(body: list[str], indent: int):
 
 def _dataproc(lines: list[str], migrated: Migrated) -> list[str]:
     """``dataproc_config``/``dataproc_serverless_config`` -> ``engine``
-    with ``type: spark``."""
+    with ``type: spark``.
+    """
     keys = _top_keys(lines)
     found = [k for k in ("dataproc_config", "dataproc_serverless_config") if k in keys]
     if not found or "spark_config" in keys or "engine" in keys:
@@ -252,7 +256,8 @@ def _dataproc(lines: list[str], migrated: Migrated) -> list[str]:
 
 def _unit(lines: list[str], start: int) -> tuple[int, int]:
     """The lines of the top-level key at ``start`` with the comment lines
-    right above it: ``(first, end)``."""
+    right above it: ``(first, end)``.
+    """
     first = start
     # Comments above the first key are the file's header: they stay.
     top = min(_top_keys(lines).values())
@@ -348,7 +353,8 @@ def _source_key(lines: list[str], migrated: Migrated) -> list[str]:
 
 def _description_key(lines: list[str], migrated: Migrated) -> list[str]:
     """The top-level ``description`` moves into ``pipeline`` when that has
-    none, else goes."""
+    none, else goes.
+    """
     keys = _top_keys(lines)
     if "description" not in keys:
         return lines
@@ -378,7 +384,8 @@ def _description_key(lines: list[str], migrated: Migrated) -> list[str]:
 
 def guess_composition_type(text: str) -> str | None:
     """The composition type of a 1.x pipeline without a DAG file, from its
-    keys."""
+    keys.
+    """
     try:
         values = yaml.safe_load(text) or {}
     except yaml.YAMLError:

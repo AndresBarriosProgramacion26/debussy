@@ -1,5 +1,6 @@
 """Dataproc actions: clusters, jobs and serverless batches. Each returns plain
-data (names and ids) for later tasks."""
+data (names and ids) for later tasks.
+"""
 
 import logging
 
@@ -13,7 +14,8 @@ log = logging.getLogger(__name__)
 
 def dataproc_client(kind: str, region: str, gcp_conn_id=None):
     """A Dataproc client of ``kind`` (``cluster``, ``job`` or ``batch``) on
-    the regional endpoint."""
+    the regional endpoint.
+    """
     from google.cloud import dataproc_v1
 
     classes = {
@@ -37,7 +39,8 @@ def create_cluster(
     **_,
 ) -> str:
     """Create a Dataproc cluster and wait until it runs. An existing cluster
-    is reused. Returns its name."""
+    is reused. Returns its name.
+    """
     from google.api_core.exceptions import AlreadyExists
 
     client = dataproc_client("cluster", region, gcp_conn_id)

@@ -2,7 +2,8 @@
 the SFTP provider (``debussy[airflow-sftp]``). The only module of
 ``debussy.provider.transfer.sftp`` that imports Airflow; see
 ``debussy.provider.cloud.gcp.airflow`` for why the Airflow side is a module of its
-own."""
+own.
+"""
 
 import os
 

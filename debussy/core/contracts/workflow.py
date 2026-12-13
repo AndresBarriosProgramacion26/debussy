@@ -1,6 +1,7 @@
 """The workflow contract: what an orchestrator implements to turn a pipeline
 into its own workflow (an Airflow DAG, a local plan), and ``build_workflow``,
-which builds one pipeline with it."""
+which builds one pipeline with it.
+"""
 
 from collections.abc import Sequence
 from typing import Protocol
@@ -50,7 +51,8 @@ class PWorkflowService(Protocol):
         """The workflow of one pipeline. ``pipeline`` is its
         ``ConfigPipeline``: each orchestrator turns the neutral keys and its
         own settings (``pipeline.options(<name>)``) into its arguments.
-        ``kwargs`` are orchestrator arguments given directly."""
+        ``kwargs`` are orchestrator arguments given directly.
+        """
 
     def chain_tasks(self, *tasks):
         pass
@@ -78,7 +80,8 @@ def build_workflow(
     workflow_service: PWorkflowService,
 ):
     """Build one pipeline with ``workflow_service`` and return its workflow
-    (a DAG on Airflow). Rebinds the injected dependencies."""
+    (a DAG on Airflow). Rebinds the injected dependencies.
+    """
 
     def inject_fn(binder: inject.Binder):
         binder.bind(PWorkflowService, workflow_service)

@@ -16,7 +16,8 @@ class StageCredentialsOperator(BaseOperator):
     ``connection`` is an Airflow connection id (Airflow's secrets backends
     apply) or a secret URI (``env:``, ``file:``, a Secret Manager secret, read
     with the credentials of ``storage_conn_id``). ``storage_conn_id`` also
-    writes the file, with the hook of ``folder_uri``'s storage."""
+    writes the file, with the hook of ``folder_uri``'s storage.
+    """
 
     template_fields = ("folder_uri",)
 
@@ -53,7 +54,8 @@ class StageCredentialsOperator(BaseOperator):
 
 class DeleteCredentialsOperator(BaseOperator):
     """Delete the credentials ``StageCredentialsOperator`` wrote under
-    ``folder_uri``."""
+    ``folder_uri``.
+    """
 
     template_fields = ("folder_uri",)
 

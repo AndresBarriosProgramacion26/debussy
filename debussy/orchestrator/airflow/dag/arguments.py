@@ -1,5 +1,6 @@
 """The arguments of a pipeline's DAG, from its ``pipeline:`` section: the
-neutral keys, then ``pipeline.airflow`` as is."""
+neutral keys, then ``pipeline.airflow`` as is.
+"""
 
 import datetime as dt
 

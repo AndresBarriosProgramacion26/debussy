@@ -86,7 +86,8 @@ class DebussyActionOperator(BaseOperator):
 
 def fallback_operator(spec, *, dag, task_group, reason: str, **operator_kwargs):
     """A ``DebussyActionOperator`` for ``spec``, after a warning that says
-    why (``reason``)."""
+    why (``reason``).
+    """
     log.warning(
         "Task %s (%s): %s. Running the action's local implementation with "
         "DebussyActionOperator instead (no deferrable mode, job links, job "

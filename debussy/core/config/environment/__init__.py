@@ -72,6 +72,7 @@ from debussy.core.config.environment.migration import (
     is_providers_layout,
     providers_to_platform_yaml,
 )
+from debussy.core.config.environment.settings import EngineSettings
 
 #: The provider type that stands for no platform: its ``STORAGE_SCHEMES``
 #: entry is the scheme of a bucket when the environment has no platform.
@@ -89,7 +90,8 @@ class Provider:
     """A cloud: the ``platform``, or one of the other ``providers``. ``type``
     is one a provider package declares (``gcp``, ``aws``, ``azure``). Keys a
     cloud needs beyond these, such as Azure's storage ``account``, go in
-    ``options``."""
+    ``options``.
+    """
 
     type: str
     connection_id: str | None = None
@@ -107,7 +109,8 @@ class Warehouse:
     warehouse that is a service of its own (Actian) gives its
     ``connection_id``. ``catalog`` is the first level of table names
     (``<catalog>.<schema>.<table>``): a Snowflake database, a Databricks
-    catalog. Left out, it is the platform's project (BigQuery)."""
+    catalog. Left out, it is the platform's project (BigQuery).
+    """
 
     type: str
     connection_id: str | None = None
@@ -124,7 +127,8 @@ class TransientLayer:
 @dataclass(frozen=True)
 class RawLayer:
     """Data in a uniform format with its load metadata: the raw vault in
-    storage (full history) and the raw tables in the warehouse."""
+    storage (full history) and the raw tables in the warehouse.
+    """
 
     raw_vault_bucket: str
     raw_dataset: str
@@ -147,7 +151,8 @@ class EnhancedLayer:
 @dataclass(frozen=True)
 class ReverseEtlLayer:
     """The outbound layer: query results, their snapshots, and the files
-    delivered to other systems."""
+    delivered to other systems.
+    """
 
     reverse_etl_dataset: str
     temp_dataset: str
@@ -176,7 +181,8 @@ class Engine:
     credentials, project and region. ``staging_bucket`` holds the jobs'
     temporary files and ``artifact_bucket`` the job files, which a runner
     with ``packaged_files`` does not need. ``options`` are the runner's own
-    settings, shared by every pipeline."""
+    settings, shared by every pipeline.
+    """
 
     runner: str | None = None
     staging_bucket: str | None = None
@@ -301,7 +307,8 @@ class ConfigEnvironment:
     @property
     def warehouse_provider(self) -> Provider | None:
         """The cloud whose credentials the warehouse uses: the platform,
-        unless the warehouse has its own connection."""
+        unless the warehouse has its own connection.
+        """
         if self.warehouse is not None and self.warehouse.connection_id:
             return None
         return self.platform
@@ -314,7 +321,8 @@ class ConfigEnvironment:
     @property
     def warehouse_connection_id(self) -> str | None:
         """The warehouse's connection, else the platform's (an Airflow
-        connection, or ``DEBUSSY__GCP__<ID>`` locally)."""
+        connection, or ``DEBUSSY__GCP__<ID>`` locally).
+        """
         if self.warehouse is not None and self.warehouse.connection_id:
             return self.warehouse.connection_id
         return self.platform.connection_id if self.platform else None
@@ -328,7 +336,8 @@ class ConfigEnvironment:
     def catalog(self) -> str:
         """The first level of table names (``<catalog>.<schema>.<table>``):
         the warehouse's ``catalog``, else the platform's project, else a
-        placeholder that DuckDB ignores."""
+        placeholder that DuckDB ignores.
+        """
         if self.warehouse is not None and self.warehouse.catalog:
             return self.warehouse.catalog
         return self.project or NO_CATALOG
@@ -338,7 +347,8 @@ class ConfigEnvironment:
         """The URI of a bucket value, ``<bucket>/<path>``, on the platform
         (``gs://bucket/path``, ``s3://bucket/path``,
         ``abfss://container@account.dfs.core.windows.net/path``). A local path
-        (``/data``, ``./data``, ``~/data``) and a URI are used as they are."""
+        (``/data``, ``./data``, ``~/data``) and a URI are used as they are.
+        """
         value = value.rstrip("/")
         if "://" in value or value.startswith(("/", ".", "~")):
             return value
@@ -351,7 +361,8 @@ class ConfigEnvironment:
 
     def provider_for_uri(self, uri: str) -> Provider | None:
         """The cloud of a storage URI, found by its scheme: the platform,
-        else one of the other providers; ``None`` for a local path."""
+        else one of the other providers; ``None`` for a local path.
+        """
         scheme, separator, _ = uri.partition("://")
         if not separator:
             return None
@@ -372,7 +383,8 @@ class ConfigEnvironment:
 
     def storage_connection_id(self, uri: str) -> str | None:
         """The connection of the cloud that serves ``uri``, else the
-        warehouse's connection."""
+        warehouse's connection.
+        """
         provider = self.provider_for_uri(self.storage_uri(uri))
         if provider is not None:
             return provider.connection_id
@@ -417,7 +429,8 @@ class ConfigEnvironment:
         """The settings of the engine ``name``: its runner, and the
         platform's project, region, zone and connection. Fails when the
         environment has no such engine, or its runner needs what the
-        environment does not give."""
+        environment does not give.
+        """
         engine = self.engines.get(name)
         if engine is None:
             required = engine_declarations().get(name, {}).get("required", ())
@@ -542,21 +555,6 @@ class ConfigEnvironment:
             warehouse=warehouse,
             engines=engines,
         )
-
-
-@dataclass(frozen=True)
-class EngineSettings:
-    """An engine's section with the platform's values filled in and its
-    buckets as URIs (``ConfigEnvironment.engine``)."""
-
-    runner: str | None
-    project: str | None
-    region: str | None
-    zone: str | None
-    connection_id: str | None
-    staging_bucket: str | None
-    artifact_bucket: str | None
-    options: dict = field(default_factory=dict)
 
 
 def _provider(values, where: str) -> Provider:

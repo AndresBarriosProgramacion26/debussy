@@ -72,7 +72,8 @@ def read_credentials(spark, credentials_uri: str) -> dict:
 def sqlite_target(credentials: dict, table: str) -> tuple[dict, str]:
     """The credentials and table name to write ``table`` on SQLite: a
     ``<schema>.<table>`` goes to the file ``<schema>.db`` next to the
-    database, as ``<table>``."""
+    database, as ``<table>``.
+    """
     schema, _, name = table.rpartition(".")
     if not schema:
         return credentials, table
@@ -85,7 +86,8 @@ def create_sqlite_table(path: str, table: str, schema) -> None:
     """Create the empty ``table`` in the SQLite file ``path`` with the columns
     of the Spark ``schema``, replacing it. Spark 4 has no SQLite dialect: it
     cannot tell a missing table from an error, so the job creates the staging
-    table itself and appends to it."""
+    table itself and appends to it.
+    """
     columns = ", ".join(
         f'"{field.name}" {SQLITE_TYPES.get(field.dataType.typeName(), "NUMERIC")}'
         for field in schema.fields
@@ -111,7 +113,8 @@ def load(
     batch_size: int | None = None,
 ) -> int:
     """Read the Parquet files at ``input_uri`` and write them into
-    ``staging_table`` over JDBC, replacing it. Returns the number of rows."""
+    ``staging_table`` over JDBC, replacing it. Returns the number of rows.
+    """
     frame = spark.read.parquet(input_uri)
     mode = "overwrite"
     if driver == SQLITE_DRIVER:
@@ -206,7 +209,8 @@ class _Missing(dict):
     (``debussy.engine.spark.jdbc``). ``{a|b|c}`` takes the first of the keys
     ``a``, ``b``... that the credentials have; when none, a last part that is
     not a key name is the default (``{jdbc_port|27839}``, ``{jdbc_options|}``).
-    A placeholder it cannot fill stays as it is."""
+    A placeholder it cannot fill stays as it is.
+    """
 
     def __missing__(self, key):
         parts = key.split("|")
@@ -220,7 +224,8 @@ class _Missing(dict):
 
 def missing_driver(error: Exception, driver: str) -> Exception | None:
     """A clear error when ``error`` says the JDBC ``driver`` is not on the
-    classpath, else None."""
+    classpath, else None.
+    """
     text = str(error)
     if "ClassNotFoundException" in text or "No suitable driver" in text:
         return RuntimeError(

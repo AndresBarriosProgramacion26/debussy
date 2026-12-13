@@ -70,7 +70,8 @@ class RdbmsToStorageOperator(BaseOperator):
 
     def read(self):
         """The query result as a DataFrame with Arrow types, as the local
-        implementation reads it."""
+        implementation reads it.
+        """
         from debussy.engine.pandas import rdbms
 
         if self.source_type.lower() in rdbms.DBAPI_SOURCES:
@@ -95,7 +96,8 @@ class RdbmsToStorageOperator(BaseOperator):
 
     def write(self, file_name: str, data: bytes) -> str:
         """Replace the files under ``output_uri`` with ``data``, as
-        ``file_name``."""
+        ``file_name``.
+        """
         return storages.replace_directory(
             self.output_uri, file_name, data, self.storage_conn_id, log_=self.log
         )

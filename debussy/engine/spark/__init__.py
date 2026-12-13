@@ -48,7 +48,8 @@ def artifact_uri(artifact_bucket: str, name: str) -> str:
 def hadoop_version() -> str:
     """The Hadoop version of the installed PySpark (its
     ``hadoop-client-api-<version>.jar``), for the Hadoop connectors a local
-    job adds (``hadoop-aws``, ``hadoop-azure``), which must match it."""
+    job adds (``hadoop-aws``, ``hadoop-azure``), which must match it.
+    """
     import re
 
     import pyspark

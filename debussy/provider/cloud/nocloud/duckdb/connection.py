@@ -37,7 +37,8 @@ RESERVED_CATALOGS = frozenset({"memory", "system", "temp", "main"})
 def attached_catalog() -> str:
     """The name the warehouse file is attached under: the environment's
     catalog, so a query can name a table ``<catalog>.<schema>.<table>`` as the
-    pipeline builds it (``{reverse_etl_table_uri}``)."""
+    pipeline builds it (``{reverse_etl_table_uri}``).
+    """
     name = os.environ.get(CATALOG_VARIABLE) or DEFAULT_CATALOG
     return DEFAULT_CATALOG if name.lower() in RESERVED_CATALOGS else name
 
@@ -106,7 +107,8 @@ def table_name(dataset_id: str, table_id: str) -> str:
 
 def split(table: str) -> tuple[str, str]:
     """The schema and table of ``<catalog>.<schema>.<table>`` (or
-    ``<schema>.<table>``)."""
+    ``<schema>.<table>``).
+    """
     parts = table.split(".")
     if len(parts) == 2:
         return parts[0], parts[1]

@@ -29,7 +29,8 @@ from debussy.pipeline.reverse_etl.phrase.warehouse_to_reverse_etl import (
 class ReverseEtlWarehouseToStorageComposition(CompositionBase):
     """Reverse ETL from the warehouse to a file (composition type
     ``reverse_etl_warehouse_to_storage``). The movement's ``destination_type``
-    is ``gcs``, ``sftp`` or ``local`` (see ``StorageToStorageMotif``)."""
+    is ``gcs``, ``sftp`` or ``local`` (see ``StorageToStorageMotif``).
+    """
 
     config: ConfigReverseEtl
 

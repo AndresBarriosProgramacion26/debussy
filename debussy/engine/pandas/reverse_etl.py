@@ -83,7 +83,8 @@ def storage_to_rdbms(
 ) -> dict[str, Any]:
     """Upsert the files matching ``storage_file_uri`` into ``table_name``, in
     batches of ``batch_size`` rows. Returns the number of rows and files, and
-    the table."""
+    the table.
+    """
     settings = resolve_connection(connection, storage_conn_id=storage_conn_id)
     files = list_files(storage_file_uri, conn_id=storage_conn_id)
     if not files:
@@ -109,7 +110,8 @@ def iter_files(
 ) -> Iterator:
     """The batches of every file in ``files``, as DataFrames. Each file is
     copied to a temporary folder with ``download(uri, local_path)`` and read
-    in batches of ``batch_size`` rows, then deleted."""
+    in batches of ``batch_size`` rows, then deleted.
+    """
     with tempfile.TemporaryDirectory() as folder:
         for number, uri in enumerate(files):
             path = os.path.join(folder, f"{number}.{file_format.lower()}")
@@ -141,7 +143,8 @@ def upsert_frames(
 ) -> int:
     """Upsert ``frames`` into ``table_name`` (``<schema>.<table>`` or
     ``<table>``) of the database the connection ``settings`` describe, one
-    transaction per frame. Returns the number of rows written."""
+    transaction per frame. Returns the number of rows written.
+    """
     db_type = database_type(settings, rdbms_type)
     schema, _, table = table_name.rpartition(".")
     url = connection_url(db_type, settings, settings.get("database") or schema)
@@ -189,7 +192,8 @@ def iter_frames(
 ) -> Iterator:
     """The local file ``path``, a ``csv`` or ``parquet`` file, as DataFrames
     of at most ``batch_size`` rows, converted as ``read_frame`` converts a
-    whole file."""
+    whole file.
+    """
     file_format = check_file_format(file_format)
     batch_size = check_batch_size(batch_size)
     if file_format == "parquet":
@@ -213,7 +217,8 @@ def iter_frames(
 
 def read_parquet(data: bytes):
     """The Parquet ``data`` as a DataFrame, with time zone aware timestamps in
-    UTC without a time zone, as ``read_csv`` returns them."""
+    UTC without a time zone, as ``read_csv`` returns them.
+    """
     import pandas as pd
 
     return _parquet_frame(pd.read_parquet(io.BytesIO(data)))
@@ -241,7 +246,8 @@ def _csv_options(field_delimiter: str) -> dict:
 def read_csv(data: bytes, field_delimiter: str = ","):
     """The CSV ``data`` as a DataFrame. Only empty fields are NULL, and text
     columns whose values are all BigQuery timestamps become datetimes in UTC
-    without a time zone, which every database accepts."""
+    without a time zone, which every database accepts.
+    """
     import pandas as pd
 
     return _csv_frame(pd.read_csv(io.BytesIO(data), **_csv_options(field_delimiter)))
@@ -268,7 +274,8 @@ def _csv_frame(frame):
 
 def records(frame) -> list[dict]:
     """The rows of ``frame`` as dicts of Python values (``datetime`` for
-    timestamps), with None for NULL."""
+    timestamps), with None for NULL.
+    """
     rows = frame.astype(object).where(frame.notna(), None).to_dict("records")
     return [
         {
@@ -282,7 +289,8 @@ def records(frame) -> list[dict]:
 def sqlite_attach(engine, schema: str) -> str:
     """Attach ``<schema>.db``, next to the engine's database file, under the
     name ``schema`` on every connection of ``engine``: SQLite's stand-in for a
-    schema. Returns the attached file's path."""
+    schema. Returns the attached file's path.
+    """
     from pathlib import Path
 
     from sqlalchemy import event
@@ -312,7 +320,8 @@ def upsert(url, schema: str | None, table_name: str, frame) -> int:
 def upsert_batches(url, schema: str | None, table_name: str, frames: Iterable) -> int:
     """Upsert each of ``frames`` into the table, one transaction per frame.
     The first frame with rows creates a missing table. Returns the number of
-    rows written."""
+    rows written.
+    """
     from sqlalchemy import create_engine
 
     engine = create_engine(url)
@@ -409,7 +418,8 @@ def merge_statement(table, columns: list[str], keys: list[str]):
     """A SQL Server ``MERGE`` into ``table`` by its primary key ``keys``, with
     one bound parameter per column, ``p0``, ``p1``... in the order of
     ``columns`` (``merge_parameters`` builds them). SQLAlchemy has no MERGE
-    construct, so the statement is text with quoted identifiers."""
+    construct, so the statement is text with quoted identifiers.
+    """
     from sqlalchemy import text
     from sqlalchemy.dialects import mssql
 

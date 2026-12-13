@@ -59,7 +59,8 @@ class ReverseEtlWarehouseToRdbmsComposition(CompositionBase):
     """Reverse ETL from the warehouse to a database (composition type
     ``reverse_etl_warehouse_to_rdbms``). The movement's ``destination_type``
     names the database: ``mysql``, ``postgresql``, ``sqlite`` or ``mssql`` (or
-    ``sqlserver``)."""
+    ``sqlserver``).
+    """
 
     config: ConfigReverseEtl
 

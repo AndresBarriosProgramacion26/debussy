@@ -121,7 +121,8 @@ def operation(storage: str, name: str):
 
 def _with_fallback(uri: str, name: str, fallback, log_):
     """The ``name`` operation for ``uri``, or ``fallback`` (Debussy's own
-    storage function) when its provider is not installed."""
+    storage function) when its provider is not installed.
+    """
     storage = storage_type(uri)
     function = operation(storage, name)
 
@@ -152,7 +153,8 @@ def read(uri: str, conn_id: str | None = None, log_=log) -> bytes:
 
 def list_files(pattern: str, conn_id: str | None = None, log_=log) -> list[str]:
     """The files matching ``pattern`` (``*`` in the file name), sorted, with
-    its provider's hook."""
+    its provider's hook.
+    """
     from debussy.provider.routing import storage
 
     return _with_fallback(pattern, "list", storage.list_files, log_)(pattern, conn_id)
@@ -170,7 +172,8 @@ def replace_directory(
     uri: str, file_name: str, data: bytes, conn_id: str | None = None, log_=log
 ) -> str:
     """Replace the files under ``uri`` with one file, with its provider's
-    hook. Returns the file's URI."""
+    hook. Returns the file's URI.
+    """
     from debussy.provider.routing import storage
 
     uri = uri.strip().rstrip("/")

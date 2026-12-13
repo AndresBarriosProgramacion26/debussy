@@ -34,7 +34,8 @@ def sha256_of(path: Path) -> str:
 def cached_jar(url: str, sha256: str, description: str) -> str:
     """The path of the JAR at ``url`` in the local cache, downloaded on first
     use. The download is kept only if its SHA-256 is ``sha256``; otherwise it
-    is deleted and ``ChecksumMismatch`` is raised."""
+    is deleted and ``ChecksumMismatch`` is raised.
+    """
     path = local_home() / "cache" / "jars" / Path(url).name
     if path.exists():
         return str(path)

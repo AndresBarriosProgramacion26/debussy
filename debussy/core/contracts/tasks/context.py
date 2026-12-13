@@ -160,7 +160,8 @@ class RunContext:
 
     def template_variables(self, task_name: str | None = None) -> dict:
         """The names templates can use. ``task_name`` sets ``ti.task_id`` and
-        ``ti.id``."""
+        ``ti.id``.
+        """
         logical_date = self.logical_date
         ds = logical_date.strftime("%Y-%m-%d")
         ts = logical_date.isoformat()

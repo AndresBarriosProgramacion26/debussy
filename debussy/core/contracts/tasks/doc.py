@@ -1,6 +1,7 @@
 """A short Markdown description of a task, built from its action and params, so
 an orchestrator's UI shows what the task does and where it runs (on Airflow,
-the task's ``doc_md``, in its Docs tab)."""
+the task's ``doc_md``, in its Docs tab).
+"""
 
 from debussy.core.contracts.actions import warehouse
 from debussy.core.contracts.tasks.spec import TaskSpec
