@@ -79,7 +79,7 @@ The [architecture section of the wiki](https://github.com/debussy-labs/debussy/w
 
 ## Quick Start
 
-Debussy's core requires Python 3.11+. The Airflow orchestrator requires Apache Airflow 3.4+ (`>=3.4,<4`). Since the Airflow integrations are currently GCP-based, we recommend deploying to [Cloud Composer](https://cloud.google.com/composer).
+Debussy's core requires Python 3.11.5+. The Airflow orchestrator requires Apache Airflow 3.4+ (`>=3.4,<4`). Since the Airflow integrations are currently GCP-based, we recommend deploying to [Cloud Composer](https://cloud.google.com/composer).
 
 To get started:
 
@@ -337,7 +337,7 @@ Please report vulnerabilities privately, not in public issues: see the [security
 
 Release notes are maintained in [`CHANGELOG.md`](CHANGELOG.md), in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format. Upgrading from 1.x? Start with its **Breaking changes** section and the [migration guide](docs/migration.md).
 
-- **2.0.0 (unreleased):** package renamed from `debussy_concert` to `debussy` (import `debussy`, environment variable prefix `DEBUSSY__`), Python 3.11+ and Airflow 3.4+, Airflow code moved to `debussy.orchestrator.airflow`, and Airflow/Google Cloud/dbt/MySQL/SFTP dependencies split into extras. `airflow_easy_setup` and per-pipeline setup files are replaced by `load_dags`.
+- **2.0.0 (unreleased):** package renamed from `debussy_concert` to `debussy` (import `debussy`, environment variable prefix `DEBUSSY__`), Python 3.11.5+ and Airflow 3.4+, Airflow code moved to `debussy.orchestrator.airflow`, and Airflow/Google Cloud/dbt/MySQL/SFTP dependencies split into extras. `airflow_easy_setup` and per-pipeline setup files are replaced by `load_dags`.
 - **1.2.0:** packaging fixes, `airflow_easy_setup` and Dataproc Serverless support.
 - **1.1.0:** Dataproc Serverless support and a BigQuery load-with-schema fix.
 - **1.0.0:** improved folder structure and dependencies.

@@ -21,6 +21,8 @@ pytest
 ruff check . && ruff format --check .
 ```
 
+Debussy supports Python 3.11.5 and later. The floor is not 3.11.0 because the last `soupsieve` release for older 3.11 patches (2.10, reached through the `airflow-aws` extra) has known vulnerabilities (GHSA-7g44-g9rc-x53w, GHSA-6655-6qjp-jx7x, GHSA-mmhr-3c5m-f64f) and every fixed release needs 3.11.5+. The `airflow-aws` extra also requires `soupsieve>=4.0`. Keeping both lets a dependency audit run with no ignored findings; do not lower either without checking it.
+
 The [Contributing Guide](https://github.com/debussy-labs/debussy/wiki/Contributing-Guide) in the wiki has the full setup (Airflow and the CI pins), the test suites, where to add things, the code layout rules and how to run the examples.
 
 ## Pull requests
