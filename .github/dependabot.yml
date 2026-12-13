@@ -1,0 +1,12 @@
+version: 2
+updates:
+  # Keeps the GitHub Actions used by .github/workflows up to date. Python
+  # dependencies are not listed here: the CI pins in ci/requirements-ci-*.txt
+  # follow Airflow's constraints (see ci/compile.sh) and are regenerated there.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
