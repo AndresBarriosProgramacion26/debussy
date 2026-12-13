@@ -49,7 +49,7 @@ def connector_jar() -> str:
         path.parent.mkdir(parents=True, exist_ok=True)
         log.info("Downloading the Cloud Storage connector for Spark: %s", CONNECTOR_URL)
         partial = path.with_suffix(".part")
-        urllib.request.urlretrieve(CONNECTOR_URL, partial)
+        urllib.request.urlretrieve(CONNECTOR_URL, partial)  # noqa: S310 (https constant)
         partial.replace(path)
     return str(path)
 

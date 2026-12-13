@@ -5,12 +5,12 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-AIRFLOW_VERSION=3.4.0
-PYTHON_VERSIONS=(3.11 3.13)
+AIRFLOW_VERSION=3.4.1
+PYTHON_VERSIONS=(3.11 3.12 3.13 3.14)
 
-# Lowest patch release to resolve for: the Amazon provider (through soupsieve)
-# requires 3.11.5+.
-declare -A MIN_PATCH=([3.11]=3.11.5 [3.13]=3.13.0)
+# Lowest patch release to resolve for: the project requires 3.11.5+ (soupsieve,
+# which the Amazon provider brings in, needs it); the others start at x.0.
+declare -A MIN_PATCH=([3.11]=3.11.5 [3.12]=3.12.0 [3.13]=3.13.0 [3.14]=3.14.0)
 
 for python_version in "${PYTHON_VERSIONS[@]}"; do
   uv pip compile requirements-ci.in \

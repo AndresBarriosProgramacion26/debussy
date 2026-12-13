@@ -107,7 +107,7 @@ def test_the_pandas_engine_reads_ingres_like_any_source(sakila, tmp_path, monkey
     monkeypatch.setattr(actian, "connect", connect)
     monkeypatch.setenv("INGRES", json.dumps({**SETTINGS, "driver": "jdbc"}))
     monkeypatch.setenv("SQLITE", json.dumps({"path": str(sakila)}))
-    common = dict(database="sakila", query=QUERY, column_types=TYPES)
+    common = {"database": "sakila", "query": QUERY, "column_types": TYPES}
     ingres = rdbms.rdbms_to_storage(
         source_type="ingres",
         connection="env:INGRES",

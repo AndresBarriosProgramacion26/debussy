@@ -26,5 +26,6 @@ clean-mypy:
 mypy:
 	mypy --namespace-packages --explicit-package-bases debussy
 
+# Run it in an active virtual environment (uv venv && source .venv/bin/activate).
 install:
-	pip install -e .
+	uv pip install -e ".[nocloud]" --group dev

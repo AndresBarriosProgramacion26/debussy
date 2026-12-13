@@ -48,7 +48,7 @@ def dags_folder(monkeypatch):
 
 
 @pytest.mark.parametrize(
-    "text, expected",
+    ("text", "expected"),
     [
         ("composition_type: rdbms_ingestion\n", "rdbms_ingestion"),
         ("composition_type: 'rdbms_ingestion'  # comment\n", "rdbms_ingestion"),

@@ -11,19 +11,19 @@ import pytest
 
 pytest.importorskip("airflow")
 
-from airflow.sdk import DAG, TaskGroup  # noqa: E402
+from airflow.sdk import DAG, TaskGroup
 
-from debussy.core.contracts.tasks import TaskSpec  # noqa: E402
-from debussy.orchestrator.airflow.operators import storages  # noqa: E402
-from debussy.orchestrator.airflow.tasks import (  # noqa: E402
+from debussy.core.contracts.tasks import TaskSpec
+from debussy.orchestrator.airflow.operators import storages
+from debussy.orchestrator.airflow.tasks import (
     actions as operator_actions,
 )
-from debussy.orchestrator.airflow.tasks.build import build_task  # noqa: E402
-from debussy.orchestrator.airflow.tasks.fallback import (  # noqa: E402
+from debussy.orchestrator.airflow.tasks.build import build_task
+from debussy.orchestrator.airflow.tasks.fallback import (
     USE_PROVIDER_OPERATORS_VARIABLE,
     DebussyActionOperator,
 )
-from debussy.orchestrator.local.actions import actions as local_registry  # noqa: E402
+from debussy.orchestrator.local.actions import actions as local_registry
 
 SPEC = TaskSpec(
     name="query",
@@ -113,7 +113,7 @@ def test_an_action_without_a_local_implementation_fails_when_built(monkeypatch):
 
 
 @pytest.mark.parametrize(
-    "module, package",
+    ("module", "package"),
     [
         ("airflow.providers.google.cloud.operators.bigquery", "google"),
         ("airflow.providers.amazon.aws.transfers.gcs_to_s3", "amazon"),
@@ -167,7 +167,7 @@ def test_the_airflow_core_builds_cloud_actions_without_the_google_provider():
 # Storages
 # ---------------------------------------------------------------------------
 @pytest.mark.parametrize(
-    "uri, expected",
+    ("uri", "expected"),
     [
         ("gs://bucket/a.parquet", "gcs"),
         ("s3://bucket/a.parquet", "s3"),

@@ -8,10 +8,10 @@ from tests.resource.workflow_for_testing import WorkflowServiceForTesting
 
 pytest.importorskip("airflow.providers.google")
 
-from airflow.sdk import DAG  # noqa: E402
+from airflow.sdk import DAG
 
-from debussy.orchestrator.airflow.tasks.build import build_task  # noqa: E402
-from debussy.pipeline.reverse_etl.motif.storage_to_storage import (  # noqa: E402
+from debussy.orchestrator.airflow.tasks.build import build_task
+from debussy.pipeline.reverse_etl.motif.storage_to_storage import (
     StorageToStorageMotif,
 )
 

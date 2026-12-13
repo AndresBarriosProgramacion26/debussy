@@ -28,7 +28,7 @@ debussy run pipelines/sales.yaml --local
 debussy migrate dags/ [--write] [--check] [--diff]
 ```
 
-- `init` writes a new environment file. It asks for the provider (`gcp`, or `none` for local paths and DuckDB), the project, the warehouse and where each layer lives, and, when pipelines use Spark, the Spark runner and its buckets; press Enter to take the default shown. `--set KEY=VALUE` answers a question ahead (`--set project=my-project`), `--no-input` asks nothing, and `--force` overwrites an existing file.
+- `init` writes a new environment file. It asks for the platform (`gcp`, `aws`, `azure`, or `none` for local paths and DuckDB), the project, the warehouse and where each layer lives, and, when pipelines use Spark, the Spark runner and its buckets; press Enter to take the default shown. `--set KEY=VALUE` answers a question ahead (`--set project=my-project`), `--no-input` asks nothing, and `--force` overwrites an existing file.
 - `env check` lists the buckets and warehouse schemas the environment names, and the Spark engine's job files, credentials folder and its expiry rule (each bucket once, with the keys that use it; a prefix inside a bucket is a folder and needs nothing) and says which exist. `env create` lists the missing ones, asks before creating them in the provider's project and region (`--yes` skips the question), and never changes or deletes what exists. A local path is a folder; on DuckDB a schema is created in the warehouse file. A resource that cannot be checked (no credentials, no permission) shows as `unknown` with the reason. Both exit with 1 while something is missing or unknown.
 - `plan` prints the tasks in the order they run, with their actions and dependencies.
 - `validate` loads the pipeline and checks that every task can run locally. It reports the tasks that cannot, with the reason.
@@ -148,7 +148,7 @@ Without one, a local run uses DuckDB, with the file `.debussy/local/data/warehou
 
 Each provider declares the warehouses it implements, so adding one (Redshift, Snowflake...) needs no change to the core or the orchestrators: `debussy.provider.routing.warehouse` explains the steps.
 
-The SQL of a pipeline is written in its warehouse's dialect: a reverse ETL `extract_query` for DuckDB is DuckDB SQL and names tables `<dataset>.<table>`.
+The SQL of a pipeline is written in its warehouse's dialect: a reverse ETL `extract_query` for DuckDB is DuckDB SQL and names tables `<dataset>.<table>`. A reverse ETL's `extraction_query_from_temp` can also be the path of a `.sql` file, such as `${DEBUSSY__PIPELINE_FOLDER}/extract.sql`: `{reverse_etl_table_uri}` is replaced in the file, and Jinja is written with single braces (`{{ logical_date }}`).
 
 ### The Actian warehouse
 

@@ -88,7 +88,7 @@ def test_single_strings_are_not_split():
 
 
 def test_unknown_capability():
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="teleport"):
         TaskSpec(name="t", action=noop, requires={"teleport"})
 
 
@@ -182,5 +182,5 @@ def test_result_of_renders_an_earlier_result():
     )
     assert result_of("make_id") == "{{ task_result('make_id') }}"
     assert context.render(f"dby{result_of('make_id')}-x") == "dbyab12-x"
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="Invalid task name"):
         result_of("bad name")

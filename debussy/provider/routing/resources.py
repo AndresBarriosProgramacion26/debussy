@@ -134,7 +134,7 @@ def bucket_resources(environment: ConfigEnvironment) -> list[Resource]:
     for key in BUCKET_KEYS:
         try:
             value = getattr(environment, key)
-        except Exception:  # the Spark buckets when there is no Spark engine
+        except Exception:  # noqa: S112 - the Spark buckets when there is no Spark engine
             continue
         if value:
             uris.setdefault(value, []).append(key)

@@ -157,7 +157,7 @@ def load(
 #: Secret Spark properties (storage credentials) that the local runner passes
 #: in the environment, never on the command line
 #: (``debussy.provider.cloud.nocloud.spark``).
-SECRET_PROPERTIES_VARIABLE = "DEBUSSY__SPARK__SECRET_PROPERTIES"
+SECRET_PROPERTIES_VARIABLE = "DEBUSSY__SPARK__SECRET_PROPERTIES"  # noqa: S105 (a name)
 
 
 def with_secret_properties(builder):

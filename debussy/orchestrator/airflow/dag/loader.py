@@ -90,10 +90,10 @@ def load_dags(
                 _resolve(environment_file, dags_folder),
             )
         )
-    for pipeline in pipelines:
-        found.append(
-            PipelineSource("<python>", functools.partial(python_pipeline, pipeline))
-        )
+    found.extend(
+        PipelineSource("<python>", functools.partial(python_pipeline, pipeline))
+        for pipeline in pipelines
+    )
 
     dags: list[DAG] = []
     sources: dict[str, str] = {}

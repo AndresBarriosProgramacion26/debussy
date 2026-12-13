@@ -79,7 +79,7 @@ def test_the_old_keys_load_with_one_warning_each():
 
 
 @pytest.mark.parametrize(
-    "extra, match",
+    ("extra", "match"),
     [
         ({"ingestion_parameters": []}, "Set movements only"),
         ({"spark_config": {}}, "Set engine only"),

@@ -156,6 +156,7 @@ def test_main_reads_the_optional_column_types(monkeypatch):
     monkeypatch.setattr(type(builder), "getOrCreate", lambda self: fake)
     args = ["d", "jdbc:sqlite:{path}", "c.json", "SELECT 1", "ts", "/out"]
     rdbms_to_storage.main(args)
-    assert calls["column_types"] == {} and calls["jdbc_url"] == "jdbc:sqlite:/x.db"
+    assert calls["column_types"] == {}
+    assert calls["jdbc_url"] == "jdbc:sqlite:/x.db"
     rdbms_to_storage.main([*args, '{"a": "TIMESTAMP"}'])
     assert calls["column_types"] == {"a": "TIMESTAMP"}

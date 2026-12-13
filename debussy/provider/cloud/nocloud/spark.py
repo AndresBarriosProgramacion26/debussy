@@ -33,7 +33,7 @@ log = logging.getLogger(__name__)
 
 #: The variable that passes secret Spark properties (storage credentials) to
 #: the job files (``debussy.engine.spark``), which read it.
-SECRET_PROPERTIES_VARIABLE = "DEBUSSY__SPARK__SECRET_PROPERTIES"
+SECRET_PROPERTIES_VARIABLE = "DEBUSSY__SPARK__SECRET_PROPERTIES"  # noqa: S105 (a name)
 
 
 def spark_submit() -> list[str]:
@@ -165,7 +165,10 @@ def _run(params: dict, line: list[str]) -> str:
         "PATH": f"{Path(sys.executable).parent}{os.pathsep}{os.environ.get('PATH', '')}",
     }
     log.info("spark-submit %s", params["main_file_uri"])
-    result = subprocess.run(line, env=environment, capture_output=True, text=True)
+    # ``line`` is spark-submit and the job's own arguments, without a shell.
+    result = subprocess.run(  # noqa: S603
+        line, env=environment, capture_output=True, text=True
+    )
     if result.returncode != 0:
         raise RuntimeError(
             f"spark-submit failed with exit code {result.returncode}:\n"

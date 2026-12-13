@@ -6,12 +6,12 @@ import pytest
 
 pytest.importorskip("airflow")
 
-import pendulum  # noqa: E402
-from airflow.providers.standard.operators.empty import EmptyOperator  # noqa: E402
-from airflow.providers.standard.operators.python import PythonOperator  # noqa: E402
-from airflow.sdk import DAG, TaskGroup  # noqa: E402
+import pendulum
+from airflow.providers.standard.operators.empty import EmptyOperator
+from airflow.providers.standard.operators.python import PythonOperator
+from airflow.sdk import DAG, TaskGroup
 
-from debussy.core.contracts.tasks import (  # noqa: E402
+from debussy.core.contracts.tasks import (
     ActionRegistry,
     Capability,
     TaskSpec,
@@ -19,10 +19,10 @@ from debussy.core.contracts.tasks import (  # noqa: E402
     UnsupportedCapabilityError,
     result_of,
 )
-from debussy.core.model.motif import MotifBase  # noqa: E402
-from debussy.orchestrator.airflow.dag.service import AirflowService  # noqa: E402
-from debussy.orchestrator.airflow.tasks import build as airflow_tasks  # noqa: E402
-from debussy.orchestrator.airflow.tasks.build import (  # noqa: E402
+from debussy.core.model.motif import MotifBase
+from debussy.orchestrator.airflow.dag.service import AirflowService
+from debussy.orchestrator.airflow.tasks import build as airflow_tasks
+from debussy.orchestrator.airflow.tasks.build import (
     build_task,
     resolve_task_results,
 )
@@ -114,7 +114,7 @@ def test_the_default_registry_is_the_orchestrator_registry():
 
 
 def test_capabilities_are_checked(dag, monkeypatch):
-    assert airflow_tasks.AIRFLOW_CAPABILITIES == frozenset(Capability)
+    assert frozenset(Capability) == airflow_tasks.AIRFLOW_CAPABILITIES
     monkeypatch.setattr(airflow_tasks, "AIRFLOW_CAPABILITIES", frozenset())
     with pytest.raises(UnsupportedCapabilityError, match="Task 't'.*retries"):
         build_task(TaskSpec(name="t", action=greet, retries=1), dag=dag)

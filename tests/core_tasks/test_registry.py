@@ -37,7 +37,7 @@ def test_duplicate_names_need_replace():
 
 @pytest.mark.parametrize("name", ["", None])
 def test_invalid_names(name):
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="non-empty string"):
         ActionRegistry("local").register(name, 1)
 
 

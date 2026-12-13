@@ -125,7 +125,7 @@ def jdbc_jar(settings: dict) -> str:
         path.parent.mkdir(parents=True, exist_ok=True)
         log.info("Downloading the Actian JDBC driver: %s", IIJDBC_URL)
         partial = path.with_suffix(".part")
-        urllib.request.urlretrieve(IIJDBC_URL, partial)
+        urllib.request.urlretrieve(IIJDBC_URL, partial)  # noqa: S310 (https constant)
         partial.replace(path)
     return str(path)
 

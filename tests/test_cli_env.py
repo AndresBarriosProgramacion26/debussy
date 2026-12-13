@@ -88,7 +88,9 @@ def test_check_lists_each_bucket_once_with_its_keys(fake_gcp):
 def test_create_asks_and_creates_only_what_is_missing(fake_gcp):
     BUCKETS.add("lake")
     code, out = env("create", answer="n")
-    assert code == cli.EXIT_FAILED and "Nothing created" in out and not CALLS
+    assert code == cli.EXIT_FAILED
+    assert "Nothing created" in out
+    assert not CALLS
 
     code, out = env("create", answer="y")
     assert code == cli.EXIT_OK

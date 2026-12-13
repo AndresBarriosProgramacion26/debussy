@@ -56,10 +56,10 @@ flowchart LR
     config["Pipeline config<br/>YAML or Python"] --> core["<b>Debussy Core</b><br/>named actions"]
     core --> airflow["<b>orchestrator/airflow</b><br/>provider operators"]
     core --> local["<b>orchestrator/local</b><br/>debussy run"]
-    airflow --> task["<b>Engine and provider</b><br/>pandas, Spark, dbt<br/>Google Cloud, no cloud, databases"]
+    airflow --> task["<b>Engine and provider</b><br/>pandas, Spark, dbt<br/>Google Cloud, AWS, Azure, no cloud, databases"]
     local --> task
 ```
-airflow --> task["Engine and Provider<br/>pandas, Spark, dbt<br/>Google Cloud, no cloud, databases"]
+airflow --> task["Engine and Provider<br/>pandas, Spark, dbt<br/>Google Cloud, AWS, Azure, no cloud, databases"]
 local --> task
 
 The [architecture section of the wiki](https://github.com/debussy-labs/debussy/wiki#architecture) has the detailed diagram.
@@ -79,15 +79,29 @@ The [architecture section of the wiki](https://github.com/debussy-labs/debussy/w
 
 ## Quick Start
 
-Debussy's core requires Python 3.11+. The Airflow orchestrator requires Apache Airflow 3.4+ (`>=3.4,<4`). Since the Airflow integrations are currently GCP-based, we recommend deploying to [Cloud Composer](https://cloud.google.com/composer).
+Debussy's core requires Python 3.11.5+. The Airflow orchestrator requires Apache Airflow 3.4+ (`>=3.4,<4`). Airflow 3.4 supports Python 3.11 to 3.14 and excludes 3.15, so the Airflow extras (`airflow-*`) need Python 3.14 or earlier for now. The core and the `nocloud` extra do not depend on Airflow.
 
-To get started:
+Debussy runs where your data platform runs. One environment file names the platform's cloud (`platform: gcp`, `aws` or `azure`, or `none` for no cloud), its warehouse and where each data layer lives; the pipelines are the same on every platform.
 
-1. [Select or create a Google Cloud Platform project](https://console.cloud.google.com/cloud-resource-manager).
-2. [Enable billing for your project](https://cloud.google.com/billing/docs/how-to/modify-project#enable_billing_for_a_project).
-3. [Create a Cloud Composer 3 environment](https://cloud.google.com/composer/docs/composer-3/create-environments) running Airflow 3.
-4. Install Debussy on your Cloud Composer instance, with the extras your pipelines need (see [Installation](#installation)).
-5. Read the [User's Guide](https://github.com/debussy-labs/debussy/wiki/User's-Guide) and the [examples](https://github.com/debussy-labs/debussy/tree/main/examples) to learn how to use it!
+| Platform | Storage | Warehouse | Spark runners |
+| --- | --- | --- | --- |
+| Google Cloud (`gcp`) | Cloud Storage | BigQuery, Actian | `dataproc`, `dataproc_serverless`, `local` |
+| AWS (`aws`) | S3 | Actian | `local` (EMR is next) |
+| Azure (`azure`) | ADLS Gen2 | Actian | `local` |
+| No cloud (`none`) | local folders | DuckDB | `local` |
+
+To try it on your machine, with no cloud:
+
+1. `pip install "debussy[nocloud]"`
+2. `debussy init --set platform=none` writes `environment.yaml`.
+3. `debussy run <pipeline.yaml> --local` runs a pipeline with DuckDB and local folders (see [docs/local.md](docs/local.md)).
+
+To run it on a cloud, with Airflow:
+
+1. An Airflow 3.4+ environment: a managed one ([Cloud Composer 3](https://cloud.google.com/composer) on Google Cloud, [Amazon MWAA](https://aws.amazon.com/managed-workflows-for-apache-airflow/) on AWS, or [Astronomer](https://www.astronomer.io/) on any of the three; check that it offers Airflow 3.4), or your own.
+2. Install Debussy there with the extras of your platform and pipelines, for example `debussy[airflow-gcp,dbt]` (see [Installation](#installation)).
+3. `debussy init` writes the environment file, and `debussy env create` creates its buckets and datasets.
+4. Read the [User's Guide](https://github.com/debussy-labs/debussy/wiki/User's-Guide) and the [examples](https://github.com/debussy-labs/debussy/tree/main/examples) to learn how to use it!
 
 ### Installation
 
@@ -98,6 +112,10 @@ The base package (`pip install debussy`) contains the orchestrator-neutral core,
 | `airflow` | The Airflow orchestrator (`debussy.orchestrator.airflow`): Apache Airflow 3.4+ and the standard provider | Every pipeline that generates an Airflow DAG |
 | `gcp` | The Google Cloud client libraries (BigQuery, Cloud Storage, Dataproc, Secret Manager) | GCP pipelines run locally with `debussy run` |
 | `airflow-gcp` | `airflow`, `gcp` and the Airflow Google provider, whose operators the GCP motifs use | GCP pipelines on Airflow |
+| `aws` | `boto3` | An AWS platform (S3) run locally with `debussy run`, and reverse ETL to S3 |
+| `airflow-aws` | `airflow`, `aws` and the Airflow Amazon provider | An AWS platform on Airflow, and reverse ETL to S3 on Airflow |
+| `azure` | The Azure Data Lake Storage and identity libraries | An Azure platform (ADLS Gen2) run locally, and reverse ETL to ADLS |
+| `airflow-azure` | `airflow`, `azure` and the Airflow Microsoft Azure provider | An Azure platform on Airflow, and reverse ETL to Azure Blob Storage or ADLS Gen2 on Airflow |
 | `dbt` | `dbt-bigquery` | dbt transformation pipelines |
 | `mysql` | `PyMySQL` | MySQL sources ingested with pandas, and reverse ETL to MySQL run locally |
 | `airflow-mysql` | `airflow`, `mysql` and the Airflow MySQL provider | Reverse ETL to MySQL on Airflow with the provider's hook (without it, `airflow` and `mysql` are enough: the operator falls back to SQLAlchemy) |
@@ -110,11 +128,9 @@ The base package (`pip install debussy`) contains the orchestrator-neutral core,
 | `nocloud` | `duckdb` | Running with no cloud: DuckDB as the warehouse |
 | `spark` | `pyspark` (also needs Java) | The Spark engine's `local` runner: Spark jobs on this machine, with no cluster |
 | `sftp` | `paramiko` | Reverse ETL to SFTP run locally |
-| `airflow-aws` | `airflow` and the Airflow Amazon provider | Reverse ETL to S3 on Airflow (with `airflow-gcp`) |
-| `airflow-azure` | `airflow` and the Airflow Microsoft Azure provider | Reverse ETL to Azure Blob Storage or Data Lake Storage Gen2 on Airflow (with `airflow-gcp`) |
-| `airflow-sftp` | `airflow`, `sftp` and the Airflow SFTP provider | Reverse ETL to SFTP on Airflow (with `airflow-gcp`) |
+| `airflow-sftp` | `airflow`, `sftp` and the Airflow SFTP provider | Reverse ETL to SFTP on Airflow |
 
-All pipelines that ship with Debussy run on Airflow today, so a typical installation is `pip install "debussy[airflow-gcp,dbt]"`, plus `airflow-mysql` (or `airflow-postgresql`, `airflow-mssql`) and `airflow-sftp` for the reverse ETL destinations you use.
+A typical installation on Airflow is the extra of your platform (`airflow-gcp`, `airflow-aws` or `airflow-azure`), plus `dbt` for transformations, `airflow-mysql` (or `airflow-postgresql`, `airflow-mssql`) and `airflow-sftp` for the reverse ETL destinations you use: for example `pip install "debussy[airflow-gcp,dbt,airflow-mysql]"`.
 
 ### Defining pipelines
 
@@ -306,9 +322,12 @@ Debussy works with the tools and systems you already use with your data. Badges 
 | Orchestration | ![Apache Airflow](https://img.shields.io/badge/Apache%20Airflow-supported-017CEE?style=flat-square) | An open-source orchestration engine ([airflow.apache.org](https://airflow.apache.org/)) |
 | Processing & Transformation | ![Spark](https://img.shields.io/badge/Spark-supported-E25F12?style=flat-square) | Open-source distributed processing engine, used for ingestion pipelines ([spark.apache.org](https://spark.apache.org/)) |
 | Processing & Transformation | ![dbt](https://img.shields.io/badge/dbt-supported-FF694A?style=flat-square) | Open-source transformation tool, used for transformation pipelines |
-| Storage & Data Warehouse | ![Google Cloud Storage](https://img.shields.io/badge/Google%20Cloud%20Storage-supported-4285F4?style=flat-square) | Cloud blob storage, supported as a data source or destination |
-| Storage & Data Warehouse | ![BigQuery](https://img.shields.io/badge/BigQuery-supported-4285F4?style=flat-square) | Serverless, massive-scale SQL analytics platform; the default warehouse |
-| Storage & Data Warehouse | ![AWS S3](https://img.shields.io/badge/AWS%20S3-supported-232F3E?style=flat-square) | Cloud blob storage, supported as a data source or destination |
+| Storage & Data Warehouse | ![Google Cloud Storage](https://img.shields.io/badge/Google%20Cloud%20Storage-supported-4285F4?style=flat-square) | The platform's storage on Google Cloud, or a reverse ETL destination |
+| Storage & Data Warehouse | ![AWS S3](https://img.shields.io/badge/AWS%20S3-supported-232F3E?style=flat-square) | The platform's storage on AWS, or a reverse ETL destination |
+| Storage & Data Warehouse | ![Azure Data Lake Storage Gen2](https://img.shields.io/badge/Azure%20Data%20Lake%20Storage%20Gen2-supported-0078D4?style=flat-square) | The platform's storage on Azure, or a reverse ETL destination (Blob Storage too, on Airflow) |
+| Storage & Data Warehouse | ![BigQuery](https://img.shields.io/badge/BigQuery-supported-4285F4?style=flat-square) | Serverless SQL analytics on Google Cloud |
+| Storage & Data Warehouse | ![Actian Data Platform](https://img.shields.io/badge/Actian%20Data%20Platform-supported-00AEEF?style=flat-square) | Warehouse on Google Cloud, AWS or Azure (Actian Data Platform Warehouse, Actian Analytics Engine), and Ingres sources |
+| Storage & Data Warehouse | ![DuckDB](https://img.shields.io/badge/DuckDB-supported-FFF000?style=flat-square) | The warehouse with no cloud, for local runs and tests |
 | Relational Databases | ![MySQL](https://img.shields.io/badge/MySQL-supported-00758F?style=flat-square) | Leading open-source database, supported as a data source or destination |
 | Relational Databases | ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-supported-336791?style=flat-square) | Leading open-source database, supported as a data source or destination |
 | Relational Databases | ![Other SQL RDBMS](https://img.shields.io/badge/Other%20SQL%20RDBMS-JDBC-6C7680?style=flat-square) | Most RDBMS are supported as data sources via JDBC drivers through Spark |
@@ -338,7 +357,7 @@ Please report vulnerabilities privately, not in public issues: see the [security
 
 Release notes are maintained in [`CHANGELOG.md`](CHANGELOG.md), in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format. Upgrading from 1.x? Start with its **Breaking changes** section and the [migration guide](docs/migration.md).
 
-- **2.0.0 (unreleased):** package renamed from `debussy_concert` to `debussy` (import `debussy`, environment variable prefix `DEBUSSY__`), Python 3.11+ and Airflow 3.4+, Airflow code moved to `debussy.orchestrator.airflow`, and Airflow/Google Cloud/dbt/MySQL/SFTP dependencies split into extras. `airflow_easy_setup` and per-pipeline setup files are replaced by `load_dags`.
+- **2.0.0 (unreleased):** package renamed from `debussy_concert` to `debussy` (import `debussy`, environment variable prefix `DEBUSSY__`), Python 3.11.5+ and Airflow 3.4+, Airflow code moved to `debussy.orchestrator.airflow`, and Airflow/Google Cloud/dbt/MySQL/SFTP dependencies split into extras. `airflow_easy_setup` and per-pipeline setup files are replaced by `load_dags`.
 - **1.2.0:** packaging fixes, `airflow_easy_setup` and Dataproc Serverless support.
 - **1.1.0:** Dataproc Serverless support and a BigQuery load-with-schema fix.
 - **1.0.0:** improved folder structure and dependencies.
