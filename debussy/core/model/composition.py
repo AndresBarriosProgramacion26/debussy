@@ -46,7 +46,7 @@ class CompositionBase(PComposition):
     def build_multi_dag(
         self, movement_builder: Callable[[MovementParametersType], PMovement]
     ) -> list[PWorkflowDag]:
-        dags = list()
+        dags = []
         for movement_parameter in self.config.movements_parameters:
             pipeline = self.config.pipeline
             workflow_dag = self.workflow_service.workflow_dag(

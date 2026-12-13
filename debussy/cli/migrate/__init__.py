@@ -187,11 +187,11 @@ def migrate_paths(
         for s in setups.values()
         if not (dags_folder / s.composition_file).exists()
     ]
-    for name in missing:
-        notes.append(
-            f"{name} (named by an airflow_easy_setup call) is not under "
-            f"{_shown(dags_folder)}: pass --dags-folder"
-        )
+    notes.extend(
+        f"{name} (named by an airflow_easy_setup call) is not under "
+        f"{_shown(dags_folder)}: pass --dags-folder"
+        for name in missing
+    )
     return [r for r in results if r.changed or r.manual], notes
 
 

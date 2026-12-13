@@ -11,19 +11,19 @@ import pytest
 
 pytest.importorskip("airflow")
 
-from airflow.sdk import DAG, TaskGroup  # noqa: E402
+from airflow.sdk import DAG, TaskGroup
 
-from debussy.core.contracts.tasks import TaskSpec  # noqa: E402
-from debussy.orchestrator.airflow.operators import storages  # noqa: E402
-from debussy.orchestrator.airflow.tasks import (  # noqa: E402
+from debussy.core.contracts.tasks import TaskSpec
+from debussy.orchestrator.airflow.operators import storages
+from debussy.orchestrator.airflow.tasks import (
     actions as operator_actions,
 )
-from debussy.orchestrator.airflow.tasks.build import build_task  # noqa: E402
-from debussy.orchestrator.airflow.tasks.fallback import (  # noqa: E402
+from debussy.orchestrator.airflow.tasks.build import build_task
+from debussy.orchestrator.airflow.tasks.fallback import (
     USE_PROVIDER_OPERATORS_VARIABLE,
     DebussyActionOperator,
 )
-from debussy.orchestrator.local.actions import actions as local_registry  # noqa: E402
+from debussy.orchestrator.local.actions import actions as local_registry
 
 SPEC = TaskSpec(
     name="query",

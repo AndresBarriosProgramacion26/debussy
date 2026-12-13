@@ -4,6 +4,7 @@ Actian server runs in the tests."""
 
 import json
 import re
+from pathlib import Path
 
 import pyarrow.parquet as pq
 import pytest
@@ -266,7 +267,7 @@ def test_extract_one_csv_file(database, tmp_path):
     (path,) = json.loads(
         warehouse.extract("my-db.reverse_etl.films", str(tmp_path / "films.csv"))
     )
-    assert open(path).read() == "actor_id,films\n1,10\n"
+    assert Path(path).read_text() == "actor_id,films\n1,10\n"
 
 
 def test_the_environment_names_the_warehouse_and_storage_connections(tmp_path):

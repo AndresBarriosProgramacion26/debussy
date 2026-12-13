@@ -9,20 +9,20 @@ import pytest
 
 pytest.importorskip("airflow")
 
-import yaml  # noqa: E402
-from airflow.configuration import conf  # noqa: E402
+import yaml
+from airflow.configuration import conf
 
-from debussy.core.config.dag_parameters import ConfigDagParameters  # noqa: E402
-from debussy.core.config.environment import ConfigEnvironment  # noqa: E402
-from debussy.orchestrator.airflow import load_dags  # noqa: E402
-from debussy.pipeline.data_ingestion.config.movement_parameters import (  # noqa: E402  # noqa: E402
+from debussy.core.config.dag_parameters import ConfigDagParameters
+from debussy.core.config.environment import ConfigEnvironment
+from debussy.orchestrator.airflow import load_dags
+from debussy.pipeline.data_ingestion.config.movement_parameters import (
     BigQueryDataPartitioning,
     RdbmsDataIngestionMovementParameters,
 )
-from debussy.pipeline.data_ingestion.config.rdbms import (  # noqa: E402
+from debussy.pipeline.data_ingestion.config.rdbms import (
     ConfigRdbmsDataIngestion,
 )
-from tests.characterization.dag_snapshot import dag_to_snapshot, dump  # noqa: E402
+from tests.characterization.dag_snapshot import dag_to_snapshot, dump
 
 ENVIRONMENT = {
     "providers": {

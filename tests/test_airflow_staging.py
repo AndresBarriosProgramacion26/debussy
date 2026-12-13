@@ -9,7 +9,7 @@ import pytest
 pytest.importorskip("airflow")
 pytest.importorskip("airflow.providers.sqlite")
 
-from debussy.orchestrator.airflow.operators.staging import (  # noqa: E402
+from debussy.orchestrator.airflow.operators.staging import (
     DropTableOperator,
     MergeTableOperator,
 )

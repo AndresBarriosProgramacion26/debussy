@@ -7,14 +7,14 @@ import pytest
 
 pytest.importorskip("airflow")
 
-import pendulum  # noqa: E402
-from airflow.sdk.definitions.context import render_template  # noqa: E402
+import pendulum
+from airflow.sdk.definitions.context import render_template
 
-from debussy.orchestrator.airflow.dag.run_dates import (  # noqa: E402
+from debussy.orchestrator.airflow.dag.run_dates import (
     DebussyDAG,
     fill_run_dates,
 )
-from debussy.orchestrator.airflow.dag.service import AirflowService  # noqa: E402
+from debussy.orchestrator.airflow.dag.service import AirflowService
 
 RUN_AFTER = pendulum.datetime(2026, 3, 4, 5, 6, 7, tz="UTC")
 TEMPLATE = (

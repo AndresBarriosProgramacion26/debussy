@@ -302,9 +302,12 @@ class ConfigEnvironment:
     def warehouse_provider(self) -> Provider | None:
         """The warehouse's provider: the one it names, else the only
         provider, unless the warehouse has its own connection."""
-        if self.warehouse is not None and self.warehouse.provider is None:
-            if self.warehouse.connection_id is not None:
-                return None
+        if (
+            self.warehouse is not None
+            and self.warehouse.provider is None
+            and self.warehouse.connection_id is not None
+        ):
+            return None
         return self.provider(self.warehouse.provider if self.warehouse else None)
 
     @property
