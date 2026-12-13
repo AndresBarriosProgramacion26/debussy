@@ -20,7 +20,7 @@ classifiers = [
     "Programming Language :: Python :: 3.13",
     "Framework :: Apache Airflow",
 ]
-requires-python = ">=3.11"
+requires-python = ">=3.11.5"
 # The version is debussy.__version__, the dependencies are requirements.txt and
 # the PyPI description is the README followed by the CHANGELOG.
 dynamic = ["version", "dependencies", "readme"]
@@ -86,6 +86,11 @@ airflow-mssql = [
 airflow-aws = [
     "debussy[airflow]",
     "apache-airflow-providers-amazon>=9.39",
+    # soupsieve comes through the Amazon provider (redshift-connector ->
+    # beautifulsoup4, which only requires soupsieve>=1.6.1). Older releases have
+    # known vulnerabilities: GHSA-7g44-g9rc-x53w, GHSA-6655-6qjp-jx7x and
+    # GHSA-mmhr-3c5m-f64f. Fixed in 4.0; needs Python 3.11.5+.
+    "soupsieve>=4.0",
 ]
 airflow-azure = [
     "debussy[airflow]",
