@@ -1,0 +1,311 @@
+"""The Actian warehouse (``warehouse: {type: actian}``): the SQL each action
+runs, on a fake DB-API connection that answers the catalog lookups. No
+Actian server runs in the tests."""
+
+import json
+import re
+
+import pyarrow.parquet as pq
+import pytest
+
+from debussy.core.config.environment import ConfigEnvironment
+from debussy.provider.platform.actian.data_platform import sql as db
+from debussy.provider.platform.actian.data_platform import warehouse
+
+TABLE = "my-db.debussy_raw.film_actor"
+COLUMNS = [
+    {"name": "actor_id", "type": "INT64"},
+    {"name": "last_update", "type": "TIMESTAMP"},
+    {"name": "_hash_key", "type": "STRING"},
+]
+
+
+class FakeCursor:
+    def __init__(self, database):
+        self.database = database
+        self.rowcount = -1
+        self._rows = []
+        self.description = None
+
+    def execute(self, statement, parameters=()):
+        statement = " ".join(statement.split())
+        self.database.statements.append(statement)
+        self._rows, self.rowcount = self.database.answer(statement, parameters)
+        if statement.startswith("SELECT * FROM"):
+            self.description = [(name,) for name in self.database.extract_columns]
+
+    def fetchall(self):
+        rows, self._rows = self._rows, []
+        return rows
+
+    def fetchmany(self, size):
+        rows, self._rows = self._rows[:size], self._rows[size:]
+        return rows
+
+    def close(self):
+        pass
+
+
+class FakeDatabase:
+    """Answers the catalog lookups from ``tables`` (schema.table -> columns),
+    ``schemas`` and ``partitioning``, and records every statement."""
+
+    def __init__(self, tables=None, schemas=(), partitioning=None):
+        self.tables = dict(tables or {})
+        self.schemas = set(schemas)
+        self.partitioning = partitioning
+        self.statements = []
+        self.committed = False
+        self.extract_rows = []
+        self.extract_columns = []
+
+    def answer(self, statement, parameters):
+        if "FROM iicolumns" in statement:
+            schema, table = parameters
+            return list(self.tables.get(f"{schema}.{table}".lower(), [])), -1
+        if "FROM iischema" in statement:
+            return ([(1,)] if parameters[0] in self.schemas else []), -1
+        if "partition_type, partition_field" in statement:
+            return ([self.partitioning] if self.partitioning else []), -1
+        if statement.startswith("SELECT count(*)"):
+            return [(0,)], -1
+        if statement.startswith("SELECT * FROM"):
+            return list(self.extract_rows), -1
+        if statement.startswith("INSERT INTO"):
+            return [], 5
+        return [], -1
+
+    def cursor(self):
+        return FakeCursor(self)
+
+    def commit(self):
+        self.committed = True
+
+    def rollback(self):
+        pass
+
+    def close(self):
+        pass
+
+
+@pytest.fixture
+def database(monkeypatch):
+    database = FakeDatabase()
+    monkeypatch.setattr(db, "open_connection", lambda connection_id: database)
+    return database
+
+
+def test_column_types():
+    assert db.column_type({"type": "STRING"}) == "VARCHAR(4000)"
+    assert db.column_type({"type": "TIMESTAMP"}) == "TIMESTAMP WITH TIME ZONE"
+    with pytest.raises(ValueError, match="no nested or repeated"):
+        db.column_type({"name": "r", "type": "RECORD"})
+    with pytest.raises(ValueError, match="Unsupported column type"):
+        db.column_type({"type": "INTERVAL"})
+
+
+def test_partition_ranges():
+    assert [str(t) for t in db.partition_range("20060215", "DAY")] == [
+        "2006-02-15 00:00:00",
+        "2006-02-16 00:00:00",
+    ]
+    assert str(db.partition_range("200612", "MONTH")[1]) == "2007-01-01 00:00:00"
+    with pytest.raises(ValueError, match="Invalid DAY partition"):
+        db.partition_range("2006", "DAY")
+
+
+def test_hive_values():
+    uri = (
+        "gs://vault/sqlite/sakila/film_actor/_load_flag=incr/"
+        "_ts_window_start=2006-02-15 00:00:00/_ts_logical=2006-02-15 00:00:00+0000"
+        "/*.parquet"
+    )
+    assert warehouse.hive_values(uri, "gs://vault/sqlite/sakila/film_actor/") == {
+        "_load_flag": "incr",
+        "_ts_window_start": "2006-02-15 00:00:00",
+        "_ts_logical": "2006-02-15 00:00:00+0000",
+    }
+    assert warehouse._constant(
+        "2006-02-15 00:00:00+0000", "TIMESTAMP WITH TIME ZONE"
+    ) == ("CAST('2006-02-15 00:00:00+00:00' AS TIMESTAMP WITH TIME ZONE)")
+
+
+def test_create_table_creates_its_schema_and_keeps_the_partitioning(database):
+    result = warehouse.create_table(
+        TABLE, columns=COLUMNS, partitioning={"type": "DAY", "field": "last_update"}
+    )
+    assert result == "debussy_raw.film_actor"
+    assert 'CREATE SCHEMA "debussy_raw"' in database.statements
+    assert (
+        'CREATE TABLE "debussy_raw"."film_actor" ("actor_id" BIGINT, '
+        '"last_update" TIMESTAMP WITH TIME ZONE, "_hash_key" VARCHAR(4000))'
+    ) in database.statements
+    assert any(
+        "debussy_partitioning" in s and "CREATE TABLE" in s for s in database.statements
+    )
+    assert database.committed
+
+
+def test_an_existing_table_is_kept(database):
+    database.tables["debussy_raw.film_actor"] = [("actor_id", "BIGINT")]
+    assert warehouse.create_table(TABLE, columns=COLUMNS) == "debussy_raw.film_actor"
+    assert not any(s.startswith("CREATE") for s in database.statements)
+    with pytest.raises(ValueError, match="already exists"):
+        warehouse.create_table(TABLE, columns=COLUMNS, if_exists="fail")
+
+
+def test_external_tables_read_their_prefix_with_spark(database):
+    database.schemas.add("debussy_raw")
+    warehouse.create_table(
+        TABLE,
+        columns=COLUMNS,
+        external={"source_uri_prefix": "gs://vault/film_actor", "format": "PARQUET"},
+    )
+    assert database.statements[-1].endswith(
+        "USING SPARK WITH REFERENCE='gs://vault/film_actor/', FORMAT='parquet'"
+    )
+
+
+def test_update_table_adds_new_columns(database):
+    database.tables["debussy_raw.film_actor"] = [("actor_id", "BIGINT")]
+    warehouse.update_table(TABLE, columns=COLUMNS)
+    added = [s for s in database.statements if "ADD COLUMN" in s]
+    assert added == [
+        'ALTER TABLE "debussy_raw"."film_actor" ADD COLUMN "last_update" '
+        "TIMESTAMP WITH TIME ZONE",
+        'ALTER TABLE "debussy_raw"."film_actor" ADD COLUMN "_hash_key" VARCHAR(4000)',
+    ]
+
+
+def test_load_replaces_a_partition_through_an_external_table(database):
+    database.tables["debussy_raw.film_actor"] = [
+        ("actor_id", "BIGINT"),
+        ("last_update", "TIMESTAMP WITH TIME ZONE"),
+        ("_hash_key", "VARCHAR"),
+        ("_load_flag", "VARCHAR"),
+        ("_ts_window_start", "TIMESTAMP WITH TIME ZONE"),
+    ]
+    database.tables["debussy_raw.debussy_partitioning"] = [("table_name", "VARCHAR")]
+    database.partitioning = ("DAY", "_ts_window_start")
+    prefix = "gs://vault/sqlite/sakila/film_actor"
+    uri = f"{prefix}/_load_flag=incr/_ts_window_start=2006-02-15 00:00:00/*.parquet"
+    rows = warehouse.load(
+        TABLE,
+        [uri],
+        partition="20060215",
+        hive_partitioning_prefix=prefix + "/",
+        columns=COLUMNS,
+        write_mode="truncate",
+    )
+    assert rows == "5"
+    statements = [s for s in database.statements if not s.startswith("SELECT")]
+    assert statements[0] == (
+        'DELETE FROM "debussy_raw"."film_actor" WHERE "_ts_window_start" >= '
+        "TIMESTAMP '2006-02-15 00:00:00' AND \"_ts_window_start\" < "
+        "TIMESTAMP '2006-02-16 00:00:00'"
+    )
+    staging = re.search(r'"(debussy_load_\w+)"', statements[1]).group(1)
+    assert statements[1].startswith(f'CREATE EXTERNAL TABLE "debussy_raw"."{staging}"')
+    assert statements[1].endswith(
+        f"USING SPARK WITH REFERENCE='{uri}', FORMAT='parquet'"
+    )
+    assert statements[2] == (
+        'INSERT INTO "debussy_raw"."film_actor" ("actor_id", "last_update", '
+        '"_hash_key", "_load_flag", "_ts_window_start") SELECT "actor_id", '
+        '"last_update", "_hash_key", CAST(\'incr\' AS VARCHAR), '
+        "CAST('2006-02-15 00:00:00' AS TIMESTAMP WITH TIME ZONE) "
+        f'FROM "debussy_raw"."{staging}"'
+    )
+    assert statements[3] == f'DROP TABLE "debussy_raw"."{staging}"'
+
+
+def test_a_partition_needs_a_partitioned_table(database):
+    database.tables["debussy_raw.film_actor"] = [("actor_id", "BIGINT")]
+    with pytest.raises(ValueError, match="no time partitioning"):
+        warehouse.load(TABLE, "gs://v/*.parquet", partition="20060215", columns=COLUMNS)
+
+
+def test_query_into_a_new_table(database):
+    rows = warehouse.query(
+        sql="SELECT actor_id, count(*) AS films FROM debussy_raw.film_actor GROUP BY 1;",
+        destination_table="my-db.reverse_etl.films",
+        write_mode="truncate",
+    )
+    assert rows == "5"
+    assert (
+        'CREATE TABLE "reverse_etl"."films" AS SELECT * FROM (SELECT actor_id, '
+        "count(*) AS films FROM debussy_raw.film_actor GROUP BY 1) debussy_query "
+        "WHERE 1 = 0"
+    ) in database.statements
+    assert database.statements[-1].startswith(
+        'INSERT INTO "reverse_etl"."films" SELECT'
+    )
+
+
+def test_extract_writes_sharded_files(database, tmp_path, monkeypatch):
+    monkeypatch.setattr(warehouse, "EXTRACT_BATCH_ROWS", 2)
+    database.extract_columns = ["actor_id", "films"]
+    database.extract_rows = [(1, 10), (2, 20), (3, 30)]
+    files = json.loads(
+        warehouse.extract(
+            "my-db.reverse_etl.films",
+            [str(tmp_path / "films-*.parquet")],
+            format="PARQUET",
+        )
+    )
+    assert files == [
+        str(tmp_path / "films-000000000000.parquet"),
+        str(tmp_path / "films-000000000001.parquet"),
+    ]
+    assert pq.read_table(files[1]).to_pydict() == {"actor_id": [3], "films": [30]}
+
+
+def test_extract_one_csv_file(database, tmp_path):
+    database.extract_columns = ["actor_id", "films"]
+    database.extract_rows = [(1, 10)]
+    (path,) = json.loads(
+        warehouse.extract("my-db.reverse_etl.films", str(tmp_path / "films.csv"))
+    )
+    assert open(path).read() == "actor_id,films\n1,10\n"
+
+
+def test_the_environment_names_the_warehouse_and_storage_connections(tmp_path):
+    path = tmp_path / "environment.yaml"
+    path.write_text(
+        """
+providers:
+  google: {type: gcp, connection_id: google_cloud_debussy, project: my-project}
+warehouse: {type: actian, connection_id: actian_warehouse, catalog: sakila}
+layers:
+  raw: {raw_vault_bucket: my-bucket/raw_vault, raw_dataset: debussy_raw}
+  clean: {trusted_dataset: debussy_trusted}
+  reverse_etl: {reverse_etl_dataset: debussy_reverse_etl, temp_dataset: debussy_temp,
+                reverse_etl_bucket: my-bucket/reverse_etl}
+"""
+    )
+    variables = ConfigEnvironment.load_from_file(str(path)).variables()
+    assert variables["warehouse"] == "actian"
+    assert variables["warehouse_connection_id"] == "actian_warehouse"
+    assert variables["storage_connection_id"] == "google_cloud_debussy"
+    assert variables["project"] == "my-project"
+    assert variables["catalog"] == "sakila"
+    assert variables["raw_vault_bucket"] == "gs://my-bucket/raw_vault"
+    environment = ConfigEnvironment.load_from_file(str(path))
+    # The warehouse has its own connection: the only provider is not its own,
+    # and storage keeps the provider's connection.
+    assert environment.warehouse_provider is None
+    assert environment.storage_connection_id(environment.reverse_etl_bucket) == (
+        "google_cloud_debussy"
+    )
+
+
+def test_query_truncates_only_its_partition(database, monkeypatch):
+    calls = []
+    monkeypatch.setattr(db, "prepare_write", lambda *args: calls.append(args[1:]))
+    warehouse.query(
+        sql="SELECT 1 AS a",
+        destination_table="my-db.reverse_etl.films",
+        write_mode="truncate",
+        partition="20060215",
+    )
+    assert calls == [("reverse_etl", "films", "20060215", "truncate")]

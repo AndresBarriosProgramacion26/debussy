@@ -52,6 +52,7 @@ _PARAMS = {
         "write_mode",
         "create_mode",
         "partitioning",
+        "partition",
     },
     warehouse.EXTRACT: {
         "table",
@@ -135,9 +136,13 @@ def _configuration(action: str, params: dict) -> dict:
             else None,
         )
     if action == warehouse.QUERY:
+        destination = params.get("destination_table")
+        if destination and params.get("partition"):
+            # A partition decorator: WRITE_TRUNCATE replaces that partition.
+            destination = f"{destination}${params['partition']}"
         return _jobs.query_configuration(
             sql_query=params["sql"],
-            destination_table=params.get("destination_table"),
+            destination_table=destination,
             create_disposition=_create(params.get("create_mode")),
             write_disposition=_write(params.get("write_mode")),
             time_partitioning=time_partitioning(params.get("partitioning")),

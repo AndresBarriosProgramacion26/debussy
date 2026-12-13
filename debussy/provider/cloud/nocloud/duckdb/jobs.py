@@ -154,11 +154,12 @@ def query(
     write_mode: str | None = None,
     create_mode: str | None = "if_needed",
     partitioning: dict | None = None,
+    partition: str | None = None,
     **_,
 ) -> str:
     """Run a DuckDB query. With ``destination_table``, write its rows there
-    (``write_mode`` ``append``, ``truncate`` or ``empty``, the default),
-    creating the table if needed. Returns the number of rows written, or
+    (``write_mode`` ``append``, ``truncate`` or ``empty``, the default, on
+    the table or on its ``partition``), creating the table if needed. Returns the number of rows written, or
     ``0`` without a destination."""
     write_mode = actions.check_write_mode(write_mode) or "empty"
     create_mode = actions.check_create_mode(create_mode) or "if_needed"
@@ -178,7 +179,7 @@ def query(
             )
             connection.execute(f"CREATE TABLE {table} AS SELECT * FROM ({sql}) LIMIT 0")
             save_partitioning(connection, dataset_id, table_id, partitioning)
-        _prepare_write(connection, dataset_id, table_id, None, write_mode)
+        _prepare_write(connection, dataset_id, table_id, partition, write_mode)
         before = _count(connection, dataset_id, table_id)
         connection.execute(f"INSERT INTO {table} BY NAME SELECT * FROM ({sql})")
         rows = _count(connection, dataset_id, table_id) - before

@@ -23,7 +23,7 @@ Actions and their params:
     ``create_mode``, ``schema_update_options``, ``connection_id``.
 ``warehouse.query``
     ``sql``, ``destination_table``, ``write_mode``, ``create_mode``,
-    ``partitioning``, ``connection_id``.
+    ``partitioning``, ``partition``, ``connection_id``.
 ``warehouse.extract``
     ``table``, ``destination_uris``, ``format``, ``field_delimiter``,
     ``print_header``, ``compression``, ``connection_id``.
@@ -63,6 +63,26 @@ CREATE_TABLE = "warehouse.create_table"
 UPDATE_TABLE = "warehouse.update_table"
 LOAD = "warehouse.load"
 QUERY = "warehouse.query"
+
+#: The partition id of each time partitioning type, as a ``strftime`` format
+#: (``20240131`` for a ``DAY`` partition).
+PARTITION_FORMATS = {"YEAR": "%Y", "MONTH": "%Y%m", "DAY": "%Y%m%d", "HOUR": "%Y%m%d%H"}
+
+
+def logical_date_partition(partition_type: str) -> str:
+    """The template of the partition of the run's logical date, for the
+    ``partition`` param (``{{ logical_date.strftime('%Y%m%d') }}`` for
+    ``DAY``)."""
+    try:
+        pattern = PARTITION_FORMATS[partition_type.upper()]
+    except KeyError:
+        raise ValueError(
+            f"Unknown partition type {partition_type!r}: use "
+            f"{', '.join(PARTITION_FORMATS)}"
+        ) from None
+    return f"{{{{ logical_date.strftime('{pattern}') }}}}"
+
+
 EXTRACT = "warehouse.extract"
 
 #: Every warehouse action.

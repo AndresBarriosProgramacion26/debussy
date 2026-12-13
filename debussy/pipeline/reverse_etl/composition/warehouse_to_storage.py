@@ -1,3 +1,4 @@
+from debussy.core.contracts.actions import warehouse
 from debussy.core.contracts.table import TimePartitioning
 from debussy.core.lifecycle import EndPhrase, StartPhrase
 from debussy.core.model.composition import CompositionBase
@@ -92,9 +93,12 @@ class ReverseEtlWarehouseToStorageComposition(CompositionBase):
         time_partitioning = TimePartitioning(type=partition_type, field=partition_field)
         query_motif = WarehouseQueryMotif(
             name="query_to_reverse_etl_table",
-            write_mode="append",
+            # The run replaces its own partition (the logical date's), so a
+            # rerun does not add the same rows again.
+            write_mode="truncate",
             create_mode="if_needed",
             time_partitioning=time_partitioning,
+            partition=warehouse.logical_date_partition(partition_type),
             connection_id=connection_id,
         )
         phrase = DataWarehouseToReverseEtlPhrase(dw_to_reverse_etl_motif=query_motif)
@@ -131,7 +135,9 @@ class ReverseEtlWarehouseToStorageComposition(CompositionBase):
             destination_type=destination_type,
             destination_uri=movement_parameters.destination_uri,
             destination_connection_id=movement_parameters.destination_connection_id,
-            gcp_conn_id=self.config.environment.warehouse_connection_id,
+            gcp_conn_id=self.config.environment.storage_connection_id(
+                self.config.environment.reverse_etl_bucket
+            ),
         )
         phrase = StorageToDestinationPhrase(
             storage_to_destination_motif=storage_to_storage_motif

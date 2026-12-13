@@ -4,7 +4,7 @@
   "default_args": {
     "owner": "debussy"
   },
-  "description": "Reverse ETL example of sample data from BigQuery to a SQLite database file",
+  "description": "Reverse ETL of the films per actor from BigQuery to a SQLite database file",
   "end_date": null,
   "max_active_runs": 1,
   "schedule": null,
@@ -17,44 +17,44 @@
     "type:reverse_etl"
   ],
   "task_groups": {
-    "ReverseEtlMovement_synthetic_example": {
+    "ReverseEtlMovement_films_per_actor": {
       "parent_group": null
     },
-    "ReverseEtlMovement_synthetic_example.DataWarehouseReverseEtlToTempToStoragePhrase": {
-      "parent_group": "ReverseEtlMovement_synthetic_example"
+    "ReverseEtlMovement_films_per_actor.DataWarehouseReverseEtlToTempToStoragePhrase": {
+      "parent_group": "ReverseEtlMovement_films_per_actor"
     },
-    "ReverseEtlMovement_synthetic_example.DataWarehouseToReverseEtlPhrase": {
-      "parent_group": "ReverseEtlMovement_synthetic_example"
+    "ReverseEtlMovement_films_per_actor.DataWarehouseToReverseEtlPhrase": {
+      "parent_group": "ReverseEtlMovement_films_per_actor"
     },
-    "ReverseEtlMovement_synthetic_example.EndPhrase": {
-      "parent_group": "ReverseEtlMovement_synthetic_example"
+    "ReverseEtlMovement_films_per_actor.EndPhrase": {
+      "parent_group": "ReverseEtlMovement_films_per_actor"
     },
-    "ReverseEtlMovement_synthetic_example.StartPhrase": {
-      "parent_group": "ReverseEtlMovement_synthetic_example"
+    "ReverseEtlMovement_films_per_actor.StartPhrase": {
+      "parent_group": "ReverseEtlMovement_films_per_actor"
     },
-    "ReverseEtlMovement_synthetic_example.StartPhrase.StartMotif": {
-      "parent_group": "ReverseEtlMovement_synthetic_example.StartPhrase"
+    "ReverseEtlMovement_films_per_actor.StartPhrase.StartMotif": {
+      "parent_group": "ReverseEtlMovement_films_per_actor.StartPhrase"
     },
-    "ReverseEtlMovement_synthetic_example.StorageToRdbmsDestinationPhrase": {
-      "parent_group": "ReverseEtlMovement_synthetic_example"
+    "ReverseEtlMovement_films_per_actor.StorageToRdbmsDestinationPhrase": {
+      "parent_group": "ReverseEtlMovement_films_per_actor"
     }
   },
   "tasks": {
-    "ReverseEtlMovement_synthetic_example.DataWarehouseReverseEtlToTempToStoragePhrase.export_temp_table_to_storage": {
+    "ReverseEtlMovement_films_per_actor.DataWarehouseReverseEtlToTempToStoragePhrase.export_temp_table_to_storage": {
       "operator": "debussy.provider.cloud.gcp.airflow.BigQueryInsertJobOperator",
-      "task_group": "ReverseEtlMovement_synthetic_example.DataWarehouseReverseEtlToTempToStoragePhrase",
+      "task_group": "ReverseEtlMovement_films_per_actor.DataWarehouseReverseEtlToTempToStoragePhrase",
       "templated_fields": {
         "configuration": {
           "extract": {
             "compression": "SNAPPY",
             "destinationFormat": "PARQUET",
             "destinationUris": [
-              "gs://my-reverse-etl-bucket/reverse_etl_bigquery_to_sqlite/synthetic_example/retl_data_{{ logical_date }}-*.parquet"
+              "gs://my-reverse-etl-bucket/reverse_etl_bigquery_to_sqlite/films_per_actor/films_per_actor_{{ ds_nodash }}-*.parquet"
             ],
             "sourceTable": {
               "datasetId": "debussy_temp",
               "projectId": "my-gcp-project",
-              "tableId": "reverse_etl_bigquery_to_sqlite_synthetic_example"
+              "tableId": "reverse_etl_bigquery_to_sqlite_films_per_actor"
             }
           }
         },
@@ -65,12 +65,12 @@
       },
       "trigger_rule": "all_success",
       "upstream": [
-        "ReverseEtlMovement_synthetic_example.DataWarehouseReverseEtlToTempToStoragePhrase.reverse_etl_table_to_temp_table"
+        "ReverseEtlMovement_films_per_actor.DataWarehouseReverseEtlToTempToStoragePhrase.reverse_etl_table_to_temp_table"
       ]
     },
-    "ReverseEtlMovement_synthetic_example.DataWarehouseReverseEtlToTempToStoragePhrase.reverse_etl_table_to_temp_table": {
+    "ReverseEtlMovement_films_per_actor.DataWarehouseReverseEtlToTempToStoragePhrase.reverse_etl_table_to_temp_table": {
       "operator": "debussy.provider.cloud.gcp.airflow.BigQueryInsertJobOperator",
-      "task_group": "ReverseEtlMovement_synthetic_example.DataWarehouseReverseEtlToTempToStoragePhrase",
+      "task_group": "ReverseEtlMovement_films_per_actor.DataWarehouseReverseEtlToTempToStoragePhrase",
       "templated_fields": {
         "configuration": {
           "query": {
@@ -78,9 +78,9 @@
             "destinationTable": {
               "datasetId": "debussy_temp",
               "projectId": "my-gcp-project",
-              "tableId": "reverse_etl_bigquery_to_sqlite_synthetic_example"
+              "tableId": "reverse_etl_bigquery_to_sqlite_films_per_actor"
             },
-            "query": "SELECT * FROM `my-gcp-project.debussy_reverse_etl.reverse_etl_bigquery_to_sqlite_synthetic_example` WHERE execution_date=TIMESTAMP('{{ logical_date }}') QUALIFY ROW_NUMBER() OVER (PARTITION BY execution_date ORDER BY load_ts DESC) = 1\n",
+            "query": "SELECT actor_id, films, execution_date FROM `my-gcp-project.debussy_reverse_etl.reverse_etl_bigquery_to_sqlite_films_per_actor` WHERE execution_date = TIMESTAMP('{{ logical_date }}')\n",
             "timePartitioning": null,
             "useLegacySql": false,
             "writeDisposition": "WRITE_TRUNCATE"
@@ -93,12 +93,12 @@
       },
       "trigger_rule": "all_success",
       "upstream": [
-        "ReverseEtlMovement_synthetic_example.DataWarehouseToReverseEtlPhrase.query_to_reverse_etl_table"
+        "ReverseEtlMovement_films_per_actor.DataWarehouseToReverseEtlPhrase.query_to_reverse_etl_table"
       ]
     },
-    "ReverseEtlMovement_synthetic_example.DataWarehouseToReverseEtlPhrase.query_to_reverse_etl_table": {
+    "ReverseEtlMovement_films_per_actor.DataWarehouseToReverseEtlPhrase.query_to_reverse_etl_table": {
       "operator": "debussy.provider.cloud.gcp.airflow.BigQueryInsertJobOperator",
-      "task_group": "ReverseEtlMovement_synthetic_example.DataWarehouseToReverseEtlPhrase",
+      "task_group": "ReverseEtlMovement_films_per_actor.DataWarehouseToReverseEtlPhrase",
       "templated_fields": {
         "configuration": {
           "query": {
@@ -106,16 +106,16 @@
             "destinationTable": {
               "datasetId": "debussy_reverse_etl",
               "projectId": "my-gcp-project",
-              "tableId": "reverse_etl_bigquery_to_sqlite_synthetic_example"
+              "tableId": "reverse_etl_bigquery_to_sqlite_films_per_actor${{ logical_date.strftime('%Y%m%d') }}"
             },
-            "query": "SELECT CURRENT_TIMESTAMP as load_ts, '{{ ts_nodash }}' as date, TIMESTAMP('{{ logical_date }}') as execution_date\n",
+            "query": "SELECT actor_id, count(*) AS films, TIMESTAMP('{{ logical_date }}') AS execution_date, CURRENT_TIMESTAMP() AS load_ts FROM debussy_raw.sqlite_sakila_film_actor GROUP BY actor_id\n",
             "timePartitioning": {
               "expirationMs": null,
               "field": "execution_date",
               "type": "DAY"
             },
             "useLegacySql": false,
-            "writeDisposition": "WRITE_APPEND"
+            "writeDisposition": "WRITE_TRUNCATE"
           }
         },
         "gcp_conn_id": "google_cloud_debussy",
@@ -125,29 +125,29 @@
       },
       "trigger_rule": "all_success",
       "upstream": [
-        "ReverseEtlMovement_synthetic_example.StartPhrase.StartMotif.log_input"
+        "ReverseEtlMovement_films_per_actor.StartPhrase.StartMotif.log_input"
       ]
     },
-    "ReverseEtlMovement_synthetic_example.EndPhrase.EndMotif": {
+    "ReverseEtlMovement_films_per_actor.EndPhrase.EndMotif": {
       "operator": "airflow.providers.standard.operators.empty.EmptyOperator",
-      "task_group": "ReverseEtlMovement_synthetic_example.EndPhrase",
+      "task_group": "ReverseEtlMovement_films_per_actor.EndPhrase",
       "templated_fields": {},
       "trigger_rule": "all_success",
       "upstream": [
-        "ReverseEtlMovement_synthetic_example.StorageToRdbmsDestinationPhrase.storage_to_rdbms"
+        "ReverseEtlMovement_films_per_actor.StorageToRdbmsDestinationPhrase.storage_to_rdbms"
       ]
     },
-    "ReverseEtlMovement_synthetic_example.StartPhrase.StartMotif.begin_dag": {
+    "ReverseEtlMovement_films_per_actor.StartPhrase.StartMotif.begin_dag": {
       "operator": "debussy.orchestrator.airflow.operators.lifecycle.StartOperator",
-      "task_group": "ReverseEtlMovement_synthetic_example.StartPhrase.StartMotif",
+      "task_group": "ReverseEtlMovement_films_per_actor.StartPhrase.StartMotif",
       "templated_fields": {},
       "trigger_rule": "all_success",
       "upstream": []
     },
-    "ReverseEtlMovement_synthetic_example.StartPhrase.StartMotif.log_input": {
+    "ReverseEtlMovement_films_per_actor.StartPhrase.StartMotif.log_input": {
       "operator": "airflow.providers.standard.operators.python.PythonOperator",
       "python_callable": "<callable debussy.core.lifecycle.log_input>",
-      "task_group": "ReverseEtlMovement_synthetic_example.StartPhrase.StartMotif",
+      "task_group": "ReverseEtlMovement_films_per_actor.StartPhrase.StartMotif",
       "templated_fields": {
         "op_args": [],
         "op_kwargs": {
@@ -157,19 +157,19 @@
       },
       "trigger_rule": "all_success",
       "upstream": [
-        "ReverseEtlMovement_synthetic_example.StartPhrase.StartMotif.begin_dag"
+        "ReverseEtlMovement_films_per_actor.StartPhrase.StartMotif.begin_dag"
       ]
     },
-    "ReverseEtlMovement_synthetic_example.StorageToRdbmsDestinationPhrase.storage_to_rdbms": {
+    "ReverseEtlMovement_films_per_actor.StorageToRdbmsDestinationPhrase.storage_to_rdbms": {
       "operator": "debussy.orchestrator.airflow.operators.rdbms.StorageToRdbmsOperator",
-      "task_group": "ReverseEtlMovement_synthetic_example.StorageToRdbmsDestinationPhrase",
+      "task_group": "ReverseEtlMovement_films_per_actor.StorageToRdbmsDestinationPhrase",
       "templated_fields": {
-        "storage_file_uri": "gs://my-reverse-etl-bucket/reverse_etl_bigquery_to_sqlite/synthetic_example/retl_data_{{ logical_date }}-*.parquet",
-        "table_name": "synthetic_example"
+        "storage_file_uri": "gs://my-reverse-etl-bucket/reverse_etl_bigquery_to_sqlite/films_per_actor/films_per_actor_{{ ds_nodash }}-*.parquet",
+        "table_name": "reverse_etl.films_per_actor"
       },
       "trigger_rule": "all_success",
       "upstream": [
-        "ReverseEtlMovement_synthetic_example.DataWarehouseReverseEtlToTempToStoragePhrase.export_temp_table_to_storage"
+        "ReverseEtlMovement_films_per_actor.DataWarehouseReverseEtlToTempToStoragePhrase.export_temp_table_to_storage"
       ]
     }
   }

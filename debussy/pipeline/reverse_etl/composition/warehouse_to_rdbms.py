@@ -1,3 +1,4 @@
+from debussy.core.contracts.actions import warehouse
 from debussy.core.contracts.table import TimePartitioning
 from debussy.core.lifecycle import EndPhrase, StartPhrase
 from debussy.core.model.composition import CompositionBase
@@ -119,9 +120,12 @@ class ReverseEtlWarehouseToRdbmsComposition(CompositionBase):
 
         query_motif = WarehouseQueryMotif(
             name="query_to_reverse_etl_table",
-            write_mode="append",
+            # The run replaces its own partition (the logical date's), so a
+            # rerun does not add the same rows again.
+            write_mode="truncate",
             create_mode="if_needed",
             time_partitioning=time_partitioning,
+            partition=warehouse.logical_date_partition(partition_type),
             connection_id=connection_id,
         )
 
@@ -176,7 +180,9 @@ class ReverseEtlWarehouseToRdbmsComposition(CompositionBase):
             connection=movement_parameters.destination_connection_id,
             destination_table=movement_parameters.destination_uri,
             rdbms_type=destination_database(movement_parameters.destination_type),
-            gcp_conn_id=self.config.environment.warehouse_connection_id,
+            gcp_conn_id=self.config.environment.storage_connection_id(
+                self.config.environment.reverse_etl_bucket
+            ),
             file_format=output_config.format.lower(),
             field_delimiter=getattr(output_config, "field_delimiter", ","),
             batch_size=movement_parameters.batch_size,
@@ -204,7 +210,9 @@ class ReverseEtlWarehouseToRdbmsComposition(CompositionBase):
             rdbms_type=rdbms_type,
             jdbc_driver=driver,
             jdbc_url=url,
-            gcp_conn_id=self.config.environment.warehouse_connection_id,
+            gcp_conn_id=self.config.environment.storage_connection_id(
+                self.config.environment.reverse_etl_bucket
+            ),
             batch_size=movement_parameters.batch_size,
         )
 

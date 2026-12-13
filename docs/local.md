@@ -116,17 +116,37 @@ Locally the connection id selects the credentials:
 Motifs describe their tables, loads, queries and extracts as warehouse actions (`warehouse.create_table`, `warehouse.update_table`, `warehouse.load`, `warehouse.query`, `warehouse.extract`) with neutral params (`debussy.core.contracts.actions.warehouse`). The warehouse they run on is the environment's `warehouse` (`warehouse: {type: duckdb}` in the environment YAML, or `ConfigEnvironment(warehouse=Warehouse(type=...))` in Python):
 
 ```yaml
-warehouse: bigquery   # or duckdb
+warehouse: bigquery   # or duckdb, actian
 ```
 
-Without one, a local run uses DuckDB, with the file `.debussy/local/data/warehouse.duckdb` and, unless `--storage-root` is set, the storage folder `.debussy/local/data/storage`, and logs a warning: *No warehouse configured: using the local DuckDB file .debussy/local/data/warehouse.duckdb and the storage folder .debussy/local/data/storage. Set the environment's warehouse to one of: bigquery, duckdb.* An Airflow DAG without one fails to build (*No warehouse configured: set the environment's warehouse to one of: bigquery, duckdb.*), since a DuckDB file on a worker's disk would lose the data.
+Without one, a local run uses DuckDB, with the file `.debussy/local/data/warehouse.duckdb` and, unless `--storage-root` is set, the storage folder `.debussy/local/data/storage`, and logs a warning: *No warehouse configured: using the local DuckDB file .debussy/local/data/warehouse.duckdb and the storage folder .debussy/local/data/storage. Set the environment's warehouse to one of: actian, bigquery, duckdb.* An Airflow DAG without one fails to build (*No warehouse configured: set the environment's warehouse to one of: actian, bigquery, duckdb.*), since a DuckDB file on a worker's disk would lose the data.
 
 - `bigquery` builds the BigQuery requests: on Airflow the Google provider's operators, locally the client libraries.
 - `duckdb` runs DuckDB SQL on a database file (`debussy.provider.cloud.nocloud.duckdb.warehouse`), `.debussy/local/data/warehouse.duckdb` unless `--warehouse FILE` names another one. `--warehouse` also picks DuckDB over the environment's warehouse. On Airflow, DuckDB declares no operators, so its actions run in the task with `DebussyActionOperator`; a DuckDB file takes one writer at a time, so keep it for development.
+- `actian` runs Actian SQL on the Actian Data Platform Warehouse or the Actian Analytics Engine (`debussy.provider.platform.actian.data_platform.warehouse`), over the connection of a provider of type `actian` (ODBC or JDBC, as [Ingres sources](#rdbms-ingestion-with-pandas)); see [the Actian warehouse](#the-actian-warehouse).
 
-Each provider declares the warehouses it implements, so adding one (Redshift, Snowflake, Actian...) needs no change to the core or the orchestrators: `debussy.provider.routing.warehouse` explains the steps.
+Each provider declares the warehouses it implements, so adding one (Redshift, Snowflake...) needs no change to the core or the orchestrators: `debussy.provider.routing.warehouse` explains the steps.
 
 The SQL of a pipeline is written in its warehouse's dialect: a reverse ETL `extract_query` for DuckDB is DuckDB SQL and names tables `<dataset>.<table>`.
+
+### The Actian warehouse
+
+Storage stays with the cloud provider. The warehouse is a service of its own, so it gives its own connection instead of pointing to a provider ([`examples/environment_actian.yaml`](../examples/environment_actian.yaml)):
+
+```yaml
+providers:
+  main: {type: gcp, connection_id: google_cloud_debussy, project: my-gcp-project}
+warehouse: {type: actian, connection_id: actian_warehouse, catalog: my-database}
+```
+
+`actian_warehouse` is a connection id (locally `DEBUSSY__CONNECTION__ACTIAN_WAREHOUSE`, on Airflow an Airflow connection with the keys of `debussy.provider.platform.actian.connection` in its extra) or a secret URI. The catalog is the database; schemas are the layers' datasets (`debussy env create` creates them). `DEBUSSY__PROJECT` comes from the storage provider.
+
+- Tables: `STRING` columns are `VARCHAR(4000)`, `TIMESTAMP` is `TIMESTAMP WITH TIME ZONE`; nested and repeated columns are not supported. Actian partitions by hash, so a table's time partitioning is kept in the schema's `debussy_partitioning` table, and a load into a partition first deletes that time range.
+- Loads: the warehouse reads the raw vault's Parquet files itself, through a temporary external table (`CREATE EXTERNAL TABLE ... USING SPARK`); the Hive partition values of the path become constants. It needs read access to the bucket: on the Actian Data Platform, give the warehouse's cloud storage credentials access to the raw vault bucket.
+- Queries are Actian SQL (`CURRENT_TIMESTAMP`, not `now()`).
+- Extracts read the rows over the connection and write the files with the storage provider's credentials (`DEBUSSY__STORAGE_CONNECTION_ID`), as BigQuery shards them (`<name>-000000000000.parquet`), 100,000 rows per file.
+- On Airflow, no provider has Actian operators: the actions run in the task (`DebussyActionOperator`), so the workers need the driver (the Actian Client for ODBC, or Java for JDBC). On Cloud Composer neither can be installed; run Actian pipelines locally or on an Airflow you manage.
+- dbt transformations on Actian are not supported yet.
 
 ## RDBMS ingestion with pandas
 

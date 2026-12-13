@@ -15,6 +15,7 @@ class WarehouseQueryMotif(MotifBase, PExecuteQueryMotif):
         write_mode=None,
         create_mode=None,
         time_partitioning: TimePartitioning | None = None,
+        partition: str | None = None,
         connection_id=None,
         **op_kw_args,
     ):
@@ -22,6 +23,7 @@ class WarehouseQueryMotif(MotifBase, PExecuteQueryMotif):
 
         self.write_mode = write_mode
         self.time_partitioning = time_partitioning
+        self.partition = partition
         self.create_mode = create_mode
         self.connection_id = connection_id
         self.op_kw_args = op_kw_args
@@ -42,10 +44,11 @@ class WarehouseQueryMotif(MotifBase, PExecuteQueryMotif):
                     "write_mode": warehouse.check_write_mode(self.write_mode),
                     "create_mode": warehouse.check_create_mode(self.create_mode),
                     "partitioning": _partitioning(self.time_partitioning),
+                    "partition": self.partition,
                     "connection_id": self.connection_id,
                     **self.op_kw_args,
                 },
-                templated={"sql", "destination_table"},
+                templated={"sql", "destination_table", "partition"},
             )
         ]
 
