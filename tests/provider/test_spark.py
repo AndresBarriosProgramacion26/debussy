@@ -1,5 +1,6 @@
 """The Spark runners (debussy.provider.routing.spark) and the Spark motif."""
 
+import hashlib
 import json
 import os
 import shutil
@@ -392,6 +393,7 @@ def test_a_storage_root_or_no_cloud_uri_needs_no_connector(tmp_path, monkeypatch
 
 def test_the_connector_is_downloaded_once(tmp_path, monkeypatch):
     from debussy.provider.cloud.gcp.dataproc import connector as gcp_spark
+    from debussy.provider.connections import jars
 
     monkeypatch.setenv("DEBUSSY__LOCAL__HOME", str(tmp_path))
     monkeypatch.delenv(gcp_spark.CONNECTOR_JAR_VARIABLE, raising=False)
@@ -401,7 +403,10 @@ def test_the_connector_is_downloaded_once(tmp_path, monkeypatch):
         downloads.append(url)
         Path(path).write_bytes(b"jar")
 
-    monkeypatch.setattr(gcp_spark.urllib.request, "urlretrieve", fake_download)
+    monkeypatch.setattr(jars.urllib.request, "urlretrieve", fake_download)
+    monkeypatch.setattr(
+        gcp_spark, "CONNECTOR_SHA256", hashlib.sha256(b"jar").hexdigest()
+    )
     first = gcp_spark.connector_jar()
     assert gcp_spark.connector_jar() == first
     assert downloads == [gcp_spark.CONNECTOR_URL]

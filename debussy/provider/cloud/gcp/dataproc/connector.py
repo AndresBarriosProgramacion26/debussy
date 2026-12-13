@@ -22,11 +22,9 @@ your own instead of the download.
 
 import logging
 import os
-import urllib.request
-from pathlib import Path
 
-from debussy.core.local import local_home
 from debussy.provider.cloud.gcp.credentials import gcp_settings
+from debussy.provider.connections.jars import cached_jar
 
 log = logging.getLogger(__name__)
 
@@ -36,6 +34,8 @@ CONNECTOR_URL = (
     "https://repo1.maven.org/maven2/com/google/cloud/bigdataoss/gcs-connector/"
     f"{CONNECTOR_VERSION}/gcs-connector-{CONNECTOR_VERSION}-shaded.jar"
 )
+#: The SHA-256 of that file: the download is deleted if it differs.
+CONNECTOR_SHA256 = "5620c3792efe43f43590c8da4dff8b892e91eaab69dee0a06c6ebcfdf70e4ae3"
 CONNECTOR_JAR_VARIABLE = "DEBUSSY__GCP__SPARK_CONNECTOR_JAR"
 
 
@@ -44,14 +44,9 @@ def connector_jar() -> str:
     own = os.environ.get(CONNECTOR_JAR_VARIABLE)
     if own:
         return os.path.expanduser(own)
-    path = local_home() / "cache" / "jars" / Path(CONNECTOR_URL).name
-    if not path.exists():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        log.info("Downloading the Cloud Storage connector for Spark: %s", CONNECTOR_URL)
-        partial = path.with_suffix(".part")
-        urllib.request.urlretrieve(CONNECTOR_URL, partial)  # noqa: S310 (https constant)
-        partial.replace(path)
-    return str(path)
+    return cached_jar(
+        CONNECTOR_URL, CONNECTOR_SHA256, "the Cloud Storage connector for Spark"
+    )
 
 
 def hadoop_properties(connection_id: str | None) -> dict[str, str]:
