@@ -50,6 +50,8 @@ def _prepare_write(connection, dataset_id, table_id, partition, write_mode):
     table = table_name(dataset_id, table_id)
     where, parameters = _partition_filter(connection, dataset_id, table_id, partition)
     if write_mode == "truncate":
+        if not where:
+            log.warning("truncate without a partition deletes every row of %s", table)
         connection.execute(f"DELETE FROM {table}{where}", parameters)
     elif write_mode == "empty":
         count = connection.execute(

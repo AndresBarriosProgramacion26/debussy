@@ -105,7 +105,11 @@ def test_the_pandas_engine_reads_ingres_like_any_source(sakila, tmp_path, monkey
         return sqlite3.connect(sakila)
 
     monkeypatch.setattr(actian, "connect", connect)
-    monkeypatch.setenv("INGRES", json.dumps({**SETTINGS, "driver": "jdbc"}))
+    # SQLite has no SET SESSION: the read-only session is tested in
+    # test_read_only.py.
+    monkeypatch.setenv(
+        "INGRES", json.dumps({**SETTINGS, "driver": "jdbc", "read_only": False})
+    )
     monkeypatch.setenv("SQLITE", json.dumps({"path": str(sakila)}))
     common = {"database": "sakila", "query": QUERY, "column_types": TYPES}
     ingres = rdbms.rdbms_to_storage(

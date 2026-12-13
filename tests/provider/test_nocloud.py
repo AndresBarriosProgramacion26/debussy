@@ -411,3 +411,20 @@ def test_the_logical_date_partition_of_each_partition_type():
     )
     with pytest.raises(ValueError, match="WEEK"):
         core_warehouse.logical_date_partition("WEEK")
+
+
+def test_truncate_without_a_partition_warns(lake, caplog):
+    caplog.set_level("WARNING")
+    sql = "SELECT 1 AS a"
+    warehouse.query(sql, "p.out.all", write_mode="truncate")
+    assert "truncate without a partition deletes every row" in caplog.text
+    caplog.clear()
+    day = {"type": "DAY", "field": "d"}
+    warehouse.query(
+        "SELECT 1 AS a, TIMESTAMP '2022-01-01 00:00:00' AS d",
+        "p.out.days",
+        write_mode="truncate",
+        partitioning=day,
+        partition="20220101",
+    )
+    assert caplog.text == ""

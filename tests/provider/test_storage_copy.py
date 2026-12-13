@@ -140,6 +140,28 @@ def test_sftp_upload_creates_the_folders(monkeypatch):
     assert Client.closed
 
 
+def test_sftp_warns_when_it_skips_the_host_key_check(monkeypatch, caplog):
+    paramiko = pytest.importorskip("paramiko")
+    from debussy.provider.transfer import sftp
+
+    class Client:
+        def set_missing_host_key_policy(self, policy):
+            pass
+
+        def load_system_host_keys(self):
+            pass
+
+        def connect(self, **kwargs):
+            pass
+
+    monkeypatch.setattr(paramiko, "SSHClient", Client)
+    caplog.set_level("WARNING")
+    sftp.connect({"host": "h"})
+    assert caplog.text == ""
+    sftp.connect({"host": "h", "no_host_key_check": "true"})
+    assert "no_host_key_check is on" in caplog.text
+
+
 def test_sftp_connects_with_the_ssh_connection_settings(monkeypatch):
     paramiko = pytest.importorskip("paramiko")
     from debussy.provider.transfer import sftp

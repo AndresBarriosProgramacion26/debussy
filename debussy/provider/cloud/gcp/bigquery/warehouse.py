@@ -9,6 +9,8 @@ from it; the functions below run it locally with the client libraries
 (``debussy.provider.cloud.gcp.bigquery.client``).
 """
 
+import logging
+
 from debussy.core.contracts.actions import warehouse
 from debussy.provider.cloud.gcp import bigquery
 from debussy.provider.cloud.gcp.bigquery.jobs import (
@@ -16,6 +18,8 @@ from debussy.provider.cloud.gcp.bigquery.jobs import (
     BigQueryTimePartitioning,
 )
 from debussy.provider.cloud.gcp.credentials import DEFAULT_CONN_ID
+
+log = logging.getLogger(__name__)
 
 _WRITE_DISPOSITIONS = {
     "append": "WRITE_APPEND",
@@ -71,6 +75,14 @@ def _write(mode):
     return _WRITE_DISPOSITIONS[warehouse.check_write_mode(mode)] if mode else None
 
 
+def _warn_full_replace(table: str, partition: str | None, mode) -> None:
+    if mode == "truncate" and not partition:
+        log.warning(
+            "write_mode truncate without a partition replaces the whole table %s",
+            table,
+        )
+
+
 def _create(mode):
     return _CREATE_DISPOSITIONS[warehouse.check_create_mode(mode)] if mode else None
 
@@ -119,6 +131,7 @@ def _configuration(action: str, params: dict) -> dict:
     if action == warehouse.LOAD:
         prefix = params.get("hive_partitioning_prefix")
         table = params["table"]
+        _warn_full_replace(table, params.get("partition"), params.get("write_mode"))
         if params.get("partition"):
             table = f"{table}${params['partition']}"
         return _jobs.load_configuration(
@@ -137,6 +150,10 @@ def _configuration(action: str, params: dict) -> dict:
         )
     if action == warehouse.QUERY:
         destination = params.get("destination_table")
+        if destination:
+            _warn_full_replace(
+                destination, params.get("partition"), params.get("write_mode")
+            )
         if destination and params.get("partition"):
             # A partition decorator: WRITE_TRUNCATE replaces that partition.
             destination = f"{destination}${params['partition']}"

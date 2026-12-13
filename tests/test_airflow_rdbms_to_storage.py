@@ -214,11 +214,18 @@ def test_ingres_reads_without_a_hook(source, tmp_path, monkeypatch):
                 "host": "h",
                 "login": "u",
                 "schema": "db",
-                "extra": {"driver": "jdbc", "jdbc_port": 1234},
+                "extra": {
+                    "driver": "jdbc",
+                    "jdbc_port": 1234,
+                    "read_only": False,  # SQLite stands in: no SET SESSION
+                },
             }
         ),
     )
-    monkeypatch.setenv("INGRES_SECRET", json.dumps({"host": "h2", "driver": "jdbc"}))
+    monkeypatch.setenv(
+        "INGRES_SECRET",
+        json.dumps({"host": "h2", "driver": "jdbc", "read_only": False}),
+    )
     for connection in ("ingres", "env:INGRES_SECRET"):
         task = operator(tmp_path / connection.replace(":", "_"), connection)
         task.source_type = "ingres"
@@ -231,5 +238,6 @@ def test_ingres_reads_without_a_hook(source, tmp_path, monkeypatch):
         "database": "db",
         "driver": "jdbc",
         "jdbc_port": 1234,
+        "read_only": False,
     }
-    assert seen[1] == {"host": "h2", "driver": "jdbc"}
+    assert seen[1] == {"host": "h2", "driver": "jdbc", "read_only": False}

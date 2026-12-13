@@ -44,6 +44,7 @@ import urllib.request
 from pathlib import Path
 
 from debussy.core.local import local_home
+from debussy.provider.connections import read_only
 from debussy.provider.connections.drivers import Driver, DriverUnavailable
 from debussy.provider.connections.drivers import chosen as chosen_driver
 from debussy.provider.connections.drivers import connect as connect_with
@@ -218,13 +219,24 @@ def connect(settings: dict, database: str | None = None):
 
 def read_query(settings: dict, database: str | None, query: str):
     """The result of ``query`` as a DataFrame with Arrow types, as the pandas
-    engine reads the other sources (``debussy.engine.pandas.rdbms``)."""
+    engine reads the other sources (``debussy.engine.pandas.rdbms``).
+
+    The session is read-only (``SET SESSION READ ONLY``), so a statement that
+    writes fails. ``read_only: false`` in the connection turns that off, with a
+    warning on every run."""
     import pandas as pd
 
     connection = connect(settings, database)
     try:
         cursor = connection.cursor()
         try:
+            if read_only(settings):
+                cursor.execute("SET SESSION READ ONLY")
+            else:
+                log.warning(
+                    "read_only is off: the extraction query runs in a session "
+                    "that can write to the source"
+                )
             cursor.execute(query)
             columns = [column[0] for column in cursor.description]
             rows = [tuple(row) for row in cursor.fetchall()]

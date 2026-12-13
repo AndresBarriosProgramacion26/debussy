@@ -315,3 +315,10 @@ def test_external_tables_read_s3_through_s3a():
     assert warehouse.reference("gs://lake/raw/") == "gs://lake/raw/"
     uri = "abfss://lake@acct.dfs.core.windows.net/raw/"
     assert warehouse.reference(uri) == uri
+
+
+def test_truncate_without_a_partition_warns(database, caplog):
+    caplog.set_level("WARNING")
+    database.tables["debussy_raw.film_actor"] = [("actor_id", "BIGINT")]
+    warehouse.load(TABLE, "gs://v/*.parquet", columns=COLUMNS, write_mode="truncate")
+    assert "truncate without a partition deletes every row" in caplog.text
