@@ -16,9 +16,9 @@ git clone https://github.com/debussy-labs/debussy.git
 cd debussy
 uv venv --python 3.13 .venv
 source .venv/bin/activate
-uv pip install -e ".[gcp,nocloud]" pytest
+uv pip install -e ".[gcp,nocloud]" --group dev
 pytest
-uvx ruff check . && uvx ruff format --check .
+ruff check . && ruff format --check .
 ```
 
 The [Contributing Guide](https://github.com/debussy-labs/debussy/wiki/Contributing-Guide) in the wiki has the full setup (Airflow and the CI pins), the test suites, where to add things, the code layout rules and how to run the examples.
