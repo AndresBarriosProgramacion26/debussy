@@ -40,14 +40,12 @@ For example::
 
 import logging
 import os
-import urllib.request
-from pathlib import Path
 
-from debussy.core.local import local_home
 from debussy.provider.connections import read_only
 from debussy.provider.connections.drivers import Driver, DriverUnavailable
 from debussy.provider.connections.drivers import chosen as chosen_driver
 from debussy.provider.connections.drivers import connect as connect_with
+from debussy.provider.connections.jars import cached_jar
 
 log = logging.getLogger(__name__)
 
@@ -61,6 +59,8 @@ IIJDBC_URL = (
     "https://repo1.maven.org/maven2/com/ingres/jdbc/iijdbc/"
     f"{IIJDBC_VERSION}/iijdbc-{IIJDBC_VERSION}.jar"
 )
+#: The SHA-256 of that file: the download is deleted if it differs.
+IIJDBC_SHA256 = "758f2aa36c1b9878450d8bbbe40292504ecffd4e3ca9c563f9d9091335737b4e"
 ODBC_DRIVER_VARIABLE = "DEBUSSY__ACTIAN__ODBC_DRIVER"
 JDBC_JAR_VARIABLE = "DEBUSSY__ACTIAN__JDBC_JAR"
 
@@ -121,14 +121,7 @@ def jdbc_jar(settings: dict) -> str:
     own = settings.get("jar") or os.environ.get(JDBC_JAR_VARIABLE)
     if own:
         return os.path.expanduser(own)
-    path = local_home() / "cache" / "jars" / Path(IIJDBC_URL).name
-    if not path.exists():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        log.info("Downloading the Actian JDBC driver: %s", IIJDBC_URL)
-        partial = path.with_suffix(".part")
-        urllib.request.urlretrieve(IIJDBC_URL, partial)  # noqa: S310 (https constant)
-        partial.replace(path)
-    return str(path)
+    return cached_jar(IIJDBC_URL, IIJDBC_SHA256, "the Actian JDBC driver")
 
 
 def _odbc_available(settings: dict) -> None:
