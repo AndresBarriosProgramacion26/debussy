@@ -54,7 +54,11 @@ MACROS = SimpleNamespace(
 
 # One environment for every render. StrictUndefined is Airflow's default too: a
 # name the context does not define fails instead of rendering as empty.
-_ENVIRONMENT = jinja2.Environment(undefined=jinja2.StrictUndefined, autoescape=False)
+# The templates are SQL, YAML and file names, not HTML: escaping would change them.
+_ENVIRONMENT = jinja2.Environment(
+    undefined=jinja2.StrictUndefined,
+    autoescape=False,  # noqa: S701
+)
 
 
 class _TaskInstance:

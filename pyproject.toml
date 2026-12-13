@@ -154,7 +154,28 @@ select = [
     "C4",              # flake8-comprehensions
     "PERF",            # perflint
     "RUF100",          # noqa directives that suppress nothing
+    "PT",              # flake8-pytest-style
+    "S",               # flake8-bandit (security)
 ]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests assert with assert, use fixed /tmp paths and throwaway credentials, run
+# subprocesses and build SQL in strings, and hash with md5 to compare with
+# production code.
+"tests/**" = ["S101", "S106", "S108", "S324", "S603", "S608"]
+# These modules build SQL from the pipeline's own configuration: values go in as
+# bound parameters, identifiers are quoted (quote, table_name), and the queries
+# in the YAML are the pipeline author's own.
+"debussy/engine/pandas/reverse_etl.py" = ["S608"]
+"debussy/engine/pandas/staging.py" = ["S608"]
+"debussy/provider/cloud/nocloud/duckdb/jobs.py" = ["S608"]
+"debussy/provider/cloud/nocloud/duckdb/tables.py" = ["S608"]
+"debussy/provider/platform/actian/data_platform/sql.py" = ["S608"]
+"debussy/provider/platform/actian/data_platform/warehouse.py" = ["S608"]
+# AutoAddPolicy only when the connection sets no_host_key_check, like Airflow's
+# SFTP hook; otherwise the system's known hosts decide. Kept out of the file, so
+# the line stays as it was.
+"debussy/provider/transfer/sftp/__init__.py" = ["S507"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["debussy", "tests"]

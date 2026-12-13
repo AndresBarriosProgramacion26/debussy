@@ -189,9 +189,14 @@ def with_hash_key(frame):
         text = _as_text(frame[columns[0]])
         for column in columns[1:]:
             text = text + _as_text(frame[column])
-        keys = [hashlib.md5(value.encode("utf-8")).hexdigest() for value in text]
+        keys = [
+            hashlib.md5(  # not for security: it matches Spark's md5
+                value.encode("utf-8"), usedforsecurity=False
+            ).hexdigest()
+            for value in text
+        ]
     else:
-        keys = [hashlib.md5(b"").hexdigest()] * len(frame)
+        keys = [hashlib.md5(b"", usedforsecurity=False).hexdigest()] * len(frame)
     return frame.assign(**{HASH_KEY_COLUMN: keys})
 
 

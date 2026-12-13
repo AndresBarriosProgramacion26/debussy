@@ -126,7 +126,10 @@ def submit(**params) -> str:
         "PATH": f"{Path(sys.executable).parent}{os.pathsep}{os.environ.get('PATH', '')}",
     }
     log.info("spark-submit %s", params["main_file_uri"])
-    result = subprocess.run(line, env=environment, capture_output=True, text=True)
+    # ``line`` is spark-submit and the job's own arguments, without a shell.
+    result = subprocess.run(  # noqa: S603
+        line, env=environment, capture_output=True, text=True
+    )
     if result.returncode != 0:
         raise RuntimeError(
             f"spark-submit failed with exit code {result.returncode}:\n"

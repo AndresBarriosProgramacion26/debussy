@@ -48,7 +48,7 @@ def test_the_profiles_copy_is_private(operator):
 
 def test_a_folder_and_file_left_open_by_an_earlier_version_are_closed(operator):
     operator.base_path.mkdir(parents=True, mode=0o755)
-    os.chmod(operator.base_path, 0o755)
+    os.chmod(operator.base_path, 0o755)  # noqa: S103 - what an earlier version left
     copy = operator.base_path / "profiles.yml"
     copy.write_text("old")
     os.chmod(copy, 0o644)

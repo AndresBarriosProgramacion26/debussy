@@ -113,7 +113,7 @@ def test_an_action_without_a_local_implementation_fails_when_built(monkeypatch):
 
 
 @pytest.mark.parametrize(
-    "module, package",
+    ("module", "package"),
     [
         ("airflow.providers.google.cloud.operators.bigquery", "google"),
         ("airflow.providers.amazon.aws.transfers.gcs_to_s3", "amazon"),
@@ -167,7 +167,7 @@ def test_the_airflow_core_builds_cloud_actions_without_the_google_provider():
 # Storages
 # ---------------------------------------------------------------------------
 @pytest.mark.parametrize(
-    "uri, expected",
+    ("uri", "expected"),
     [
         ("gs://bucket/a.parquet", "gcs"),
         ("s3://bucket/a.parquet", "s3"),

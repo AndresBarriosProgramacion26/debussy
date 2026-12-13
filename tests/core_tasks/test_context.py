@@ -38,7 +38,7 @@ def test_naive_dates_are_utc():
 
 
 def test_logical_date_is_required():
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="logical_date is required"):
         RunContext(logical_date=None)
     with pytest.raises(TypeError):
         RunContext(logical_date="2026-01-01")
@@ -57,7 +57,7 @@ def test_context_is_immutable(context):
 
 
 @pytest.mark.parametrize(
-    "template, expected",
+    ("template", "expected"),
     [
         ("{{ logical_date }}", "2026-03-04 05:06:07+00:00"),
         ("{{ logical_date.strftime('%Y-%m-%d 00:00:00') }}", "2026-03-04 00:00:00"),
@@ -135,5 +135,5 @@ def test_xcom_pull_limits(context):
         ti.xcom_pull(task_ids="a", key="other")
     with pytest.raises(NotImplementedError, match="another pipeline"):
         ti.xcom_pull(task_ids="a", dag_id="other_pipeline")
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="needs task_ids"):
         ti.xcom_pull()

@@ -47,7 +47,7 @@ def test_snapshots_have_templates():
     assert len(snapshot_templates()) > 50
 
 
-@pytest.mark.parametrize("dag_id, template", snapshot_templates())
+@pytest.mark.parametrize(("dag_id", "template"), snapshot_templates())
 def test_snapshot_template_renders_locally(dag_id, template):
     context = RunContext(
         logical_date=datetime(2026, 1, 2, 3),

@@ -101,12 +101,14 @@ def test_a_local_run_without_a_warehouse_uses_duckdb(tmp_path, monkeypatch, capl
 def test_airflow_needs_a_configured_warehouse(monkeypatch):
     monkeypatch.delenv(nocloud.WAREHOUSE_VARIABLE, raising=False)
     monkeypatch.delenv(core_warehouse.WAREHOUSE_TYPE_VARIABLE, raising=False)
-    with pytest.raises(ValueError) as error:
+    with pytest.raises(
+        ValueError,
+        match=(
+            r"^No warehouse configured: set the environment's warehouse to one of: "
+            r"actian, bigquery, duckdb\.$"
+        ),
+    ):
         warehouses.airflow_warehouse()
-    assert str(error.value) == (
-        "No warehouse configured: set the environment's warehouse to one of: "
-        "actian, bigquery, duckdb."
-    )
     monkeypatch.setenv(core_warehouse.WAREHOUSE_TYPE_VARIABLE, "duckdb")
     assert warehouses.airflow_warehouse() == "duckdb"
 
