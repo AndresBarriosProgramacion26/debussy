@@ -407,3 +407,39 @@ def test_the_connector_is_downloaded_once(tmp_path, monkeypatch):
     assert first == str(tmp_path / "cache/jars" / Path(gcp_spark.CONNECTOR_URL).name)
     monkeypatch.setenv(gcp_spark.CONNECTOR_JAR_VARIABLE, "/own/gcs.jar")
     assert gcp_spark.connector_jar() == "/own/gcs.jar"
+
+
+def test_local_jobs_on_abfss_pass_secrets_in_a_private_file(monkeypatch):
+    from debussy.provider.cloud.azure import spark as azure_spark
+
+    monkeypatch.delenv(nocloud.STORAGE_ROOT_VARIABLE, raising=False)
+    monkeypatch.setattr(azure_spark, "hadoop_version", lambda: "3.5.0")
+    monkeypatch.setenv("DEBUSSY__AZURE__AZ", json.dumps({"account_key": "KEY"}))
+    params = local_runner.with_storage(
+        {
+            "name": "job",
+            "main_file_uri": "/pkg/job.py",
+            "connection_id": "az",
+            "args": ["abfss://lake@acct.dfs.core.windows.net/raw/t"],
+            "packages": ["own:pkg:1"],
+        }
+    )
+    assert params["packages"] == ["org.apache.hadoop:hadoop-azure:3.5.0", "own:pkg:1"]
+    key = "spark.hadoop.fs.azure.account.key.acct.dfs.core.windows.net"
+    assert params["secret_properties"] == {key: "KEY"}
+    seen = {}
+
+    def run(params, line):
+        path = Path(line[line.index("--properties-file") + 1])
+        seen["mode"] = path.stat().st_mode & 0o777
+        seen["text"] = path.read_text()
+        seen["line"] = line
+        return params["name"]
+
+    monkeypatch.setattr(local_runner, "with_storage", lambda params: params)
+    monkeypatch.setattr(local_runner, "_run", run)
+    local_runner.submit(**params, options={"spark_submit": "spark-submit"})
+    assert seen["mode"] == 0o600
+    assert seen["text"] == f"{key} KEY\n"
+    assert "KEY" not in " ".join(seen["line"])
+    assert seen["line"][:3] == ["spark-submit", "--properties-file", seen["line"][2]]

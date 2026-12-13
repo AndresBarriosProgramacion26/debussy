@@ -4,9 +4,14 @@ from debussy.core.model.motif import MotifBase
 
 #: Destination types of ``storage.to_storage``.
 DESTINATION_TYPES = ("gcs", "s3", "azure_blob", "adls", "sftp", "local")
-#: Destination types with no local implementation yet (no
-#: ``debussy.provider.cloud.aws`` or ``debussy.provider.cloud.azure``): Airflow only.
-AIRFLOW_ONLY = frozenset({"s3", "azure_blob", "adls"})
+
+
+def airflow_only(destination_type: str) -> bool:
+    """Whether no provider copies to ``destination_type`` on local runs yet
+    (``debussy.provider.routing.storage.local_destination_types``)."""
+    from debussy.provider.routing.storage import local_destination_types
+
+    return destination_type not in local_destination_types()
 
 
 class StorageToStorageMotif(MotifBase):
@@ -35,9 +40,9 @@ class StorageToStorageMotif(MotifBase):
 
     On Airflow each type is a provider transfer operator, or
     ``StorageToStorageOperator`` on the providers' hooks where there is none
-    (``adls``). Locally it is ``debussy.provider.routing.storage.copy_file``, for
-    ``gcs``, ``sftp`` and ``local``; ``s3``, ``azure_blob`` and ``adls`` run
-    on Airflow only for now.
+    (``adls``, or a source outside Cloud Storage). Locally it is
+    ``debussy.provider.routing.storage.copy_file``, for every type but
+    ``azure_blob``, which runs on Airflow only for now.
     """
 
     group_tasks = False
@@ -82,7 +87,7 @@ class StorageToStorageMotif(MotifBase):
                 templated={"source_uri", "destination_uri"},
                 requires=(
                     {Capability.NATIVE_OPERATOR}
-                    if self.destination_type in AIRFLOW_ONLY
+                    if airflow_only(self.destination_type)
                     else set()
                 ),
             )

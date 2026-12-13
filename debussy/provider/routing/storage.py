@@ -16,6 +16,7 @@ action: it copies a file to a local path, or to a destination type a provider
 declares in ``STORAGE_DESTINATIONS`` (``gcs``, ``sftp``).
 """
 
+import re
 import shutil
 from importlib import import_module
 from pathlib import Path
@@ -140,8 +141,8 @@ def copy_file(
       gcp_conn_id)`` copies the file (``gcs``: in Cloud Storage; ``sftp``: to
       the remote folder ``destination_uri``).
 
-    A type declared with ``None`` (``s3``, ``azure_blob``, ``adls``) runs on
-    Airflow only for now. ``gcp_conn_id`` reads the source.
+    A type declared with ``None`` (``azure_blob``) runs on Airflow only for
+    now (``local_destination_types``). ``gcp_conn_id`` reads the source.
     """
     destination_type = destination_type.lower()
     if destination_type == "local":
@@ -161,3 +162,18 @@ def copy_file(
     return getattr(import_module(module), function)(
         source_uri, destination_uri, destination_connection_id, gcp_conn_id
     )
+
+
+def local_destination_types() -> frozenset[str]:
+    """The ``storage.to_storage`` destination types that run locally:
+    ``local`` and the ones a provider declares with a function."""
+    destinations = declared("STORAGE_DESTINATIONS")
+    return frozenset(
+        {"local", *(name for name, copier in destinations.items() if copier)}
+    )
+
+
+def glob_regex(glob: str) -> re.Pattern:
+    """A file name glob as a regex: ``*`` does not cross ``/``, as in Cloud
+    Storage's ``match_glob``. For the providers' ``list_objects``."""
+    return re.compile("[^/]*".join(re.escape(part) for part in glob.split("*")))

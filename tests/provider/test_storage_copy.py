@@ -72,13 +72,14 @@ def test_sftp_destinations_upload_with_the_connection(root, monkeypatch):
     assert uploads == [("sftp.example.com", "/upload", "data.csv", b"id\n1\n")]
 
 
-def test_s3_and_azure_destinations_run_on_airflow_only(root):
-    with pytest.raises(ValueError, match="'s3' runs on Airflow only"):
-        storage.copy_file("gs://exports/retl/data.csv", "s3://b/k", "s3")
+def test_azure_blob_destinations_run_on_airflow_only(root):
+    with pytest.raises(ValueError, match="'azure_blob' runs on Airflow only"):
+        storage.copy_file("gs://exports/retl/data.csv", "wasbs://c@a/k", "azure_blob")
 
 
-def test_the_motif_requires_airflow_for_s3_and_azure():
-    for destination_type, airflow_only in (("adls", True), ("gcs", False)):
+def test_the_motif_requires_airflow_for_azure_blob():
+    cases = (("azure_blob", True), ("adls", False), ("s3", False), ("gcs", False))
+    for destination_type, airflow_only in cases:
         motif = StorageToStorageMotif(
             destination_type=destination_type,
             destination_uri="x",

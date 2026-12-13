@@ -189,4 +189,6 @@ def copy_to(
     destination = local().local_uri(destination_uri)
     if source.startswith("gs://") and destination.startswith("gs://"):
         return copy(source, destination, destination_connection_id)
-    return write_file(destination, read_file(source))
+    return write_file(
+        destination, read_file(source, gcp_conn_id), destination_connection_id
+    )

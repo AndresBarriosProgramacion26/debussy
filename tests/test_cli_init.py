@@ -200,3 +200,43 @@ def test_a_warehouse_of_its_own_asks_for_its_connection(tmp_path):
     assert environment.storage_connection_id(environment.raw_vault_bucket) == (
         "google_cloud_debussy"
     )
+
+
+@pytest.mark.parametrize(
+    ("platform", "bucket", "uri"),
+    [
+        ("aws", "bucket=lake", "s3://lake/raw_vault"),
+        (
+            "azure",
+            "container=lake",
+            "abfss://lake@mycompanydebussy.dfs.core.windows.net/raw_vault",
+        ),
+    ],
+)
+def test_aws_and_azure_platforms(tmp_path, platform, bucket, uri):
+    path = tmp_path / "environment.yaml"
+    code, _ = init(
+        tmp_path,
+        str(path),
+        "--no-input",
+        "--set",
+        f"platform={platform}",
+        "--set",
+        bucket,
+    )
+    assert code == 0
+    written = yaml.safe_load(path.read_text())
+    assert written["platform"]["type"] == platform
+    assert written["warehouse"]["type"] == "actian"
+    environment = ConfigEnvironment.load_from_file(str(path))
+    assert environment.raw_vault_bucket == uri
+    with pytest.raises(ValueError, match="'bigquery' is not one of"):
+        init(
+            tmp_path,
+            str(tmp_path / "other.yaml"),
+            "--no-input",
+            "--set",
+            f"platform={platform}",
+            "--set",
+            "warehouse=bigquery",
+        )

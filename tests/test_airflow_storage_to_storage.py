@@ -18,7 +18,7 @@ from debussy.pipeline.reverse_etl.motif.storage_to_storage import (  # noqa: E40
 SOURCE = "gs://exports/retl/data_{{ logical_date }}.parquet"
 
 
-def operator(destination_type, destination_uri, connection="dest"):
+def operator(destination_type, destination_uri, connection="dest", source=SOURCE):
     motif = StorageToStorageMotif(
         workflow_service=WorkflowServiceForTesting(),
         config=None,
@@ -28,7 +28,7 @@ def operator(destination_type, destination_uri, connection="dest"):
         destination_connection_id=connection,
         gcp_conn_id="warehouse",
     )
-    motif.setup(storage_uri_prefix=SOURCE)
+    motif.setup(storage_uri_prefix=source)
     (spec,) = motif.tasks()
     dag = DAG(dag_id="copy", schedule=None, start_date=dt.datetime(2026, 1, 1))
     return build_task(spec, dag=dag)
@@ -226,3 +226,17 @@ def test_the_generic_operator_uses_the_provider_hooks(monkeypatch, tmp_path):
         "in/data.csv",
         True,
     )
+
+
+def test_a_source_outside_cloud_storage_uses_the_generic_operator():
+    """On an aws or azure platform the exported file is not in Cloud
+    Storage: the providers' hooks copy it, and folders keep its name."""
+    pytest.importorskip("airflow.providers.amazon")
+    source = "s3://exports/retl/data.parquet"
+    task = operator("s3", "s3://partner/in", connection="aws_p", source=source)
+    assert type(task).__name__ == "StorageToStorageOperator"
+    assert (task.source_type, task.destination_type) == ("s3", "s3")
+    assert (task.source_conn_id, task.destination_conn_id) == ("warehouse", "aws_p")
+    assert task.keep_file_name is True
+    task = operator("gcs", "gs://partner/in/data.parquet", source=source)
+    assert (task.destination_type, task.keep_file_name) == ("gcs", False)

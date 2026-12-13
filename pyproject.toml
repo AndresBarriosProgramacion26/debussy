@@ -81,14 +81,21 @@ airflow-mssql = [
     "debussy[airflow,mssql]",
     "apache-airflow-providers-microsoft-mssql",
 ]
-# Reverse ETL to Amazon S3 and Azure (Blob Storage, Data Lake Storage Gen2) on
-# Airflow: the providers' transfer operators and hooks. No local runs yet.
+# AWS and Azure, as the platform (buckets in S3 or ADLS Gen2) or as other
+# clouds (reverse ETL to S3, Blob Storage or ADLS): aws (boto3) and azure (the
+# ADLS Gen2 and identity libraries) for local runs; airflow-aws and
+# airflow-azure add the Airflow providers' transfer operators and hooks.
+aws = ["boto3>=1.34"]
+azure = [
+    "azure-storage-file-datalake>=12.14",
+    "azure-identity>=1.15",
+]
 airflow-aws = [
-    "debussy[airflow]",
+    "debussy[airflow,aws]",
     "apache-airflow-providers-amazon>=9.39",
 ]
 airflow-azure = [
-    "debussy[airflow]",
+    "debussy[airflow,azure]",
     "apache-airflow-providers-microsoft-azure>=15.3",
 ]
 # Local runs with no cloud: DuckDB stands in for BigQuery
