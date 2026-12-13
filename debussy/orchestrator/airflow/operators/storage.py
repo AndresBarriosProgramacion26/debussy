@@ -1,6 +1,7 @@
-"""``StorageToStorageOperator``: a copy between any two storages (Cloud
-Storage, S3, Azure Blob Storage, Azure Data Lake Storage Gen2, SFTP, a local
-path), for the pairs without a provider transfer operator.
+"""``StorageToStorageOperator``: a copy between any two storages.
+
+The storages are Cloud Storage, S3, Azure Blob Storage, Azure Data Lake Storage Gen2,
+SFTP and a local path, for the pairs without a provider transfer operator.
 
 The storage hooks come from the Airflow side of each provider
 (``debussy.orchestrator.airflow.operators.storages``), so this module holds
@@ -17,9 +18,10 @@ from debussy.orchestrator.airflow.operators import storages
 
 
 class StorageToStorageOperator(BaseOperator):
-    """Copy a file between two storages with the providers' hooks: download
-    it with the source's hook to a temporary folder, then upload it with the
-    destination's.
+    """Copy a file between two storages with the providers' hooks.
+
+    It downloads the file with the source's hook to a temporary folder, then uploads it
+    with the destination's.
 
     ``source_type`` and ``destination_type`` are ``gcs`` (``gs://<bucket>/<name>``,
     ``GCSHook``), ``s3`` (``s3://<bucket>/<key>``, ``S3Hook``), ``azure_blob``

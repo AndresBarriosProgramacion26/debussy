@@ -1,6 +1,7 @@
-"""Database connections for Debussy's operators: the Airflow hook of a
-connection (with the SQLAlchemy fallback when its provider is missing), its
-settings in the pandas engine's form, and a secret URI turned into a
+"""Database connections for Debussy's operators.
+
+The Airflow hook of a connection (with the SQLAlchemy fallback when its provider is
+missing), its settings in the pandas engine's form, and a secret URI turned into a
 temporary Airflow connection for the duration of a task.
 """
 
@@ -21,8 +22,9 @@ PROVIDER_PACKAGES = {
 
 
 def database_hook(conn_id: str, log):
-    """The Airflow hook of the connection ``conn_id``, or None, with a
-    warning naming the package, when the provider of its type is not
+    """The Airflow hook of the connection ``conn_id``, or None.
+
+    It is None, with a warning naming the package, when the provider of its type is not
     installed.
     """
     from airflow.sdk.exceptions import AirflowException
@@ -45,8 +47,9 @@ def database_hook(conn_id: str, log):
 
 
 def connection_settings(conn_id: str) -> dict:
-    """The Airflow connection ``conn_id`` as the settings the pandas engine
-    takes (``debussy.provider.connections``).
+    """The Airflow connection ``conn_id`` as the settings the pandas engine takes.
+
+    See ``debussy.provider.connections``.
     """
     conn = BaseHook.get_connection(conn_id)
     settings = {
@@ -69,8 +72,10 @@ def connection_settings(conn_id: str) -> dict:
 
 
 def source_settings(connection: str, storage_conn_id) -> dict:
-    """The settings of a source read without an Airflow hook: from the secret
-    ``connection`` names, or from the Airflow connection of that id.
+    """The settings of a source read without an Airflow hook.
+
+    They come from the secret ``connection`` names, or from the Airflow connection of
+    that id.
     """
     from debussy.provider.connections import is_secret_uri
     from debussy.provider.connections.secrets import read_secret
@@ -94,10 +99,11 @@ AIRFLOW_CONN_TYPES = {
 
 
 def airflow_connection(source_type: str, settings: dict, database: str) -> dict:
-    """The connection ``settings`` (a Debussy secret: ``url``, or ``host``,
-    ``port``, ``user``, ``password``, ``database``, ``path``) as an Airflow
-    connection in JSON form. The secret's ``type`` wins over ``source_type``,
-    and ``database`` is the default database.
+    """The connection ``settings`` as an Airflow connection in JSON form.
+
+    ``settings`` is a Debussy secret: ``url``, or ``host``, ``port``, ``user``,
+    ``password``, ``database``, ``path``. The secret's ``type`` wins over
+    ``source_type``, and ``database`` is the default database.
     """
     db_type = settings.get("type") or source_type
     try:
@@ -134,8 +140,9 @@ def airflow_connection(source_type: str, settings: dict, database: str) -> dict:
 
 @contextmanager
 def airflow_conn_id(connection: str, db_type: str, database: str, storage_conn_id):
-    """The Airflow connection id of ``connection``, and its settings when they
-    come from a secret.
+    """The Airflow connection id of ``connection``.
+
+    It also gives its settings when they come from a secret.
 
     ``connection`` is an Airflow connection id (Airflow's secrets backends
     apply), or a secret URI (a Secret Manager secret, ``env:`` or ``file:``,

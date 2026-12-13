@@ -1,5 +1,6 @@
-"""Local orchestrator: builds a pipeline as a plain graph and runs it in-process,
-without Airflow.
+"""Local orchestrator: builds a pipeline as a plain graph and runs it in-process.
+
+It runs without Airflow.
 
 ``LocalWorkflowService`` records the graph (``Plan``) and ``validate_plan``
 checks that this orchestrator can run it. ``run_plan`` runs it in-process.

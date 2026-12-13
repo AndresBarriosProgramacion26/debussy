@@ -1,5 +1,6 @@
-"""Run a ``Plan`` in-process: one task after the other, stopping at the first
-failure.
+"""Run a ``Plan`` in-process.
+
+It runs one task after the other, stopping at the first failure.
 """
 
 import inspect
@@ -92,8 +93,9 @@ class RunResult:
 
     @property
     def succeeded(self) -> bool:
-        """No task failed or was left out by a failure. Tasks a partial run
-        did not select do not count.
+        """No task failed or was left out by a failure.
+
+        Tasks a partial run did not select do not count.
         """
         return all(task.state in _DONE for task in self.tasks)
 
@@ -181,8 +183,7 @@ def run_plan(
     select: Iterable[str] | None = None,
     previous: RunResult | None = None,
 ) -> RunResult:
-    """Run every task of ``plan`` in topological order and return what
-    happened.
+    """Run every task of ``plan`` in topological order and return what happened.
 
     A task is called with its params, the templated ones rendered with
     ``context``, plus ``run_context`` if its callable has that parameter. Its return value is passed on to later tasks:

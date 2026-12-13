@@ -1,5 +1,7 @@
-"""Airflow orchestrator. ``load_dags`` is imported on first use because it pulls in
-every pipeline, which in turn import this package.
+"""Airflow orchestrator.
+
+``load_dags`` is imported on first use because it pulls in every pipeline, which in turn
+import this package.
 """
 
 

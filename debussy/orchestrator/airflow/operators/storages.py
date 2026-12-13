@@ -1,5 +1,6 @@
-"""The storages Debussy's own Airflow operators read and write, collected from
-the Airflow side of each provider.
+"""The storages Debussy's own Airflow operators read and write.
+
+They are collected from the Airflow side of each provider.
 
 Each ``debussy.provider.<kind>.<name>.airflow`` module (``CLOUD_STORAGE_MODULES``)
 declares its storages in a ``STORAGES`` dict: storage type -> its URI
@@ -120,8 +121,9 @@ def operation(storage: str, name: str):
 
 
 def _with_fallback(uri: str, name: str, fallback, log_):
-    """The ``name`` operation for ``uri``, or ``fallback`` (Debussy's own
-    storage function) when its provider is not installed.
+    """The ``name`` operation for ``uri``, or ``fallback`` if its provider is missing.
+
+    ``fallback`` is Debussy's own storage function.
     """
     storage = storage_type(uri)
     function = operation(storage, name)
@@ -152,8 +154,9 @@ def read(uri: str, conn_id: str | None = None, log_=log) -> bytes:
 
 
 def list_files(pattern: str, conn_id: str | None = None, log_=log) -> list[str]:
-    """The files matching ``pattern`` (``*`` in the file name), sorted, with
-    its provider's hook.
+    """The files matching ``pattern`` (``*`` in the file name), sorted.
+
+    It lists them with its provider's hook.
     """
     from debussy.provider.routing import storage
 
@@ -171,8 +174,9 @@ def download(uri: str, local_path: str, conn_id: str | None = None, log_=log) ->
 def replace_directory(
     uri: str, file_name: str, data: bytes, conn_id: str | None = None, log_=log
 ) -> str:
-    """Replace the files under ``uri`` with one file, with its provider's
-    hook. Returns the file's URI.
+    """Replace the files under ``uri`` with one file.
+
+    It uses its provider's hook. Returns the file's URI.
     """
     from debussy.provider.routing import storage
 

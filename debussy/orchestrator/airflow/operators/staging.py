@@ -1,6 +1,8 @@
-"""``MergeTableOperator`` and ``DropTableOperator``: the Airflow
-implementations of ``rdbms.merge`` and ``rdbms.drop_table``, which finish the
-Spark engine's reverse ETL to a database (``debussy.core.contracts.actions.rdbms``).
+"""``MergeTableOperator`` and ``DropTableOperator``.
+
+They are the Airflow implementations of ``rdbms.merge`` and ``rdbms.drop_table``, which
+finish the Spark engine's reverse ETL to a database
+(``debussy.core.contracts.actions.rdbms``).
 
 Both run the statements of the local implementation
 (``debussy.engine.pandas.staging``) with the SQLAlchemy engine of the
@@ -37,8 +39,9 @@ class _StagingOperator(BaseOperator):
 
     @contextmanager
     def engine(self, table_name: str):
-        """A SQLAlchemy engine for the destination: the provider hook's, or
-        one built from the connection's settings.
+        """A SQLAlchemy engine for the destination.
+
+        It is the provider hook's, or one built from the connection's settings.
         """
         from debussy.engine.pandas.staging import settings_engine
 
@@ -65,8 +68,9 @@ class _StagingOperator(BaseOperator):
 
 
 class MergeTableOperator(_StagingOperator):
-    """Move the rows of ``source_table`` into ``table_name`` in one
-    transaction, by ``table_name``'s primary key. Returns the rows moved.
+    """Move the rows of ``source_table`` into ``table_name`` in one transaction.
+
+    It merges by ``table_name``'s primary key. Returns the rows moved.
     """
 
     template_fields = ("source_table", "table_name")

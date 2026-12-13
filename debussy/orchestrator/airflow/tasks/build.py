@@ -79,8 +79,9 @@ def build_task(
 def resolve_task_results(
     spec: TaskSpec, task_ids: Mapping[str, str], dag_id: str
 ) -> TaskSpec:
-    """``spec`` with each ``result_of(name)`` in its templated params turned
-    into an XCom pull of that task.
+    """``spec`` with each ``result_of(name)`` turned into an XCom pull of that task.
+
+    The ``result_of`` calls are in its templated params.
 
     ``task_ids`` maps the names of the tasks already built in the motif to
     their Airflow task ids. A reference to any other task raises
