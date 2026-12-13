@@ -106,6 +106,12 @@ airflow-sftp = [
     "apache-airflow-providers-sftp",
 ]
 
+# Tools for working on Debussy: install with `uv pip install --group dev`.
+# Keep the ruff pin in sync with RUFF_VERSION in .github/workflows/ci.yml and
+# with .pre-commit-config.yaml, so local runs match CI.
+[dependency-groups]
+dev = ["pytest", "ruff==0.17.6", "mypy"]
+
 [tool.setuptools.dynamic]
 version = { attr = "debussy.__version__" }
 dependencies = { file = ["requirements.txt"] }
