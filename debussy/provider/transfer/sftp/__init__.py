@@ -47,6 +47,10 @@ def connect(settings: dict):
 
     client = paramiko.SSHClient()
     if _true(settings.get("no_host_key_check", False)):
+        log.warning(
+            "no_host_key_check is on: the server's host key is accepted without "
+            "verification, so the connection can be intercepted"
+        )
         client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
     else:
         client.load_system_host_keys()

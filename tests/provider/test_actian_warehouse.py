@@ -310,3 +310,10 @@ def test_query_truncates_only_its_partition(database, monkeypatch):
         partition="20060215",
     )
     assert calls == [("reverse_etl", "films", "20060215", "truncate")]
+
+
+def test_truncate_without_a_partition_warns(database, caplog):
+    caplog.set_level("WARNING")
+    database.tables["debussy_raw.film_actor"] = [("actor_id", "BIGINT")]
+    warehouse.load(TABLE, "gs://v/*.parquet", columns=COLUMNS, write_mode="truncate")
+    assert "truncate without a partition deletes every row" in caplog.text
