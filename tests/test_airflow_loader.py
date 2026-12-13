@@ -193,7 +193,8 @@ def test_duplicate_dag_id_keeps_the_first_pipeline(airflow_conf, caplog):
         environment_file="environment.yaml",
         pipelines=[_python_config()],
     )
-    assert list(namespace) == ["twin"] and len(dags) == 1
+    assert list(namespace) == ["twin"]
+    assert len(dags) == 1
     assert "Duplicate dag id 'twin'" in caplog.text
 
 

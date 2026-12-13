@@ -73,7 +73,8 @@ def test_tasks_run_in_order_and_pass_results(build):
 
     run = run_plan(plan, context())
 
-    assert run.succeeded and run.state == "success"
+    assert run.succeeded
+    assert run.state == "success"
     assert calls == [("produce", 21), ("consume", "x", "42")]
     assert run.task("M.P.B.consume").result == "x/42"
     assert [task.task_id for task in run.tasks] == [
@@ -138,7 +139,8 @@ def test_the_run_stops_at_the_first_failure_but_always_run_tasks_run(build):
     run = run_plan(plan, context())
 
     assert ran == ["create", "fail", "cleanup"]
-    assert not run.succeeded and run.state == "failed"
+    assert not run.succeeded
+    assert run.state == "failed"
     states = {task.task_id: task.state for task in run.tasks}
     assert states == {
         "M.P.A.create": TaskState.SUCCESS,

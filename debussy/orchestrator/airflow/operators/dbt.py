@@ -86,7 +86,8 @@ class DbtRunOperator(BaseOperator):
         cmd = self.dbt_command()
         if self.verbose:
             self.log.info(" ".join(cmd))
-        self._process = subprocess.Popen(
+        # The command is built from the operator's own arguments, without a shell.
+        self._process = subprocess.Popen(  # noqa: S603
             cmd,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
@@ -109,7 +110,8 @@ class DbtRunOperator(BaseOperator):
 
 class DebussyDbtRunOperator(DbtRunOperator):
     file_name = Path("profiles.yml")
-    tmp_folder_template = "/tmp/{project_name}_dbt/"
+    # The folder is private to this user (see _private_directory).
+    tmp_folder_template = "/tmp/{project_name}_dbt/"  # noqa: S108
 
     def __init__(
         self,

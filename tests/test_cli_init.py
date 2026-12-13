@@ -20,7 +20,8 @@ def init(tmp_path, *argv, answers=()):
 def test_the_defaults_give_a_gcp_environment_that_loads(tmp_path):
     path = tmp_path / "environment.yaml"
     code, out = init(tmp_path, str(path), "--no-input", "--set", "project=acme-dev")
-    assert code == 0 and "Wrote" in out
+    assert code == 0
+    assert "Wrote" in out
     environment = ConfigEnvironment.load_from_file(str(path))
     assert environment.project == "acme-dev"
     assert environment.warehouse.type == "bigquery"
@@ -163,7 +164,8 @@ def test_the_providers_come_from_their_declarations(tmp_path, monkeypatch):
 
     answers = scaffold.ask_all(ask)
     assert answers["provider"] == "acme"  # the first declared is the default
-    assert "project" not in asked and "spark" not in asked
+    assert "project" not in asked
+    assert "spark" not in asked
     environment = scaffold.build_environment(answers)
     assert environment["providers"]["main"] == {"type": "acme", "project": "a1"}
     assert environment["layers"]["raw"]["raw_vault_bucket"] == "acme://a1/raw_vault"

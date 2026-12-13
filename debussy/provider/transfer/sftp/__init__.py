@@ -47,7 +47,9 @@ def connect(settings: dict):
 
     client = paramiko.SSHClient()
     if _true(settings.get("no_host_key_check", False)):
-        client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+        # Only when the connection sets no_host_key_check, like Airflow's SFTP hook;
+        # otherwise the system's known hosts decide.
+        client.set_missing_host_key_policy(paramiko.AutoAddPolicy())  # noqa: S507
     else:
         client.load_system_host_keys()
     passphrase = settings.get("private_key_passphrase")
