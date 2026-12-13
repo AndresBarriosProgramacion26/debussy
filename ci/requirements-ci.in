@@ -1,6 +1,6 @@
 # Test environment: Airflow 3.4 on Python 3.11 and 3.13.
 # Compiled into requirements-ci-<python>.txt by ci/compile.sh. Do not install this file directly.
-apache-airflow==3.4.0
+apache-airflow==3.4.1
 apache-airflow-providers-amazon
 apache-airflow-providers-common-sql
 apache-airflow-providers-google

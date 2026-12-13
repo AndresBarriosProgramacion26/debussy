@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-AIRFLOW_VERSION=3.4.0
+AIRFLOW_VERSION=3.4.1
 PYTHON_VERSIONS=(3.11 3.13)
 
 # Lowest patch release to resolve for: the Amazon provider (through soupsieve)
