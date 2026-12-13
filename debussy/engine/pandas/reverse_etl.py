@@ -6,7 +6,7 @@ action, the last step of the reverse ETL to a database (on Airflow it is
 
 1. Lists the files matching ``storage_file_uri``, Parquet or CSV
    (``file_format``): a ``gs://`` URI (with the credentials of
-   ``gcp_conn_id``) or a local path, whose file name may hold ``*`` (the
+   ``storage_conn_id``) or a local path, whose file name may hold ``*`` (the
    warehouse's sharded export, ``part-*.parquet``); ``gs://`` maps to the
    storage root when one is set (``debussy.provider.routing.storage``). Each file is
    downloaded to a temporary folder, one at a time, and read in batches of
@@ -76,7 +76,7 @@ def storage_to_rdbms(
     table_name: str,
     connection: str,
     rdbms_type: str = "mysql",
-    gcp_conn_id: str | None = None,
+    storage_conn_id: str | None = None,
     field_delimiter: str = ",",
     file_format: str = "csv",
     batch_size: int | None = None,
@@ -84,13 +84,13 @@ def storage_to_rdbms(
     """Upsert the files matching ``storage_file_uri`` into ``table_name``, in
     batches of ``batch_size`` rows. Returns the number of rows and files, and
     the table."""
-    settings = resolve_connection(connection, gcp_conn_id=gcp_conn_id)
-    files = list_files(storage_file_uri, conn_id=gcp_conn_id)
+    settings = resolve_connection(connection, storage_conn_id=storage_conn_id)
+    files = list_files(storage_file_uri, conn_id=storage_conn_id)
     if not files:
         log.info("No files match %s", storage_file_uri)
     frames = iter_files(
         files,
-        lambda uri, path: download_file(uri, path, conn_id=gcp_conn_id),
+        lambda uri, path: download_file(uri, path, conn_id=storage_conn_id),
         file_format,
         field_delimiter,
         batch_size,

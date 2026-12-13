@@ -6,7 +6,7 @@ storage, and move the rows of a staging table into a table.
     ``connection`` (a secret URI or a connection id) reaches, and write the
     result as one ``file_format`` file (``parquet``) under ``output_uri``,
     replacing the files of earlier tries. ``column_types`` casts columns to
-    the raw table's types; ``gcp_conn_id`` reads the secrets kept in Google
+    the raw table's types; ``storage_conn_id`` reads the secrets kept in Google
     Cloud and writes the file. Returns the rows and the file written.
 ``rdbms.merge``
     Move the rows of ``source_table`` (a staging table) into ``table_name``
@@ -18,7 +18,9 @@ storage, and move the rows of a staging table into a table.
 ``rdbms.drop_table``
     Drop ``table_name`` of the database of ``connection``, if it exists.
 
-``gcp_conn_id`` reads the secrets kept in Google Cloud. The pandas engine
+``storage_conn_id`` is the connection of the platform's storage (the
+platform's own ``connection_id``), which also reads the secrets kept in
+Google Cloud. The pandas engine
 implements ``rdbms.to_storage`` (``debussy.engine.pandas.rdbms``), and the
 Spark engine extracts with the ``spark.*`` actions instead. ``rdbms.merge``
 and ``rdbms.drop_table`` finish the Spark engine's reverse ETL, which writes

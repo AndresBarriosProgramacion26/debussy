@@ -471,6 +471,11 @@ def migrate_pipeline(
     lines = _engine_key(lines, migrated)
     lines = _source_key(lines, migrated)
     lines = _description_key(lines, migrated)
+    for index, line in enumerate(lines):
+        match = KEY.match(line)
+        if match and match.group(2) == "gcs_partition_schema":
+            lines[index] = _rename_key(line, "storage_partition_schema")
+            migrated.changes.append("gcs_partition_schema -> storage_partition_schema")
     if old_type in ("reverse_etl_bigquery_to_mysql", "reverse_etl_bigquery_to_rdbms"):
         for index, line in enumerate(lines):
             match = re.match(

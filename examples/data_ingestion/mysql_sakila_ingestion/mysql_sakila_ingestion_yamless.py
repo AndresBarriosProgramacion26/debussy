@@ -93,7 +93,7 @@ config_composition = ConfigRdbmsDataIngestion(
             name="category",
             extract_connection_id="google_cloud_debussy",
             data_partitioning=BigQueryDataPartitioning(
-                gcs_partition_schema=(
+                storage_partition_schema=(
                     "_load_flag=incr/_ts_window_start={{ logical_date.strftime('%Y-%m-%d 00:00:00') "
                     "}}/_ts_window_end={{ data_interval_end.strftime('%Y-%m-%d 00:00:00') "
                     "}}/_ts_logical={{ logical_date.strftime('%Y-%m-%d %H:%M:%S%z') "

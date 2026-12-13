@@ -1,5 +1,6 @@
 from debussy.core.contracts.actions import storage
 from debussy.core.contracts.tasks import Capability, TaskSpec
+from debussy.core.deprecation import deprecated
 from debussy.core.model.motif import MotifBase
 
 #: Destination types of ``storage.to_storage``.
@@ -34,7 +35,7 @@ class StorageToStorageMotif(MotifBase):
     * ``local``: ``destination_uri`` is a file path on the machine that runs
       the task.
 
-    Except for ``gcs``, ``gcp_conn_id`` reads the exported file and
+    Except for ``gcs``, ``storage_conn_id`` reads the exported file and
     ``destination_connection_id`` writes it (an AWS, Azure Blob, Azure Data
     Lake or SFTP connection; unused for ``local``).
 
@@ -53,10 +54,16 @@ class StorageToStorageMotif(MotifBase):
         destination_type: str,
         destination_uri: str,
         destination_connection_id: str | None = None,
-        gcp_conn_id: str | None = None,
+        storage_conn_id: str | None = None,
         name=None,
         **kwargs,
     ) -> None:
+        if "gcp_conn_id" in kwargs:
+            deprecated(
+                f"{type(self).__name__}: gcp_conn_id is now storage_conn_id; "
+                "the old name stops working in 3.0"
+            )
+            storage_conn_id = storage_conn_id or kwargs.pop("gcp_conn_id")
         super().__init__(name=name, **kwargs)
         destination_type = destination_type.lower()
         if destination_type not in DESTINATION_TYPES:
@@ -67,7 +74,7 @@ class StorageToStorageMotif(MotifBase):
         self.destination_type = destination_type
         self.destination_uri = destination_uri
         self.destination_connection_id = destination_connection_id
-        self.gcp_conn_id = gcp_conn_id
+        self.storage_conn_id = storage_conn_id
 
     def setup(self, storage_uri_prefix):
         self.source_uri = storage_uri_prefix
@@ -82,7 +89,7 @@ class StorageToStorageMotif(MotifBase):
                     "destination_uri": self.destination_uri,
                     "destination_type": self.destination_type,
                     "destination_connection_id": self.destination_connection_id,
-                    "gcp_conn_id": self.gcp_conn_id,
+                    "storage_conn_id": self.storage_conn_id,
                 },
                 templated={"source_uri", "destination_uri"},
                 requires=(

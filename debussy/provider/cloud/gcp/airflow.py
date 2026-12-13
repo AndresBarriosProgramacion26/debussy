@@ -218,7 +218,7 @@ def storage_to_storage(spec, *, dag, task_group, **operator_kwargs):
             gcp_conn_id=params["destination_connection_id"],
             **common,
         )
-    gcp_conn_id = params.get("gcp_conn_id") or "google_cloud_default"
+    gcp_conn_id = params.get("storage_conn_id") or "google_cloud_default"
     if destination_type == "sftp":
         from airflow.providers.google.cloud.transfers.gcs_to_sftp import (
             GCSToSFTPOperator,
@@ -299,7 +299,7 @@ def _copy_with_hooks(params: dict, destination_type: str, common: dict):
         destination_uri=params["destination_uri"],
         source_type=storage_type(params["source_uri"]),
         destination_type=destination_type,
-        source_conn_id=params.get("gcp_conn_id"),
+        source_conn_id=params.get("storage_conn_id"),
         destination_conn_id=params["destination_connection_id"],
         keep_file_name=destination_type not in ("gcs", "local"),
         **common,

@@ -102,7 +102,7 @@ def copy_to(
     source_uri: str,
     destination_uri: str,
     destination_connection_id: str | None,
-    gcp_conn_id: str | None,
+    storage_conn_id: str | None,
 ) -> str:
     """``storage.to_storage`` to SFTP: ``destination_uri`` is the remote
     folder, the file keeps its name, and ``destination_connection_id`` is the
@@ -110,7 +110,9 @@ def copy_to(
     from debussy.provider.connections import resolve_connection
     from debussy.provider.routing.storage import read_file
 
-    data = read_file(source_uri, conn_id=gcp_conn_id)
-    settings = resolve_connection(destination_connection_id, gcp_conn_id=gcp_conn_id)
+    data = read_file(source_uri, conn_id=storage_conn_id)
+    settings = resolve_connection(
+        destination_connection_id, storage_conn_id=storage_conn_id
+    )
     file_name = posixpath.basename(source_uri.rstrip("/"))
     return upload(settings, destination_uri, file_name, data)

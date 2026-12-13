@@ -40,11 +40,11 @@ def merge_table(
     table_name: str,
     connection: str,
     rdbms_type: str = "mysql",
-    gcp_conn_id: str | None = None,
+    storage_conn_id: str | None = None,
 ) -> dict[str, Any]:
     """Move the rows of ``source_table`` into ``table_name``, in one
     transaction. Returns the number of rows and the table."""
-    settings = resolve_connection(connection, gcp_conn_id=gcp_conn_id)
+    settings = resolve_connection(connection, storage_conn_id=storage_conn_id)
     engine = settings_engine(settings, table_name, rdbms_type)
     try:
         rows = merge_tables(engine, source_table, table_name)
@@ -57,10 +57,10 @@ def drop_table(
     table_name: str,
     connection: str,
     rdbms_type: str = "mysql",
-    gcp_conn_id: str | None = None,
+    storage_conn_id: str | None = None,
 ) -> str:
     """Drop ``table_name``, if it exists. Returns the table."""
-    settings = resolve_connection(connection, gcp_conn_id=gcp_conn_id)
+    settings = resolve_connection(connection, storage_conn_id=storage_conn_id)
     engine = settings_engine(settings, table_name, rdbms_type)
     try:
         drop(engine, table_name)

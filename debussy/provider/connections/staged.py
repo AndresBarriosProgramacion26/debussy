@@ -78,14 +78,13 @@ def stage(
     connection: str,
     folder_uri: str,
     database: str | None = None,
-    gcp_conn_id: str | None = None,
     storage_conn_id: str | None = None,
 ) -> str:
     """Resolve ``connection`` (a secret URI or a connection id) and write it
     under ``folder_uri``, replacing the files of earlier tries. Returns the
-    file's URI. ``gcp_conn_id`` reads secrets kept in Google Cloud and
-    ``storage_conn_id`` writes the file."""
-    settings = resolve_connection(connection, gcp_conn_id=gcp_conn_id)
+    file's URI. ``storage_conn_id`` writes the file and reads secrets kept in
+    Google Cloud."""
+    settings = resolve_connection(connection, storage_conn_id=storage_conn_id)
     name, data = credentials_file(settings, database)
     return storage.replace_directory(folder_uri, name, data, conn_id=storage_conn_id)
 

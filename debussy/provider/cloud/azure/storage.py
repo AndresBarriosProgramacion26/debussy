@@ -134,11 +134,11 @@ def copy_to(
     source_uri: str,
     destination_uri: str,
     destination_connection_id: str | None,
-    gcp_conn_id: str | None,
+    storage_conn_id: str | None,
 ) -> str:
     """``storage.to_storage`` to ADLS Gen2 (``adls``): ``destination_uri`` is
     an ``abfss://`` folder, and the file keeps its name. The file is read
-    with ``gcp_conn_id`` (the source's connection) and written with
+    with ``storage_conn_id`` (the source's connection) and written with
     ``destination_connection_id``. With a storage root set, both URIs are
     files under it."""
     from debussy.provider import local
@@ -150,7 +150,7 @@ def copy_to(
         )
     file_name = source_uri.rstrip("/").rsplit("/", 1)[-1]
     destination = local().local_uri(f"{destination_uri.rstrip('/')}/{file_name}")
-    data = read_file(local().local_uri(source_uri), gcp_conn_id)
+    data = read_file(local().local_uri(source_uri), storage_conn_id)
     if "://" not in destination:
         return write_file(destination, data)
     return upload(destination, data, destination_connection_id)

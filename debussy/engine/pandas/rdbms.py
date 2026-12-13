@@ -47,7 +47,7 @@ read without SQLAlchemy, through a DB-API connection over ODBC or JDBC
 
 ``output_uri`` is a ``gs://`` URI or a local directory
 (``debussy.provider.routing.storage``). Writing to Cloud Storage uses the credentials
-of ``gcp_conn_id`` (``debussy.provider.cloud.gcp.credentials``).
+of ``storage_conn_id`` (``debussy.provider.cloud.gcp.credentials``).
 
 ``column_types`` maps column names to BigQuery types (``TIMESTAMP``, ``INT64``
 and so on, the types of the raw table definition). The Parquet file must carry
@@ -91,19 +91,19 @@ def rdbms_to_storage(
     database: str,
     query: str,
     output_uri: str,
-    gcp_conn_id: str | None = None,
+    storage_conn_id: str | None = None,
     column_types: dict[str, str] | None = None,
     file_format: str = DEFAULT_FILE_FORMAT,
 ) -> dict[str, Any]:
     """Extract ``query`` to one ``file_format`` file under ``output_uri``.
     Returns the number of rows and the file written."""
     file_name, serialize = file_writer(file_format)
-    settings = resolve_connection(connection, gcp_conn_id=gcp_conn_id)
+    settings = resolve_connection(connection, storage_conn_id=storage_conn_id)
     frame = prepare_frame(
         read_frame(source_type, settings, database, query), column_types
     )
     path = replace_directory(
-        output_uri, file_name, serialize(frame), conn_id=gcp_conn_id
+        output_uri, file_name, serialize(frame), conn_id=storage_conn_id
     )
     log.info("extracted rows=%d to=%s", len(frame), path)
     return {"rows": len(frame), "path": path}

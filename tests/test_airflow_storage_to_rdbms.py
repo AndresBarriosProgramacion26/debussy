@@ -119,7 +119,7 @@ def test_cloud_storage_files_are_listed_and_read_with_the_google_provider(
         storage_file_uri="gs://retl/a/data-*.csv",
         table_name="scores",
         connection="dest_db",
-        gcp_conn_id="gcp",
+        storage_conn_id="gcp",
     )
     assert task.execute({}) == 3
     assert calls == [

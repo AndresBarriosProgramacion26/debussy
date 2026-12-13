@@ -32,9 +32,11 @@ class BigQueryIngestionComposition(DataIngestionBase):
     def bigquery_ingestion_movement_builder(
         self, movement_parameters: BigQueryDataIngestionMovementParameters
     ) -> DataIngestionMovement:
-        gcs_partition = movement_parameters.data_partitioning.gcs_partition_schema
+        storage_partition = (
+            movement_parameters.data_partitioning.storage_partition_schema
+        )
         export_motif = ExportBigQueryQueryToGcsMotif(
-            gcs_partition=gcs_partition,
+            storage_partition=storage_partition,
             extraction_query=movement_parameters.extraction_query,
             connection_id=movement_parameters.extract_connection_id,
         )

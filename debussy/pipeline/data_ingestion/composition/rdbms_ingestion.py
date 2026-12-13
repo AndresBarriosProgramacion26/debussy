@@ -78,7 +78,7 @@ class RdbmsIngestionComposition(DataIngestionBase):
         jdbc_driver, jdbc_url = self.jdbc()
         return SparkExportRdbmsTableToStorageMotif(
             movement_parameters=movement_parameters,
-            gcs_partition=movement_parameters.data_partitioning.gcs_partition_schema,
+            storage_partition=movement_parameters.data_partitioning.storage_partition_schema,
             jdbc_driver=jdbc_driver,
             jdbc_url=jdbc_url,
         )
@@ -88,5 +88,5 @@ class RdbmsIngestionComposition(DataIngestionBase):
     ):
         return PandasExportRdbmsTableToStorageMotif(
             movement_parameters=movement_parameters,
-            gcs_partition=movement_parameters.data_partitioning.gcs_partition_schema,
+            storage_partition=movement_parameters.data_partitioning.storage_partition_schema,
         )

@@ -45,7 +45,7 @@ movements:
     extract_connection_id: google_cloud_debussy
     raw_table_definition: ${DEBUSSY__PIPELINE_FOLDER}/table_schemas/mssql_sakila_country.yaml
     data_partitioning:
-      gcs_partition_schema: >-
+      storage_partition_schema: >-
         _load_flag=incr/_ts_window_start={{ ${MSSQL_SAKILA_WINDOW_START}
         }}/_ts_window_end={{ ${MSSQL_SAKILA_WINDOW_END}
         }}/_ts_logical={{ logical_date.strftime('%Y-%m-%d %H:%M:%S%z')
@@ -60,7 +60,7 @@ movements:
     extract_connection_id: google_cloud_debussy
     raw_table_definition: ${DEBUSSY__PIPELINE_FOLDER}/table_schemas/mssql_sakila_city.yaml
     data_partitioning:
-      gcs_partition_schema: >-
+      storage_partition_schema: >-
         _load_flag=incr/_ts_window_start={{ ${MSSQL_SAKILA_WINDOW_START}
         }}/_ts_window_end={{ ${MSSQL_SAKILA_WINDOW_END}
         }}/_ts_logical={{ logical_date.strftime('%Y-%m-%d %H:%M:%S%z')
@@ -75,7 +75,7 @@ movements:
     extract_connection_id: google_cloud_debussy
     raw_table_definition: ${DEBUSSY__PIPELINE_FOLDER}/table_schemas/mssql_sakila_store.yaml
     data_partitioning:
-      gcs_partition_schema: >-
+      storage_partition_schema: >-
         _load_flag=incr/_ts_window_start={{ ${MSSQL_SAKILA_WINDOW_START}
         }}/_ts_window_end={{ ${MSSQL_SAKILA_WINDOW_END}
         }}/_ts_logical={{ logical_date.strftime('%Y-%m-%d %H:%M:%S%z')
@@ -90,7 +90,7 @@ movements:
     extract_connection_id: google_cloud_debussy
     raw_table_definition: ${DEBUSSY__PIPELINE_FOLDER}/table_schemas/mssql_sakila_inventory.yaml
     data_partitioning:
-      gcs_partition_schema: >-
+      storage_partition_schema: >-
         _load_flag=incr/_ts_window_start={{ ${MSSQL_SAKILA_WINDOW_START}
         }}/_ts_window_end={{ ${MSSQL_SAKILA_WINDOW_END}
         }}/_ts_logical={{ logical_date.strftime('%Y-%m-%d %H:%M:%S%z')
@@ -105,7 +105,7 @@ movements:
     extract_connection_id: google_cloud_debussy
     raw_table_definition: ${DEBUSSY__PIPELINE_FOLDER}/table_schemas/mssql_sakila_staff.yaml
     data_partitioning:
-      gcs_partition_schema: >-
+      storage_partition_schema: >-
         _load_flag=incr/_ts_window_start={{ ${MSSQL_SAKILA_WINDOW_START}
         }}/_ts_window_end={{ ${MSSQL_SAKILA_WINDOW_END}
         }}/_ts_logical={{ logical_date.strftime('%Y-%m-%d %H:%M:%S%z')

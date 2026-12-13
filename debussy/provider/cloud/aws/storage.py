@@ -220,13 +220,13 @@ def copy_to(
     source_uri: str,
     destination_uri: str,
     destination_connection_id: str | None,
-    gcp_conn_id: str | None,
+    storage_conn_id: str | None,
 ) -> str:
     """``storage.to_storage`` to S3: ``destination_uri`` is a ``s3://``
     folder, and the file keeps its name (as Airflow's ``GCSToS3Operator``
     writes it). It is written with the credentials of
     ``destination_connection_id``. From S3 the copy runs in S3; from any other
-    storage the file is read with ``gcp_conn_id`` (the source's connection)
+    storage the file is read with ``storage_conn_id`` (the source's connection)
     and uploaded. With a storage root set, both URIs are files under it."""
     from debussy.provider import local
     from debussy.provider.routing.storage import read_file, write_file
@@ -242,5 +242,5 @@ def copy_to(
     if source.startswith("s3://"):
         return copy(source, destination, destination_connection_id)
     return upload(
-        destination, read_file(source, gcp_conn_id), destination_connection_id
+        destination, read_file(source, storage_conn_id), destination_connection_id
     )

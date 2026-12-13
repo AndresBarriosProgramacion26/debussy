@@ -174,7 +174,7 @@ def copy_to(
     source_uri: str,
     destination_uri: str,
     destination_connection_id: str | None,
-    gcp_conn_id: str | None,
+    storage_conn_id: str | None,
 ) -> str:
     """``storage.to_storage`` to Cloud Storage: ``destination_uri`` is a
     ``gs://`` object, and the copy runs in Cloud Storage with the credentials
@@ -190,5 +190,5 @@ def copy_to(
     if source.startswith("gs://") and destination.startswith("gs://"):
         return copy(source, destination, destination_connection_id)
     return write_file(
-        destination, read_file(source, gcp_conn_id), destination_connection_id
+        destination, read_file(source, storage_conn_id), destination_connection_id
     )

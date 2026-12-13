@@ -126,7 +126,7 @@ def test_cloud_storage_files_are_replaced_with_the_google_provider(
         ),
     )
     task = operator("gs://raw-vault/sakila/film_actor/")
-    task.gcp_conn_id = "gcp"
+    task.storage_conn_id = "gcp"
     result = task.execute({})
     assert result["path"] == "gs://raw-vault/sakila/film_actor/part-00000.parquet"
     assert calls == [

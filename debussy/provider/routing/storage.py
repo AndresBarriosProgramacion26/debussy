@@ -130,7 +130,7 @@ def copy_file(
     destination_uri: str,
     destination_type: str = "gcs",
     destination_connection_id: str | None = None,
-    gcp_conn_id: str | None = None,
+    storage_conn_id: str | None = None,
 ) -> str:
     """Copy the file at ``source_uri`` to ``destination_uri``. Returns where
     it went.
@@ -138,15 +138,17 @@ def copy_file(
     * ``local``: ``destination_uri`` is a file path.
     * a type a provider declares in ``STORAGE_DESTINATIONS``: its function
       ``(source_uri, destination_uri, destination_connection_id,
-      gcp_conn_id)`` copies the file (``gcs``: in Cloud Storage; ``sftp``: to
+      storage_conn_id)`` copies the file (``gcs``: in Cloud Storage; ``sftp``: to
       the remote folder ``destination_uri``).
 
     A type declared with ``None`` (``azure_blob``) runs on Airflow only for
-    now (``local_destination_types``). ``gcp_conn_id`` reads the source.
+    now (``local_destination_types``). ``storage_conn_id`` reads the source.
     """
     destination_type = destination_type.lower()
     if destination_type == "local":
-        return write_file(destination_uri, read_file(source_uri, conn_id=gcp_conn_id))
+        return write_file(
+            destination_uri, read_file(source_uri, conn_id=storage_conn_id)
+        )
     destinations = declared("STORAGE_DESTINATIONS")
     if destination_type not in destinations:
         known = ", ".join(sorted([*destinations, "local"]))
@@ -160,7 +162,7 @@ def copy_file(
         )
     module, _, function = copier.partition(":")
     return getattr(import_module(module), function)(
-        source_uri, destination_uri, destination_connection_id, gcp_conn_id
+        source_uri, destination_uri, destination_connection_id, storage_conn_id
     )
 
 
