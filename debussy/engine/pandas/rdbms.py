@@ -64,7 +64,7 @@ import io
 import logging
 from typing import Any
 
-from debussy.provider.connections import resolve_connection
+from debussy.provider.connections import read_only, resolve_connection
 from debussy.provider.routing.storage import replace_directory
 
 log = logging.getLogger(__name__)
@@ -124,7 +124,11 @@ def read_frame(source_type: str, settings: dict, database: str, query: str):
 
         module, _, function = reader.partition(":")
         return getattr(import_module(module), function)(settings, database, query)
-    return read_query(connection_url(source_type, settings, database), query)
+    return read_query(
+        connection_url(source_type, settings, database),
+        query,
+        read_only=read_only(settings),
+    )
 
 
 def connection_url(source_type: str, connection: dict, database: str):
@@ -153,15 +157,52 @@ def connection_url(source_type: str, connection: dict, database: str):
     )
 
 
-def read_query(url, query: str):
+#: SQL that makes the session's transaction read-only, by SQLAlchemy dialect.
+#: It runs before the query, as the first statement of the transaction. SQL
+#: Server has no equivalent: grant the user only ``SELECT``.
+READ_ONLY_SESSION = {
+    "postgresql": "SET TRANSACTION READ ONLY",
+    "mysql": "SET TRANSACTION READ ONLY",
+    "mariadb": "SET TRANSACTION READ ONLY",
+    "sqlite": "PRAGMA query_only = ON",
+}
+
+
+def make_read_only(connection) -> bool:
+    """Make the SQLAlchemy ``connection``'s session read-only, when its
+    dialect can. Returns whether it did."""
+    statement = READ_ONLY_SESSION.get(connection.dialect.name)
+    if statement is None:
+        log.warning(
+            "The %s dialect has no read-only session: the extraction query can "
+            "write if the database user can. Grant the user only SELECT.",
+            connection.dialect.name,
+        )
+        return False
+    connection.exec_driver_sql(statement)
+    return True
+
+
+def read_query(url, query: str, read_only: bool = True):
     """The result of ``query`` as a DataFrame with Arrow types, so integer
-    columns with nulls stay integers (in the hash key and in Parquet)."""
+    columns with nulls stay integers (in the hash key and in Parquet).
+
+    The session is read-only (``make_read_only``), so a statement that writes
+    fails instead of changing the source. ``read_only=False`` (``read_only:
+    false`` in the connection) turns that off, with a warning on every run."""
     import pandas as pd
     from sqlalchemy import create_engine, text
 
     engine = create_engine(url)
     try:
         with engine.connect() as connection:
+            if read_only:
+                make_read_only(connection)
+            else:
+                log.warning(
+                    "read_only is off: the extraction query runs in a session "
+                    "that can write to the source"
+                )
             return pd.read_sql_query(text(query), connection, dtype_backend="pyarrow")
     finally:
         engine.dispose()

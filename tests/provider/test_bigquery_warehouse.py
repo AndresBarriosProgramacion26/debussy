@@ -130,3 +130,27 @@ def test_query_into_a_partition():
     query = params["configuration"]["query"]
     assert query["destinationTable"]["tableId"] == "t$20220101"
     assert query["writeDisposition"] == "WRITE_TRUNCATE"
+
+
+def test_truncate_without_a_partition_warns_that_it_replaces_the_table(caplog):
+    caplog.set_level("WARNING")
+    bigquery_request(
+        "warehouse.query",
+        {"sql": "SELECT 1", "destination_table": "p.d.t", "write_mode": "truncate"},
+    )
+    assert "replaces the whole table p.d.t" in caplog.text
+    caplog.clear()
+    bigquery_request(
+        "warehouse.query",
+        {
+            "sql": "SELECT 1",
+            "destination_table": "p.d.t",
+            "write_mode": "truncate",
+            "partition": "20220101",
+        },
+    )
+    bigquery_request(
+        "warehouse.query",
+        {"sql": "SELECT 1", "destination_table": "p.d.t", "write_mode": "append"},
+    )
+    assert caplog.text == ""

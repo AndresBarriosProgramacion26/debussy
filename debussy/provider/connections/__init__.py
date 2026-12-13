@@ -41,6 +41,18 @@ def variable_name(conn_id: str) -> str:
     return VARIABLE_PREFIX + conn_id.upper().replace("-", "_").replace(".", "_")
 
 
+def read_only(settings: dict) -> bool:
+    """Whether the connection ``settings`` ask for a read-only session: the
+    default. Only ``read_only: false`` (or ``"false"``, ``"0"``, ``"no"``)
+    turns it off."""
+    return str(settings.get("read_only", True)).strip().lower() not in (
+        "false",
+        "0",
+        "no",
+        "off",
+    )
+
+
 def resolve_connection(connection: str, gcp_conn_id: str | None = None) -> dict:
     """The settings of ``connection``, a secret URI or a connection id.
     ``gcp_conn_id`` selects the credentials of secrets kept in Google Cloud."""

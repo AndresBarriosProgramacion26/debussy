@@ -8,12 +8,15 @@ lower case.
 """
 
 import datetime as dt
+import logging
 import os
 import re
 
 from debussy.core.contracts.actions import warehouse as actions
 from debussy.provider.connections import resolve_connection
 from debussy.provider.platform.actian.connection import connect
+
+log = logging.getLogger(__name__)
 
 #: The environment's warehouse connection, when an action passes none
 #: (``debussy.core.config.environment``).
@@ -245,6 +248,11 @@ def prepare_write(cursor, schema, table, partition, write_mode) -> None:
     """Apply ``write_mode`` to the table, or to its ``partition``."""
     where, _ = partition_filter(cursor, schema, table, partition)
     if write_mode == "truncate":
+        if not where:
+            log.warning(
+                "truncate without a partition deletes every row of %s",
+                table_name(schema, table),
+            )
         cursor.execute(f"DELETE FROM {table_name(schema, table)}{where}")
     elif write_mode == "empty" and count(cursor, schema, table, where):
         raise ValueError(f"{schema}.{table} is not empty")
