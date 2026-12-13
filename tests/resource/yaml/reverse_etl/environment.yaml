@@ -1,10 +1,9 @@
-providers:
-  main:
-    type: gcp
-    connection_id: warehouse_connection_id_test
-    project: project_test
-    region: region_test
-    zone: zone_test
+platform:
+  type: gcp
+  connection_id: warehouse_connection_id_test
+  project: project_test
+  region: region_test
+  zone: zone_test
 warehouse:
   type: bigquery
 layers:

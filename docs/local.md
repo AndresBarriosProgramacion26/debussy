@@ -69,7 +69,7 @@ Local runs keep their files in one folder, `.debussy/local` in the current direc
 └── cache/jars/         # JARs the local Spark runner downloads, such as the Cloud Storage connector
 ```
 
-`debussy run --local` uses its storage and warehouse, a run without a warehouse in the environment uses them too (with a warning), and `debussy init --set provider=none` puts the layers' folders under its `data/storage/`. Keep `.debussy/` out of commits.
+`debussy run --local` uses its storage and warehouse, a run without a warehouse in the environment uses them too (with a warning), and `debussy init --set platform=none` puts the layers' folders under its `data/storage/`. Keep `.debussy/` out of commits.
 
 A pipeline names its own files (schemas, a dbt project) with `${DEBUSSY__PIPELINE_FOLDER}`, the folder of the YAML file, so it runs from anywhere without `--root`.
 

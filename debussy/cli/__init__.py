@@ -91,7 +91,7 @@ def make_parser() -> argparse.ArgumentParser:
     init = commands.add_parser(
         "init",
         help="write a new environment file, asking for its values",
-        description="Write a new environment file. Asks for the provider, the "
+        description="Write a new environment file. Asks for the platform (the cloud), the "
         "warehouse and where each layer lives, with defaults: press Enter to "
         "accept one.",
     )
@@ -109,7 +109,7 @@ def make_parser() -> argparse.ArgumentParser:
         default=[],
         metavar="KEY=VALUE",
         help="answer a question without asking, e.g. project=my-project or "
-        "provider=none (repeatable)",
+        "platform=none (repeatable)",
     )
     init.add_argument(
         "--no-input",

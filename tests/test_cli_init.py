@@ -31,13 +31,13 @@ def test_the_defaults_give_a_gcp_environment_that_loads(tmp_path):
 
 def test_answers_replace_the_defaults_and_feed_the_next_ones(tmp_path):
     path = tmp_path / "environment.yaml"
-    answers = ["gcp", "acme", "europe-west1", "", "", "", "gs://lake", "", "", "bronze"]
+    answers = ["gcp", "acme", "europe-west1", "", "", "", "lake", "", "", "bronze"]
     code, _ = init(tmp_path, str(path), answers=answers)
     assert code == 0
     written = yaml.safe_load(path.read_text())
-    assert written["providers"]["main"]["zone"] == "europe-west1-a"
+    assert written["platform"]["zone"] == "europe-west1-a"
     assert written["layers"]["raw"] == {
-        "raw_vault_bucket": "gs://lake/raw_vault",
+        "raw_vault_bucket": "lake/raw_vault",
         "raw_dataset": "bronze",
     }
 
@@ -84,14 +84,14 @@ def test_spark_runner_is_one_of_the_registered_runners(tmp_path):
         )
 
 
-def test_spark_with_no_provider_runs_locally_without_job_files(tmp_path):
+def test_spark_with_no_platform_runs_locally_without_job_files(tmp_path):
     path = tmp_path / "environment.yaml"
     init(
         tmp_path,
         str(path),
         "--no-input",
         "--set",
-        "provider=none",
+        "platform=none",
         "--set",
         "spark=yes",
     )
@@ -104,11 +104,11 @@ def test_spark_with_no_provider_runs_locally_without_job_files(tmp_path):
     assert environment.engine("spark").runner == "local"
 
 
-def test_no_provider_writes_local_paths_and_duckdb(tmp_path):
+def test_no_platform_writes_local_paths_and_duckdb(tmp_path):
     path = tmp_path / "environment.yaml"
-    init(tmp_path, str(path), "--no-input", "--set", "provider=none")
+    init(tmp_path, str(path), "--no-input", "--set", "platform=none")
     written = yaml.safe_load(path.read_text())
-    assert "providers" not in written
+    assert "platform" not in written
     assert written["warehouse"] == {"type": "duckdb"}
     environment = ConfigEnvironment.load_from_file(str(path))
     assert environment.raw_vault_bucket == ".debussy/local/data/storage/raw_vault"
@@ -125,7 +125,10 @@ def test_an_existing_file_needs_force(tmp_path):
 
 @pytest.mark.parametrize(
     ("setting", "message"),
-    [("color=blue", "no question color"), ("provider=aws", "not one of gcp, none")],
+    [
+        ("color=blue", "no question color"),
+        ("platform=ibm", "platform: 'ibm' is not one"),
+    ],
 )
 def test_bad_settings_fail_without_writing(tmp_path, setting, message):
     path = tmp_path / "environment.yaml"
@@ -141,7 +144,7 @@ def test_main_reports_errors_in_one_line(tmp_path, capsys):
     assert "--force" in capsys.readouterr().err
 
 
-def test_the_providers_come_from_their_declarations(tmp_path, monkeypatch):
+def test_the_platforms_come_from_their_declarations(tmp_path, monkeypatch):
     from types import SimpleNamespace
 
     from debussy.core.config.environment import scaffold
@@ -150,7 +153,7 @@ def test_the_providers_come_from_their_declarations(tmp_path, monkeypatch):
         QUESTIONS=(scaffold.Question("account", "Account", lambda answers: "a1"),),
         WAREHOUSE="duckdb",
         ENGINES=(),
-        base=lambda answers: f"acme://{answers['account']}",
+        base=lambda answers: f"acme-{answers['account']}",
         provider=lambda answers: {"type": "acme", "project": answers["account"]},
     )
     scaffolds = {"acme": acme, **scaffold.provider_scaffolds()}
@@ -162,14 +165,14 @@ def test_the_providers_come_from_their_declarations(tmp_path, monkeypatch):
         return default
 
     answers = scaffold.ask_all(ask)
-    assert answers["provider"] == "acme"  # the first declared is the default
+    assert answers["platform"] == "acme"  # the first declared is the default
     assert "project" not in asked and "spark" not in asked
     environment = scaffold.build_environment(answers)
-    assert environment["providers"]["main"] == {"type": "acme", "project": "a1"}
-    assert environment["layers"]["raw"]["raw_vault_bucket"] == "acme://a1/raw_vault"
+    assert environment["platform"] == {"type": "acme", "project": "a1"}
+    assert environment["layers"]["raw"]["raw_vault_bucket"] == "acme-a1/raw_vault"
 
 
-def test_no_provider_asks_nothing_about_a_cloud():
+def test_no_platform_asks_nothing_about_a_cloud():
     from debussy.core.config.environment import scaffold
 
     asked = []
@@ -178,6 +181,22 @@ def test_no_provider_asks_nothing_about_a_cloud():
         asked.append(question.key)
         return default
 
-    scaffold.ask_all(ask, {"provider": "none"})
+    scaffold.ask_all(ask, {"platform": "none"})
     assert asked[0] == "warehouse"
     assert not {"project", "region", "zone", "connection_id"} & set(asked)
+
+
+def test_a_warehouse_of_its_own_asks_for_its_connection(tmp_path):
+    path = tmp_path / "environment.yaml"
+    code, _ = init(tmp_path, str(path), "--no-input", "--set", "warehouse=actian")
+    assert code == 0
+    written = yaml.safe_load(path.read_text())
+    assert written["warehouse"] == {
+        "type": "actian",
+        "connection_id": "actian_warehouse",
+    }
+    environment = ConfigEnvironment.load_from_file(str(path))
+    assert environment.warehouse_connection_id == "actian_warehouse"
+    assert environment.storage_connection_id(environment.raw_vault_bucket) == (
+        "google_cloud_debussy"
+    )

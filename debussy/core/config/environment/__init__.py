@@ -1,5 +1,5 @@
-"""The environment: where each layer of data lives, on which warehouse, and
-with which provider's credentials.
+"""The environment: the data platform. Where each layer of data lives, on
+which warehouse, and with which cloud's credentials.
 
 Debussy is opinionated about the layers a data platform has. It follows the
 TRACER model: four inbound layers (Transient, Raw, Clean, Enhanced) and one
@@ -7,21 +7,21 @@ outbound layer (Reverse ETL). The environment names every layer, also the
 ones that no shipped pipeline writes yet, so that template pipelines and your
 own pipelines share the same places::
 
-    providers:                     # by a name you choose; type: a provider's (gcp, none...)
-      main:
-        type: gcp
-        connection_id: google_cloud_debussy
-        project: my-project
-        region: us-central1
-        zone: us-central1-a
+    platform:                      # the cloud the platform runs on: gcp, aws or azure
+      type: gcp
+      connection_id: google_cloud_debussy
+      project: my-project
+      region: us-central1
+      zone: us-central1-a
+    providers:                     # optional: other clouds, by a name you choose
+      partner_aws: {type: aws, connection_id: aws_partner, region: us-east-1}
     warehouse:
-      type: bigquery               # or duckdb
-      provider: main
+      type: bigquery               # or actian (with its own connection_id), duckdb
     layers:
       transient:
-        landing_bucket: gs://my-bucket/landing
+        landing_bucket: my-bucket/landing
       raw:
-        raw_vault_bucket: gs://my-bucket/raw_vault
+        raw_vault_bucket: my-bucket/raw_vault
         raw_dataset: debussy_raw
       clean:
         trusted_dataset: debussy_trusted
@@ -30,12 +30,21 @@ own pipelines share the same places::
       reverse_etl:
         reverse_etl_dataset: debussy_reverse_etl
         temp_dataset: debussy_temp
-        reverse_etl_bucket: gs://my-bucket/reverse_etl
+        reverse_etl_bucket: my-bucket/reverse_etl
     engines:                       # engines that run outside the task: Spark
       spark:
-        provider: main
-        staging_bucket: gs://my-bucket/staging
-        artifact_bucket: gs://my-bucket/artifacts
+        staging_bucket: my-bucket/staging
+        artifact_bucket: my-bucket/artifacts
+
+``platform`` is the cloud of the analytic data platform: every bucket of the
+file lives on it, the warehouse is hosted on it or reads from it, and the
+engines run there. Bucket values name a bucket (an Azure container) and a
+path, with no scheme: the platform's provider package turns them into URIs
+(``gs://``, ``s3://``, ``abfss://``). Without ``platform`` the environment has
+no cloud: buckets are local folders (or map under the storage root) and the
+warehouse is DuckDB. ``providers`` are the other clouds of a multi-cloud
+company, the transactional side: they give connections to sources and
+reverse ETL destinations, never the platform's buckets.
 
 Every key name is unique across the file, so code reads each one flat
 (``environment.raw_dataset``), and loading the environment exports each one
@@ -45,63 +54,30 @@ compositions and dbt profiles.
 
 import os
 from dataclasses import MISSING, dataclass, field, fields
+from importlib import import_module
 
 from yaml_env_var_parser import load as yaml_load
 
+from debussy.core.config.environment.declarations import (
+    bucket_uri_builders,
+    engine_declarations,
+    engine_default_runners,
+    engine_runners,
+    storage_schemes,
+    warehouse_load_schemes,
+)
 from debussy.core.config.environment.migration import (
     FLAT_KEYS,
     flat_to_layered_yaml,
+    is_providers_layout,
+    providers_to_platform_yaml,
 )
 
-#: The provider type that stands for no provider: its ``STORAGE_SCHEMES``
-#: entry is the scheme of a bucket without one when no provider has storage.
+#: The provider type that stands for no platform: its ``STORAGE_SCHEMES``
+#: entry is the scheme of a bucket when the environment has no platform.
 NO_PROVIDER = "none"
 #: The catalog of table names when nothing gives one. DuckDB ignores it.
 NO_CATALOG = "local"
-
-
-def storage_schemes() -> dict[str, str]:
-    """Provider type -> the scheme of its storage URIs, as the providers
-    declare them (``STORAGE_SCHEMES`` in each provider package)."""
-    from debussy.provider import declared
-
-    return declared("STORAGE_SCHEMES")
-
-
-def engine_declarations() -> dict[str, dict]:
-    """Engine name -> what its ``engines.<name>`` section needs, as the engine
-    packages declare it (``ENVIRONMENT`` in ``debussy.engine.<package>``):
-
-    * ``required``: the keys the section must have.
-    * ``runners``: the name of the provider declaration that lists the
-      engine's runners (runner -> its declaration), when the engine runs on a
-      runner. ``default_runners`` names the one that gives each provider type
-      its default runner.
-    * ``flat_keys``: the keys of the flat layout of earlier versions that
-      belong to the engine (``debussy.core.config.environment.migration``).
-    """
-    from debussy.engine import declared
-
-    return declared("ENVIRONMENT")
-
-
-def engine_runners(name: str) -> dict[str, dict]:
-    """The runners of the engine ``name`` -> their declarations, as the
-    providers declare them; empty for an engine without runners."""
-    from debussy.provider import declared
-
-    declaration = engine_declarations().get(name, {})
-    return declared(declaration["runners"]) if "runners" in declaration else {}
-
-
-def engine_default_runners(name: str) -> dict[str, str]:
-    """Provider type -> the default runner of the engine ``name``."""
-    from debussy.provider import declared
-
-    declaration = engine_declarations().get(name, {})
-    if "default_runners" not in declaration:
-        return {}
-    return declared(declaration["default_runners"])
 
 
 class EnvironmentConfigError(ValueError):
@@ -110,9 +86,9 @@ class EnvironmentConfigError(ValueError):
 
 @dataclass(frozen=True)
 class Provider:
-    """A provider the pipelines use: a cloud such as ``gcp``, or a service
-    such as a cloud-agnostic warehouse. ``type`` is one its provider package
-    declares (``debussy.provider``). Keys a provider needs beyond these go in
+    """A cloud: the ``platform``, or one of the other ``providers``. ``type``
+    is one a provider package declares (``gcp``, ``aws``, ``azure``). Keys a
+    cloud needs beyond these, such as Azure's storage ``account``, go in
     ``options``."""
 
     type: str
@@ -127,15 +103,13 @@ class Provider:
 class Warehouse:
     """The warehouse the ``warehouse.*`` actions run on
     (``debussy.provider.routing.warehouse``), and its credentials: a
-    warehouse of a cloud (BigQuery) uses its ``provider``'s, which may be left
-    out when there is one provider; a warehouse that is a service of its own
-    (Actian) gives its ``connection_id`` and needs no entry in ``providers``.
-    ``catalog`` is the first level of table names
+    warehouse of the platform's cloud (BigQuery) uses the platform's; a
+    warehouse that is a service of its own (Actian) gives its
+    ``connection_id``. ``catalog`` is the first level of table names
     (``<catalog>.<schema>.<table>``): a Snowflake database, a Databricks
-    catalog. Left out, it is the provider's project (BigQuery)."""
+    catalog. Left out, it is the platform's project (BigQuery)."""
 
     type: str
-    provider: str | None = None
     connection_id: str | None = None
     catalog: str | None = None
 
@@ -198,13 +172,12 @@ class Engine:
     them, and process-wide settings would leak into every other task.
 
     ``runner`` is where the jobs run, one of the runners the providers declare
-    for the engine; left out, it is the provider's default. ``provider`` gives
-    the credentials, project and region. ``staging_bucket`` holds the jobs'
+    for the engine; left out, the platform's default. The platform gives the
+    credentials, project and region. ``staging_bucket`` holds the jobs'
     temporary files and ``artifact_bucket`` the job files, which a runner
     with ``packaged_files`` does not need. ``options`` are the runner's own
     settings, shared by every pipeline."""
 
-    provider: str | None = None
     runner: str | None = None
     staging_bucket: str | None = None
     artifact_bucket: str | None = None
@@ -220,7 +193,7 @@ LAYER_TYPES = {
     "enhanced": EnhancedLayer,
     "reverse_etl": ReverseEtlLayer,
 }
-SECTIONS = ("providers", "warehouse", "layers", "engines")
+SECTIONS = ("platform", "providers", "warehouse", "layers", "engines")
 #: The keys whose value is a bucket (exported as a URI).
 BUCKET_KEYS = (
     "landing_bucket",
@@ -234,6 +207,7 @@ BUCKET_KEYS = (
 @dataclass(frozen=True)
 class ConfigEnvironment:
     layers: Layers
+    platform: Provider | None = None
     providers: dict[str, Provider] = field(default_factory=dict)
     warehouse: Warehouse | None = None
     engines: dict[str, Engine] = field(default_factory=dict)
@@ -241,19 +215,60 @@ class ConfigEnvironment:
     def __post_init__(self):
         if isinstance(self.warehouse, str):
             object.__setattr__(self, "warehouse", Warehouse(type=self.warehouse))
-        for name in (
-            self.warehouse and self.warehouse.provider,
-            *(engine.provider for engine in self.engines.values()),
+        schemes = storage_schemes()
+        if self.platform is not None and (
+            self.platform.type not in schemes or self.platform.type == NO_PROVIDER
         ):
-            if name is not None and name not in self.providers:
+            platforms = sorted(set(schemes) - {NO_PROVIDER})
+            raise EnvironmentConfigError(
+                f"platform.type: {self.platform.type!r} is not a platform; the "
+                f"platforms are {', '.join(platforms)} (leave platform out for "
+                "no cloud)"
+            )
+        for key, value in self._bucket_values():
+            if "://" in value:
+                _, _, rest = value.partition("://")
                 raise EnvironmentConfigError(
-                    f"No provider named {name!r}: the providers are "
-                    f"{', '.join(self.providers) or 'none'}"
+                    f"{key}: write the bucket without a scheme ({rest}): the "
+                    "platform's cloud gives it"
                 )
+        self._check_warehouse_reads_platform()
         # Export the values as DEBUSSY__<KEY>, for compositions, movements and
         # dbt profiles.
         for key, value in self.variables().items():
             os.environ[f"DEBUSSY__{key}".upper()] = value
+
+    def _bucket_values(self):
+        for name in LAYER_NAMES:
+            layer = getattr(self.layers, name)
+            for key in BUCKET_KEYS:
+                value = getattr(layer, key, None)
+                if value:
+                    yield f"layers.{name}.{key}", value
+        for name, engine in self.engines.items():
+            for key in ("staging_bucket", "artifact_bucket"):
+                value = getattr(engine, key)
+                if value:
+                    yield f"engines.{name}.{key}", value
+
+    def _check_warehouse_reads_platform(self) -> None:
+        if self.warehouse is None:
+            return
+        schemes = warehouse_load_schemes().get(self.warehouse.type)
+        if schemes is not None and self.platform is None:
+            raise EnvironmentConfigError(
+                f"The {self.warehouse.type} warehouse needs a platform: the "
+                "cloud of its buckets"
+            )
+        if self.platform is None:
+            return
+        scheme = storage_schemes()[self.platform.type]
+        if schemes is not None and scheme not in schemes:
+            raise EnvironmentConfigError(
+                f"The {self.warehouse.type} warehouse cannot read {scheme}:// "
+                f"buckets ({', '.join(s + '://' for s in schemes)} only): use a "
+                "platform it reads from, or another warehouse"
+            )
 
     def variables(self) -> dict[str, str]:
         """The values exported as ``DEBUSSY__<KEY>`` variables."""
@@ -273,66 +288,46 @@ class ConfigEnvironment:
         if self.warehouse is not None:
             values["warehouse"] = self.warehouse.type
         values["catalog"] = self.catalog
-        provider = self.warehouse_provider
-        storage = self.storage_provider
         values["warehouse_connection_id"] = self.warehouse_connection_id
-        # The project, region and zone of the warehouse's provider, else of
-        # the provider with storage (a warehouse that is a service of its
-        # own, such as Actian, has none).
-        for key in ("project", "region", "zone"):
-            for source in (provider, storage):
-                if source is not None and getattr(source, key):
-                    values[key] = getattr(source, key)
-                    break
-        if storage is not None:
-            values["storage_connection_id"] = storage.connection_id
+        platform = self.platform
+        if platform is not None:
+            values["platform"] = platform.type
+            for key in ("project", "region", "zone"):
+                values[key] = getattr(platform, key)
+            values["storage_connection_id"] = platform.connection_id
         return {key: value for key, value in values.items() if value is not None}
 
-    # -- providers -------------------------------------------------------
-    def provider(self, name: str | None) -> Provider | None:
-        """The provider called ``name``, or the only provider when ``name`` is
-        ``None``."""
-        if name is not None:
-            return self.providers[name]
-        if len(self.providers) == 1:
-            return next(iter(self.providers.values()))
-        return None
-
+    # -- clouds ----------------------------------------------------------
     @property
     def warehouse_provider(self) -> Provider | None:
-        """The warehouse's provider: the one it names, else the only
-        provider, unless the warehouse has its own connection."""
-        if self.warehouse is not None and self.warehouse.provider is None:
-            if self.warehouse.connection_id is not None:
-                return None
-        return self.provider(self.warehouse.provider if self.warehouse else None)
+        """The cloud whose credentials the warehouse uses: the platform,
+        unless the warehouse has its own connection."""
+        if self.warehouse is not None and self.warehouse.connection_id:
+            return None
+        return self.platform
 
     @property
     def storage_provider(self) -> Provider | None:
-        """The provider with storage, when exactly one has it."""
-        storage = storage_schemes()
-        matches = [p for p in self.providers.values() if p.type in storage]
-        return matches[0] if len(matches) == 1 else None
+        """The cloud of the environment's buckets: the platform."""
+        return self.platform
 
     @property
     def warehouse_connection_id(self) -> str | None:
-        """The warehouse's connection, else its provider's (an Airflow
+        """The warehouse's connection, else the platform's (an Airflow
         connection, or ``DEBUSSY__GCP__<ID>`` locally)."""
         if self.warehouse is not None and self.warehouse.connection_id:
             return self.warehouse.connection_id
-        provider = self.warehouse_provider
-        return provider.connection_id if provider else None
+        return self.platform.connection_id if self.platform else None
 
     @property
     def project(self) -> str | None:
-        """The warehouse provider's project (``DEBUSSY__PROJECT``)."""
-        provider = self.warehouse_provider
-        return provider.project if provider else None
+        """The platform's project (``DEBUSSY__PROJECT``)."""
+        return self.platform.project if self.platform else None
 
     @property
     def catalog(self) -> str:
         """The first level of table names (``<catalog>.<schema>.<table>``):
-        the warehouse's ``catalog``, else its provider's project, else a
+        the warehouse's ``catalog``, else the platform's project, else a
         placeholder that DuckDB ignores."""
         if self.warehouse is not None and self.warehouse.catalog:
             return self.warehouse.catalog
@@ -340,41 +335,33 @@ class ConfigEnvironment:
 
     # -- storage ---------------------------------------------------------
     def storage_uri(self, value: str) -> str:
-        """The URI of a bucket value. A value with a scheme (``gs://``) is
-        used as is, and so is a local path (``/data``, ``./data``,
-        ``~/data``). A value without either, such as ``my-bucket/raw_vault``,
-        gets the scheme of the provider that has storage."""
+        """The URI of a bucket value, ``<bucket>/<path>``, on the platform
+        (``gs://bucket/path``, ``s3://bucket/path``,
+        ``abfss://container@account.dfs.core.windows.net/path``). A local path
+        (``/data``, ``./data``, ``~/data``) and a URI are used as they are."""
         value = value.rstrip("/")
         if "://" in value or value.startswith(("/", ".", "~")):
             return value
-        return f"{self._default_scheme()}://{value}"
-
-    def _default_scheme(self) -> str:
-        storage = storage_schemes()
-        schemes = {
-            storage[provider.type]
-            for provider in self.providers.values()
-            if provider.type in storage
-        }
-        if not schemes:
-            return storage[NO_PROVIDER]
-        if len(schemes) > 1:
-            raise EnvironmentConfigError(
-                "Several providers have storage: write each bucket as a URI "
-                f"({', '.join(sorted(s + '://' for s in schemes))})"
-            )
-        return schemes.pop()
+        kind = self.platform.type if self.platform else NO_PROVIDER
+        builder = bucket_uri_builders().get(kind)
+        if builder is not None:
+            module, _, function = builder.partition(":")
+            return getattr(import_module(module), function)(value, self.platform)
+        return f"{storage_schemes()[kind]}://{value}"
 
     def provider_for_uri(self, uri: str) -> Provider | None:
-        """The provider of a storage URI, found by its scheme; ``None`` for a
-        local path."""
+        """The cloud of a storage URI, found by its scheme: the platform,
+        else one of the other providers; ``None`` for a local path."""
         scheme, separator, _ = uri.partition("://")
         if not separator:
             return None
+        schemes = storage_schemes()
+        if self.platform is not None and schemes[self.platform.type] == scheme:
+            return self.platform
         matches = [
             provider
             for provider in self.providers.values()
-            if storage_schemes().get(provider.type) == scheme
+            if schemes.get(provider.type) == scheme
         ]
         if len(matches) > 1:
             raise EnvironmentConfigError(
@@ -384,7 +371,7 @@ class ConfigEnvironment:
         return matches[0] if matches else None
 
     def storage_connection_id(self, uri: str) -> str | None:
-        """The connection of the provider that serves ``uri``, else the
+        """The connection of the cloud that serves ``uri``, else the
         warehouse's connection."""
         provider = self.provider_for_uri(self.storage_uri(uri))
         if provider is not None:
@@ -427,10 +414,10 @@ class ConfigEnvironment:
 
     # -- engines ---------------------------------------------------------
     def engine(self, name: str) -> "EngineSettings":
-        """The settings of the engine ``name``: its runner, and its
-        provider's project, region, zone and connection. Fails when the
-        environment has no such engine, or its runner needs what the section
-        does not give."""
+        """The settings of the engine ``name``: its runner, and the
+        platform's project, region, zone and connection. Fails when the
+        environment has no such engine, or its runner needs what the
+        environment does not give."""
         engine = self.engines.get(name)
         if engine is None:
             required = engine_declarations().get(name, {}).get("required", ())
@@ -438,7 +425,7 @@ class ConfigEnvironment:
                 f"This pipeline uses the {name} engine; the environment needs "
                 f"engines.{name}" + (f" ({', '.join(required)})" if required else "")
             )
-        provider = self.provider(engine.provider) if self.providers else None
+        provider = self.platform
         provider_type = provider.type if provider else NO_PROVIDER
         runners = engine_runners(name)
         runner = engine.runner
@@ -449,12 +436,15 @@ class ConfigEnvironment:
                     f"engines.{name}.runner: {runner!r} is not a runner of the "
                     f"{name} engine; the runners are {', '.join(sorted(runners))}"
                 )
-            if runners[runner].get("provider") and not (
-                provider and provider.project and provider.region
-            ):
+            platform = runners[runner].get("platform")
+            if platform and provider_type != platform:
                 raise EnvironmentConfigError(
-                    f"The {runner} runner needs engines.{name}.provider (or a "
-                    "single provider) with a project and a region"
+                    f"The {runner} runner runs on a {platform} platform; this "
+                    f"environment's platform is {provider_type}"
+                )
+            if platform and not (provider.project and provider.region):
+                raise EnvironmentConfigError(
+                    f"The {runner} runner needs the platform's project and region"
                 )
             if engine.artifact_bucket is None and not runners[runner].get(
                 "packaged_files"
@@ -497,17 +487,23 @@ class ConfigEnvironment:
                 f"{source} uses the flat layout of earlier versions. The same "
                 "values in the new layout:\n\n" + flat_to_layered_yaml(env_config)
             )
+        if is_providers_layout(env_config):
+            raise EnvironmentConfigError(
+                f"{source} uses the layout of the 2.0 pre-releases (the "
+                "platform's cloud in providers, buckets with a scheme). The "
+                "same values in the new layout:\n\n"
+                + providers_to_platform_yaml(env_config)
+            )
         _check_keys(env_config, SECTIONS, source)
         if "layers" not in env_config:
             raise EnvironmentConfigError(f"{source}: layers is required")
-        providers = {}
-        for name, values in (env_config.get("providers") or {}).items():
-            values = dict(values or {})
-            if "type" not in values:
-                raise EnvironmentConfigError(f"{source}: providers.{name} needs a type")
-            known = {f.name for f in fields(Provider)} - {"options"}
-            options = {k: values.pop(k) for k in list(values) if k not in known}
-            providers[name] = Provider(**values, options=options)
+        platform = None
+        if env_config.get("platform") is not None:
+            platform = _provider(env_config["platform"], f"{source}: platform")
+        providers = {
+            name: _provider(values, f"{source}: providers.{name}")
+            for name, values in (env_config.get("providers") or {}).items()
+        }
         warehouse = env_config.get("warehouse")
         if isinstance(warehouse, dict):
             warehouse = _build(Warehouse, warehouse, f"{source}: warehouse")
@@ -541,6 +537,7 @@ class ConfigEnvironment:
                 raise EnvironmentConfigError(f"{where}: missing {', '.join(missing)}")
         return cls(
             layers=Layers(**layers),
+            platform=platform,
             providers=providers,
             warehouse=warehouse,
             engines=engines,
@@ -549,7 +546,7 @@ class ConfigEnvironment:
 
 @dataclass(frozen=True)
 class EngineSettings:
-    """An engine's section with its provider's values filled in and its
+    """An engine's section with the platform's values filled in and its
     buckets as URIs (``ConfigEnvironment.engine``)."""
 
     runner: str | None
@@ -560,6 +557,17 @@ class EngineSettings:
     staging_bucket: str | None
     artifact_bucket: str | None
     options: dict = field(default_factory=dict)
+
+
+def _provider(values, where: str) -> Provider:
+    if not isinstance(values, dict):
+        raise EnvironmentConfigError(f"{where} must be a mapping")
+    values = dict(values)
+    if "type" not in values:
+        raise EnvironmentConfigError(f"{where} needs a type")
+    known = {f.name for f in fields(Provider)} - {"options"}
+    options = {k: values.pop(k) for k in list(values) if k not in known}
+    return Provider(**values, options=options)
 
 
 def _check_keys(values: dict, allowed, where: str) -> None:

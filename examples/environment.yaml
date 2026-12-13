@@ -1,26 +1,25 @@
 # Where each layer of data lives (the TRACER model: Transient, Raw, Clean,
-# Enhanced, Reverse ETL), on which warehouse, with which provider.
+# Enhanced, Reverse ETL), on which warehouse, on which cloud: the platform.
+# Buckets have no scheme (gs://): the platform's cloud gives it.
 #
 # The project and bucket names are placeholders: replace them with your own
 # before running on GCP, or write a new file with `debussy init`. Local DuckDB
 # runs (`--storage-root`, `--warehouse`) can use this file as it is.
-providers:
-  main:
-    type: gcp
-    connection_id: google_cloud_debussy
-    project: my-gcp-project  # replace with your GCP project id
-    region: us-central1
-    zone: us-central1-a
+platform:
+  type: gcp
+  connection_id: google_cloud_debussy
+  project: my-gcp-project  # replace with your GCP project id
+  region: us-central1
+  zone: us-central1-a
 
 warehouse:
   type: bigquery
-  provider: main
 
 layers:
   transient:
-    landing_bucket: gs://my-landing-bucket  # replace every bucket with one of yours
+    landing_bucket: my-landing-bucket  # replace every bucket with one of yours
   raw:
-    raw_vault_bucket: gs://my-raw-vault-bucket
+    raw_vault_bucket: my-raw-vault-bucket
     raw_dataset: debussy_raw
   clean:
     trusted_dataset: debussy_trusted
@@ -29,10 +28,9 @@ layers:
   reverse_etl:
     reverse_etl_dataset: debussy_reverse_etl
     temp_dataset: debussy_temp
-    reverse_etl_bucket: gs://my-reverse-etl-bucket
+    reverse_etl_bucket: my-reverse-etl-bucket
 
 engines:
   spark:
-    provider: main
-    staging_bucket: gs://my-staging-bucket
-    artifact_bucket: gs://my-artifacts-bucket
+    staging_bucket: my-staging-bucket
+    artifact_bucket: my-artifacts-bucket

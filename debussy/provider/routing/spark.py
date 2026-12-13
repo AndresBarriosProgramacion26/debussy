@@ -9,12 +9,12 @@ says:
 
 * ``runtime``: the runner starts a runtime for the job (a cluster), so
   motifs emit ``spark.start`` and ``spark.stop`` around ``spark.submit``;
-* ``provider``: the runner needs the engine's provider, with a project and a
-  region;
+* ``platform``: the platform type the runner runs on (``gcp`` for Dataproc),
+  whose project and region it needs;
 * ``packaged_files``: the runner reads the job files of the installed
   package (a local run) instead of the copies ``debussy env create`` uploads.
 
-``SPARK_DEFAULT_RUNNERS`` maps a provider type to the runner an environment
+``SPARK_DEFAULT_RUNNERS`` maps a platform type to the runner an environment
 gets when ``engines.spark.runner`` is left out. On Airflow, a provider's
 Airflow module may declare ``AIRFLOW_SPARK_RUNNERS``: runner -> action ->
 a factory building the provider's operators. Without one, the action runs in
@@ -24,7 +24,7 @@ To add a runner, for example EMR Serverless:
 
 1. Write ``debussy/provider/cloud/aws/emr_serverless_runner.py`` with ``submit``.
 2. Declare ``SPARK_RUNNERS = {"emr_serverless": {"module": ..., "runtime":
-   False, "provider": True}}`` in ``debussy/provider/cloud/aws/__init__.py``.
+   False, "platform": "aws"}}`` in ``debussy/provider/cloud/aws/__init__.py``.
 3. Optionally declare ``AIRFLOW_SPARK_RUNNERS`` in
    ``debussy/provider/cloud/aws/airflow.py``, building ``EmrServerlessStartJobOperator``.
 

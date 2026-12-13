@@ -24,11 +24,11 @@ QUESTIONS = (
 
 def base(answers: Answers) -> str:
     """The default base location of the buckets: one per project."""
-    return f"gs://{answers['project']}-debussy"
+    return f"{answers['project']}-debussy"
 
 
 def provider(answers: Answers) -> dict:
-    """The provider's entry in ``providers``."""
+    """The ``platform`` section."""
     return {
         "type": "gcp",
         "connection_id": answers["connection_id"],

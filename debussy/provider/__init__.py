@@ -35,10 +35,17 @@ core and the orchestrators read those declarations, so they name no provider
 * ``STORAGE_DESTINATIONS``: ``storage.to_storage`` destination type ->
   ``"module:function"`` that copies a file there, locally
   (``debussy.provider.routing.storage.copy_file``).
-* ``STORAGE_SCHEMES``: provider type -> the scheme of its storage URIs
-  (``ConfigEnvironment.storage_uri``); ``none`` gives the scheme used when no
-  provider has storage.
-* ``SCAFFOLD``: provider type -> the module with its part of a new environment
+* ``STORAGE_SCHEMES``: platform type -> the scheme of its storage URIs
+  (``ConfigEnvironment.storage_uri``); ``none`` gives the scheme used when the
+  environment has no platform.
+* ``BUCKET_URIS``: platform type -> ``"module:function"`` building the URI of
+  a bucket value when ``<scheme>://<value>`` is not enough (Azure's storage
+  account). The module imports no client library.
+* ``WAREHOUSE_LOAD_SCHEMES``: warehouse -> the storage schemes it loads from;
+  an environment whose platform it cannot read fails to load.
+* ``WAREHOUSE_CONNECTIONS``: warehouses that are a service of their own ->
+  the default id of their ``warehouse.connection_id`` (``debussy init``).
+* ``SCAFFOLD``: platform type -> the module with its part of a new environment
   file (defaults and the questions that change them, ``debussy init``)
   (``debussy.core.config.environment.scaffold``).
 * ``WAREHOUSE_VARIABLES``: a variable that, when set, picks a warehouse

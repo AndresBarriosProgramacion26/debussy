@@ -12,6 +12,10 @@
 #: The warehouses this provider implements (``debussy.provider.routing.warehouse``).
 WAREHOUSES = {"bigquery": "debussy.provider.cloud.gcp.bigquery.warehouse"}
 
+#: Warehouse -> the storage schemes it loads from: BigQuery reads Cloud
+#: Storage only, so it needs a ``gcp`` platform (``ConfigEnvironment``).
+WAREHOUSE_LOAD_SCHEMES = {"bigquery": ("gs",)}
+
 #: Storage URI scheme -> the module with ``bucket_exists`` and
 #: ``create_bucket`` (``debussy.provider.routing.resources``).
 BUCKETS = {"gs": "debussy.provider.cloud.gcp.storage"}
@@ -42,21 +46,22 @@ SCAFFOLD = {"gcp": "debussy.provider.cloud.gcp.scaffold"}
 FLAT_LAYOUT = {"provider": "gcp", "warehouse": "bigquery"}
 
 #: The Spark runners of this provider (``debussy.provider.routing.spark``): Dataproc
-#: clusters started for the job (``runtime``) and Dataproc Serverless batches.
+#: clusters started for the job (``runtime``) and Dataproc Serverless batches,
+#: on a ``gcp`` platform (``platform``), with its project and region.
 SPARK_RUNNERS = {
     "dataproc": {
         "module": "debussy.provider.cloud.gcp.dataproc.cluster_runner",
         "runtime": True,
-        "provider": True,
+        "platform": "gcp",
     },
     "dataproc_serverless": {
         "module": "debussy.provider.cloud.gcp.dataproc.serverless_runner",
         "runtime": False,
-        "provider": True,
+        "platform": "gcp",
     },
 }
 
-#: Provider type -> the Spark runner used when the environment names none.
+#: Platform type -> the Spark runner used when the environment names none.
 SPARK_DEFAULT_RUNNERS = {"gcp": "dataproc"}
 
 #: URI scheme -> the module whose ``local_config(connection_id)`` gives a

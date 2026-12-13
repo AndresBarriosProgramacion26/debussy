@@ -25,14 +25,12 @@ from debussy.pipeline.data_ingestion.config.rdbms import (  # noqa: E402
 from tests.characterization.dag_snapshot import dag_to_snapshot, dump  # noqa: E402
 
 ENVIRONMENT = {
-    "providers": {
-        "main": {
-            "type": "gcp",
-            "connection_id": "google_cloud_debussy",
-            "project": "p",
-            "region": "r",
-            "zone": "z",
-        }
+    "platform": {
+        "type": "gcp",
+        "connection_id": "google_cloud_debussy",
+        "project": "p",
+        "region": "r",
+        "zone": "z",
     },
     "warehouse": {"type": "bigquery"},
     "layers": {

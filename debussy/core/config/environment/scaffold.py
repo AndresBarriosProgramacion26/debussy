@@ -1,7 +1,7 @@
 """The scaffold of a new environment file: what ``debussy init`` writes.
 
-Each provider and engine package contributes its part of the file (its
-``providers`` entry, the default location of the buckets, its ``engines``
+Each provider and engine package contributes its part of the file (the
+``platform``, the default location of the buckets, its ``engines``
 section) with default values; the questions only let the user change them,
 and ``--no-input`` takes them all.
 
@@ -11,22 +11,26 @@ pressing Enter all the way gives a file that loads. ``build_environment`` turns
 the answers into the environment's dict, and ``render_environment`` into the
 YAML text, which ``ConfigEnvironment`` loads as any other environment file.
 
-Each provider declares its part in ``SCAFFOLD`` (provider type -> module), so
+Each platform declares its part in ``SCAFFOLD`` (platform type -> module), so
 this module names none. The module has:
 
-* ``QUESTIONS``: what to ask about the provider (project, region...), asked
-  only when that provider is chosen.
+* ``QUESTIONS``: what to ask about the platform (project, region...), asked
+  only when that platform is chosen.
 * ``WAREHOUSE``: the warehouse proposed with it.
 * ``ENGINES``: the engines it runs, such as ``("spark",)``.
-* ``base(answers)``: the default base location of the buckets.
-* ``provider(answers)``: its entry in ``providers``, or ``None`` for none.
+* ``base(answers)``: the default base location of the buckets, without a
+  scheme (``<bucket>/<path>``), or a local path.
+* ``provider(answers)``: the ``platform`` section, or ``None`` for no cloud.
+
+A warehouse that is a service of its own (``WAREHOUSE_CONNECTIONS``) gets a
+question for its ``connection_id``.
 
 Each engine with an ``engines`` section declares its part the same way, in
 ``SCAFFOLD`` of its package (engine name -> module, ``debussy.engine``), with:
 
 * ``QUESTIONS``: what to ask about the engine, after the layers.
-* ``section(answers, provider)``: its ``engines.<name>`` entry, or ``None``
-  when it is not used. ``provider`` is the provider's entry, or ``None``.
+* ``section(answers, platform)``: its ``engines.<name>`` entry, or ``None``
+  when it is not used. ``platform`` is the platform section, or ``None``.
 """
 
 from collections.abc import Callable
@@ -72,19 +76,43 @@ def engine_scaffolds() -> dict[str, ModuleType]:
     }
 
 
-def _warehouses() -> tuple[str, ...]:
+def _warehouses(answers: Answers) -> tuple[str, ...]:
+    """The warehouses that read the chosen platform's storage."""
+    from debussy.core.config.environment import (
+        NO_PROVIDER,
+        storage_schemes,
+        warehouse_load_schemes,
+    )
     from debussy.provider import declared
 
-    return tuple(sorted(declared("WAREHOUSES")))
+    loads = warehouse_load_schemes()
+    if answers["platform"] == NO_PROVIDER:
+        return tuple(
+            sorted(name for name in declared("WAREHOUSES") if name not in loads)
+        )
+    scheme = storage_schemes().get(answers["platform"])
+    return tuple(
+        sorted(
+            name
+            for name in declared("WAREHOUSES")
+            if scheme in loads.get(name, (scheme,))
+        )
+    )
+
+
+def _warehouse_connections() -> dict[str, str]:
+    from debussy.provider import declared
+
+    return declared("WAREHOUSE_CONNECTIONS")
 
 
 def chosen_provider(answers: Answers) -> ModuleType:
     """The scaffold module of the provider the answers chose."""
-    return provider_scaffolds()[answers["provider"]]
+    return provider_scaffolds()[answers["platform"]]
 
 
 def _is(kind: str) -> Callable[[Answers], bool]:
-    return lambda answers: answers["provider"] == kind
+    return lambda answers: answers["platform"] == kind
 
 
 def under_base(name: str) -> Callable[[Answers], str]:
@@ -140,8 +168,8 @@ def questions() -> tuple[Question, ...]:
     )
     return (
         Question(
-            "provider",
-            "Provider (none: a run with no cloud)",
+            "platform",
+            "Platform: the cloud of the data platform (none: no cloud)",
             lambda answers: kinds[0],
             kinds,
         ),
@@ -150,7 +178,14 @@ def questions() -> tuple[Question, ...]:
             "warehouse",
             "Warehouse",
             lambda answers: chosen_provider(answers).WAREHOUSE,
-            _warehouses(),
+            choices_from=_warehouses,
+        ),
+        Question(
+            "warehouse_connection_id",
+            "Warehouse connection id (an Airflow connection, or "
+            "DEBUSSY__CONNECTION__<ID> locally)",
+            lambda answers: _warehouse_connections()[answers["warehouse"]],
+            when=lambda answers: answers["warehouse"] in _warehouse_connections(),
         ),
         Question(
             "base",
@@ -195,10 +230,10 @@ def build_environment(answers: Answers) -> dict:
     environment: dict = {}
     provider = chosen_provider(answers).provider(answers)
     if provider is not None:
-        environment["providers"] = {"main": provider}
-        environment["warehouse"] = {"type": answers["warehouse"], "provider": "main"}
-    else:
-        environment["warehouse"] = {"type": answers["warehouse"]}
+        environment["platform"] = provider
+    environment["warehouse"] = {"type": answers["warehouse"]}
+    if answers.get("warehouse_connection_id"):
+        environment["warehouse"]["connection_id"] = answers["warehouse_connection_id"]
     environment["layers"] = {
         "transient": {"landing_bucket": answers["landing_bucket"]},
         "raw": {
@@ -226,7 +261,8 @@ def build_environment(answers: Answers) -> dict:
 HEADER = """\
 # Debussy environment, written by `debussy init`.
 # Where each layer of data lives (the TRACER model: Transient, Raw, Clean,
-# Enhanced, Reverse ETL), on which warehouse, with which provider.
+# Enhanced, Reverse ETL), on which warehouse, on which cloud. Buckets have no
+# scheme: the platform's cloud gives it.
 # Pipelines read these values as DEBUSSY__<KEY> variables (DEBUSSY__PROJECT,
 # DEBUSSY__RAW_VAULT_BUCKET...), so the examples need no other change.
 """

@@ -594,7 +594,7 @@ def prepare(
             "--force",
             "--no-input",
             "--set",
-            "provider=none",
+            "platform=none",
             "--set",
             f"base={settings.storage_root}",
             "--set",
