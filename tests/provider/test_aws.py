@@ -6,12 +6,13 @@ from types import SimpleNamespace
 from unittest import mock
 
 import pytest
-from botocore.exceptions import ClientError
 
 from debussy.core.config.environment import ConfigEnvironment, EnvironmentConfigError
 from debussy.provider.cloud.aws import credentials, spark
 from debussy.provider.cloud.aws import storage as s3_storage
 from debussy.provider.routing import storage
+
+ClientError = pytest.importorskip("botocore.exceptions").ClientError
 
 LAYERS = {
     "raw": {"raw_vault_bucket": "lake/raw_vault", "raw_dataset": "raw"},
