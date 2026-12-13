@@ -27,13 +27,13 @@ class _StagingOperator(BaseOperator):
         *,
         connection: str,
         rdbms_type: str = "mysql",
-        gcp_conn_id: str = "google_cloud_default",
+        storage_conn_id: str | None = None,
         **kwargs,
     ):
         super().__init__(**kwargs)
         self.connection = connection
         self.rdbms_type = rdbms_type
-        self.gcp_conn_id = gcp_conn_id
+        self.storage_conn_id = storage_conn_id
 
     @contextmanager
     def engine(self, table_name: str):
@@ -43,7 +43,7 @@ class _StagingOperator(BaseOperator):
 
         schema = table_name.rpartition(".")[0]
         with connections.airflow_conn_id(
-            self.connection, self.rdbms_type, schema, self.gcp_conn_id
+            self.connection, self.rdbms_type, schema, self.storage_conn_id
         ) as (conn_id, settings):
             hook = connections.database_hook(conn_id, self.log)
             if (

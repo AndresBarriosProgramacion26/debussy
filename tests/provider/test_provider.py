@@ -68,7 +68,7 @@ def test_replace_a_local_directory(tmp_path):
     assert Path(path).read_bytes() == b"data"
     assert storage.replace_directory(f"file://{output}", "x", b"") == str(output / "x")
     with pytest.raises(ValueError, match="Unsupported storage"):
-        storage.replace_directory("s3://bucket/x", "x", b"")
+        storage.replace_directory("hdfs://bucket/x", "x", b"")
 
 
 def test_replace_a_cloud_storage_prefix(monkeypatch):
@@ -152,7 +152,7 @@ def test_read_a_local_file_and_a_cloud_storage_object(tmp_path, monkeypatch):
     assert storage.read_file(str(path)) == b"a,b\n"
     assert storage.read_file(f"file://{path}") == b"a,b\n"
     with pytest.raises(ValueError, match="Unsupported storage"):
-        storage.read_file("s3://bucket/data.csv")
+        storage.read_file("hdfs://bucket/data.csv")
 
     class FakeClient:
         def __init__(self, project, credentials):

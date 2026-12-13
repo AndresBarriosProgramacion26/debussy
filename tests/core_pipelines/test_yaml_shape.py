@@ -243,3 +243,30 @@ def test_migrate_inline_spark_config():
         "spark_config: {runner: local}\n"
     )
     assert "engine: {type: spark, runner: local}\n" in flow.new
+
+
+def test_gcs_partition_schema_is_the_old_name_of_storage_partition_schema():
+    from debussy.pipeline.data_ingestion.config.movement_parameters import (
+        TimePartitionedDataIngestionMovementParameters as Movement,
+    )
+
+    values = {"destination_partition": "{{ ds_nodash }}"}
+    with pytest.warns(DebussyDeprecationWarning, match="storage_partition_schema"):
+        movement = Movement(
+            name="m",
+            extract_connection_id="c",
+            data_partitioning={**values, "gcs_partition_schema": "x={{ ds }}"},
+            raw_table_definition=None,
+        )
+    assert movement.data_partitioning.storage_partition_schema == "x={{ ds }}"
+    with pytest.raises(ValueError, match="storage_partition_schema only"):
+        Movement(
+            name="m",
+            extract_connection_id="c",
+            data_partitioning={
+                **values,
+                "gcs_partition_schema": "a",
+                "storage_partition_schema": "b",
+            },
+            raw_table_definition=None,
+        )

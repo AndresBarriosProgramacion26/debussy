@@ -76,9 +76,9 @@ def hadoop_properties(connection_id: str | None) -> dict[str, str]:
     return properties
 
 
-def local_config(connection_id: str | None) -> dict:
+def local_config(connection_id: str | None, hosts: tuple[str, ...] = ()) -> dict:
     """What a local Spark job needs for ``gs://``: ``jar_file_uris`` and
-    ``properties``."""
+    ``properties``. ``hosts``, the job's buckets, are not needed."""
     return {
         "jar_file_uris": [connector_jar()],
         "properties": hadoop_properties(connection_id),

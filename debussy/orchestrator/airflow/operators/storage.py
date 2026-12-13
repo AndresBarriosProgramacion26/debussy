@@ -27,7 +27,7 @@ class StorageToStorageOperator(BaseOperator):
     ``WasbHook``), ``adls`` (``abfss://<file system>@<account>.dfs.core.windows.net/<path>``,
     ``AzureDataLakeStorageV2Hook``), ``sftp`` (a remote path, ``SFTPHook``) or
     ``local`` (a path on the worker). Each needs its Airflow provider. The
-    connection ids are the hooks' (``gcp_conn_id``, ``aws_conn_id``...). The
+    connection ids are the hooks' (``storage_conn_id``, ``aws_conn_id``...). The
     hooks come from the Airflow side of each provider
     (``debussy.provider.<kind>.<name>.airflow``, collected by
     ``debussy.orchestrator.airflow.operators.storages``).

@@ -274,8 +274,7 @@ def test_the_environment_names_the_warehouse_and_storage_connections(tmp_path):
     path = tmp_path / "environment.yaml"
     path.write_text(
         """
-providers:
-  google: {type: gcp, connection_id: google_cloud_debussy, project: my-project}
+platform: {type: gcp, connection_id: google_cloud_debussy, project: my-project}
 warehouse: {type: actian, connection_id: actian_warehouse, catalog: sakila}
 layers:
   raw: {raw_vault_bucket: my-bucket/raw_vault, raw_dataset: debussy_raw}
@@ -292,8 +291,7 @@ layers:
     assert variables["catalog"] == "sakila"
     assert variables["raw_vault_bucket"] == "gs://my-bucket/raw_vault"
     environment = ConfigEnvironment.load_from_file(str(path))
-    # The warehouse has its own connection: the only provider is not its own,
-    # and storage keeps the provider's connection.
+    # The warehouse has its own connection; storage keeps the platform's.
     assert environment.warehouse_provider is None
     assert environment.storage_connection_id(environment.reverse_etl_bucket) == (
         "google_cloud_debussy"
@@ -310,6 +308,13 @@ def test_query_truncates_only_its_partition(database, monkeypatch):
         partition="20060215",
     )
     assert calls == [("reverse_etl", "films", "20060215", "truncate")]
+
+
+def test_external_tables_read_s3_through_s3a():
+    assert warehouse.reference("s3://lake/raw/*.parquet") == "s3a://lake/raw/*.parquet"
+    assert warehouse.reference("gs://lake/raw/") == "gs://lake/raw/"
+    uri = "abfss://lake@acct.dfs.core.windows.net/raw/"
+    assert warehouse.reference(uri) == uri
 
 
 def test_truncate_without_a_partition_warns(database, caplog):

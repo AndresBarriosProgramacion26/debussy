@@ -22,21 +22,19 @@ def _used(answers: Answers) -> bool:
 
 
 def _runner_choices(answers: Answers) -> tuple[str, ...]:
-    """The runners the chosen provider can use: a runner that needs a
-    provider only when there is one."""
-    has_provider = chosen_provider(answers).provider(answers) is not None
+    """The runners of the chosen platform, and the ones that need none."""
     return tuple(
         sorted(
             name
             for name, declaration in engine_runners("spark").items()
-            if has_provider or not declaration.get("provider")
+            if declaration.get("platform") in (None, answers["platform"])
         )
     )
 
 
 def _default_runner(answers: Answers) -> str:
     return engine_default_runners("spark").get(
-        answers["provider"], _runner_choices(answers)[0]
+        answers["platform"], _runner_choices(answers)[0]
     )
 
 
@@ -74,12 +72,11 @@ QUESTIONS = (
 )
 
 
-def section(answers: Answers, provider: dict | None) -> dict | None:
-    """``engines.spark``, with the provider first, then the runner."""
+def section(answers: Answers, platform: dict | None) -> dict | None:
+    """``engines.spark``: the runner and the buckets."""
     if not _used(answers):
         return None
-    spark = {"provider": "main"} if provider is not None else {}
-    spark["runner"] = answers["spark_runner"]
+    spark = {"runner": answers["spark_runner"]}
     spark["staging_bucket"] = answers["staging_bucket"]
     if answers.get("artifact_bucket"):
         spark["artifact_bucket"] = answers["artifact_bucket"]

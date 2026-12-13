@@ -25,33 +25,28 @@ from debussy.pipeline.data_ingestion.config.rdbms import (
 
 # Placeholder project and bucket names: replace them with your own.
 config_environment = ConfigEnvironment(
-    providers={
-        "main": Provider(
-            type="gcp",
-            connection_id="google_cloud_debussy",
-            project="my-gcp-project",
-            region="us-central1",
-            zone="us-central1-a",
-        )
-    },
-    warehouse=Warehouse(type="bigquery", provider="main"),
+    platform=Provider(
+        type="gcp",
+        connection_id="google_cloud_debussy",
+        project="my-gcp-project",
+        region="us-central1",
+        zone="us-central1-a",
+    ),
+    warehouse=Warehouse(type="bigquery"),
     layers=Layers(
-        transient=TransientLayer(landing_bucket="gs://my-landing-bucket"),
-        raw=RawLayer(
-            raw_vault_bucket="gs://my-raw-vault-bucket", raw_dataset="debussy_raw"
-        ),
+        transient=TransientLayer(landing_bucket="my-landing-bucket"),
+        raw=RawLayer(raw_vault_bucket="my-raw-vault-bucket", raw_dataset="debussy_raw"),
         clean=CleanLayer(trusted_dataset="debussy_trusted"),
         reverse_etl=ReverseEtlLayer(
             reverse_etl_dataset="debussy_reverse_etl",
             temp_dataset="debussy_temp",
-            reverse_etl_bucket="gs://my-reverse-etl-bucket",
+            reverse_etl_bucket="my-reverse-etl-bucket",
         ),
     ),
     engines={
         "spark": Engine(
-            provider="main",
-            staging_bucket="gs://my-staging-bucket",
-            artifact_bucket="gs://my-artifacts-bucket",
+            staging_bucket="my-staging-bucket",
+            artifact_bucket="my-artifacts-bucket",
         )
     },
 )
@@ -98,7 +93,7 @@ config_composition = ConfigRdbmsDataIngestion(
             name="category",
             extract_connection_id="google_cloud_debussy",
             data_partitioning=BigQueryDataPartitioning(
-                gcs_partition_schema=(
+                storage_partition_schema=(
                     "_load_flag=incr/_ts_window_start={{ logical_date.strftime('%Y-%m-%d 00:00:00') "
                     "}}/_ts_window_end={{ data_interval_end.strftime('%Y-%m-%d 00:00:00') "
                     "}}/_ts_logical={{ logical_date.strftime('%Y-%m-%d %H:%M:%S%z') "

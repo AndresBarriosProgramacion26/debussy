@@ -25,18 +25,18 @@ class ExportBigQueryQueryToGcsMotif(WarehouseQueryMotif):
     def __init__(
         self,
         extraction_query,
-        gcs_partition: str,
+        storage_partition: str,
         name=None,
         connection_id=None,
         **op_kw_args,
     ):
         super().__init__(name, connection_id=connection_id, **op_kw_args)
         self.extraction_query = extraction_query
-        self.gcs_partition = gcs_partition
+        self.storage_partition = storage_partition
 
     def setup(self, destination_storage_uri):
         self.destination_storage_uri = destination_storage_uri
-        uri = f"{destination_storage_uri}/{self.gcs_partition}/*.parquet"
+        uri = f"{destination_storage_uri}/{self.storage_partition}/*.parquet"
         self.sql_query = self.extraction_query_template.format(
             uri=uri, extraction_query=self.extraction_query
         )
@@ -59,14 +59,14 @@ class SparkExportRdbmsTableToStorageMotif(MotifBase, PExportDataToStorageMotif):
     def __init__(
         self,
         movement_parameters: RdbmsDataIngestionMovementParameters,
-        gcs_partition: str,
+        storage_partition: str,
         jdbc_driver: str,
         jdbc_url: str,
         name=None,
     ) -> None:
         super().__init__(name=name)
         self.movement_parameters = movement_parameters
-        self.gcs_partition = gcs_partition
+        self.storage_partition = storage_partition
         self.jdbc_driver = jdbc_driver
         self.jdbc_url = jdbc_url
 
@@ -139,9 +139,6 @@ class SparkExportRdbmsTableToStorageMotif(MotifBase, PExportDataToStorageMotif):
                     "connection": self.config.source_connection,
                     "folder_uri": folder,
                     "database": self.config.source_name,
-                    "gcp_conn_id": environment.storage_connection_id(
-                        spark.staging_bucket
-                    ),
                     "storage_conn_id": environment.storage_connection_id(
                         spark.staging_bucket
                     ),
@@ -172,7 +169,7 @@ class SparkExportRdbmsTableToStorageMotif(MotifBase, PExportDataToStorageMotif):
                         result_of("stage_credentials"),
                         self.movement_parameters.extraction_query,
                         "{{ ts_nodash }}",
-                        f"{self.destination_storage_uri}/{self.gcs_partition}",
+                        f"{self.destination_storage_uri}/{self.storage_partition}",
                         json.dumps(column_types(self.movement_parameters)),
                     ],
                     "packages": packages,
@@ -236,13 +233,13 @@ class PandasExportRdbmsTableToStorageMotif(MotifBase, PExportDataToStorageMotif)
     def __init__(
         self,
         movement_parameters: RdbmsDataIngestionMovementParameters,
-        gcs_partition: str,
+        storage_partition: str,
         name=None,
         file_format: str = RAW_VAULT_FILE_FORMAT,
     ) -> None:
         super().__init__(name=name)
         self.movement_parameters = movement_parameters
-        self.gcs_partition = gcs_partition
+        self.storage_partition = storage_partition
         self.file_format = file_format
 
     @property
@@ -268,8 +265,8 @@ class PandasExportRdbmsTableToStorageMotif(MotifBase, PExportDataToStorageMotif)
                     "connection": self.config.source_connection,
                     "database": self.config.source_name,
                     "query": self.movement_parameters.extraction_query,
-                    "output_uri": f"{self.destination_storage_uri}/{self.gcs_partition}",
-                    "gcp_conn_id": self.config.environment.storage_connection_id(
+                    "output_uri": f"{self.destination_storage_uri}/{self.storage_partition}",
+                    "storage_conn_id": self.config.environment.storage_connection_id(
                         self.destination_storage_uri
                     ),
                     "column_types": self.column_types,

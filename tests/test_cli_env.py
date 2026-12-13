@@ -35,14 +35,13 @@ def _create_schema(catalog, schema, connection_id=None, location=None):
 
 
 GCP_ENV = """\
-providers:
-  main: {type: gcp, connection_id: conn, project: proj, region: europe-west1}
+platform: {type: gcp, connection_id: conn, project: proj, region: europe-west1}
 warehouse: {type: bigquery}
 layers:
-  transient: {landing_bucket: gs://lake/landing}
-  raw: {raw_vault_bucket: gs://lake/raw_vault, raw_dataset: raw}
+  transient: {landing_bucket: lake/landing}
+  raw: {raw_vault_bucket: lake/raw_vault, raw_dataset: raw}
   clean: {trusted_dataset: trusted}
-  reverse_etl: {reverse_etl_dataset: retl, temp_dataset: temp, reverse_etl_bucket: gs://out}
+  reverse_etl: {reverse_etl_dataset: retl, temp_dataset: temp, reverse_etl_bucket: out}
 """
 
 
@@ -120,7 +119,7 @@ def test_local_paths_are_folders(tmp_path, monkeypatch):
     monkeypatch.delenv("DEBUSSY__NOCLOUD__WAREHOUSE", raising=False)
     monkeypatch.delenv("DEBUSSY__NOCLOUD__STORAGE_ROOT", raising=False)
     cli.main(
-        ["init", "--no-input", "--set", "provider=none", "--set", f"base={tmp_path}/s"]
+        ["init", "--no-input", "--set", "platform=none", "--set", f"base={tmp_path}/s"]
     )
     code, out = env("check")
     assert code == cli.EXIT_FAILED
@@ -175,7 +174,7 @@ def set_expiry(bucket, prefix, suffix, days, connection_id=None):
 
 SPARK = """\
 engines:
-  spark: {staging_bucket: gs://proj-debussy/staging, artifact_bucket: gs://proj-debussy/artifacts}
+  spark: {staging_bucket: proj-debussy/staging, artifact_bucket: proj-debussy/artifacts}
 """
 
 

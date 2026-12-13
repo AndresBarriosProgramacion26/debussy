@@ -7,7 +7,9 @@ root (``--local``, ``--storage-root``), ``gs://``... URIs are read under it
 (``debussy.provider.cloud.nocloud``). Without one, the job reads and writes the
 buckets themselves: the provider of each scheme it names declares what Spark
 needs for it in ``SPARK_STORAGE`` (for ``gs://``, the Cloud Storage
-connector, ``debussy.provider.cloud.gcp.dataproc.connector``), with the credentials of the
+connector, ``debussy.provider.cloud.gcp.dataproc.connector``; for ``s3://``,
+Hadoop's S3A, ``debussy.provider.cloud.aws.spark``; for ``abfss://``, Hadoop's
+ABFS, ``debussy.provider.cloud.azure.spark``), with the credentials of the
 params' ``connection_id``. The job files are the installed package's.
 
 The runner's ``options``: ``master`` (default ``local[*]``) and
@@ -15,6 +17,7 @@ The runner's ``options``: ``master`` (default ``local[*]``) and
 with Debussy).
 """
 
+import json
 import logging
 import os
 import re
@@ -27,6 +30,10 @@ from debussy.provider import declared
 from debussy.provider.cloud.nocloud import local_uri, storage_root
 
 log = logging.getLogger(__name__)
+
+#: The variable that passes secret Spark properties (storage credentials) to
+#: the job files (``debussy.engine.spark``), which read it.
+SECRET_PROPERTIES_VARIABLE = "DEBUSSY__SPARK__SECRET_PROPERTIES"  # noqa: S105 (a name)
 
 
 def spark_submit() -> list[str]:
@@ -79,31 +86,50 @@ def _uris(params: dict) -> list[str]:
     return [value for value in values if _STORAGE_URI.match(value)]
 
 
+def _hosts(params: dict, scheme: str) -> set[str]:
+    """The hosts of the job's ``scheme://`` URIs (after ``@`` when there is
+    one): ``<account>.dfs.core.windows.net`` for ``abfss://``."""
+    return {
+        uri.partition("://")[2].split("/", 1)[0].rpartition("@")[2]
+        for uri in _uris(params)
+        if uri.startswith(f"{scheme}://")
+    }
+
+
 def with_storage(params: dict) -> dict:
     """``params`` with what Spark needs for the storage schemes the job
     names, when no storage root stands in for them: the providers'
-    ``SPARK_STORAGE`` JARs and properties (``spark_config.properties``
-    win)."""
+    ``SPARK_STORAGE`` JARs, packages and properties (``spark_config.properties``
+    win), and the variables of the ``spark-submit`` process (``environment``,
+    such as credentials, kept off its command line)."""
     if storage_root() is not None:
         return params
     providers = declared("SPARK_STORAGE")
     schemes = sorted({uri.partition("://")[0] for uri in _uris(params)})
-    jars, properties = [], {}
+    jars, packages, properties, environment, secrets = [], [], {}, {}, {}
     for scheme in schemes:
         if scheme not in providers:
             continue
         config = import_module(providers[scheme]).local_config(
-            params.get("connection_id")
+            params.get("connection_id"), hosts=tuple(sorted(_hosts(params, scheme)))
         )
         jars += config.get("jar_file_uris", [])
+        packages += config.get("packages", [])
         properties.update(config.get("properties", {}))
-    if not jars and not properties:
+        environment.update(config.get("environment", {}))
+        secrets.update(config.get("secret_properties", {}))
+    if not (jars or packages or properties or environment or secrets):
         return params
-    return {
+    found = {
         **params,
         "jar_file_uris": [*jars, *(params.get("jar_file_uris") or ())],
         "properties": {**properties, **(params.get("properties") or {})},
+        "environment": environment,
+        "secret_properties": secrets,
     }
+    if packages:
+        found["packages"] = [*packages, *(params.get("packages") or ())]
+    return found
 
 
 def error_text(stderr: str, lines: int = 20) -> str:
@@ -119,9 +145,22 @@ def error_text(stderr: str, lines: int = 20) -> str:
 
 def submit(**params) -> str:
     """Run the job with ``spark-submit`` and wait for it. Returns its name."""
-    line = command(with_storage(params))
+    params = with_storage(params)
+    return _run(params, command(params))
+
+
+def _run(params: dict, line: list[str]) -> str:
     environment = {
         **os.environ,
+        **(params.get("environment") or {}),
+        # Secret properties go to the job in its environment, which only this
+        # user can read: never on the command line (``ps`` shows it to every
+        # user) or on disk. The job files set them on their Spark session.
+        **(
+            {SECRET_PROPERTIES_VARIABLE: json.dumps(params["secret_properties"])}
+            if params.get("secret_properties")
+            else {}
+        ),
         "PYSPARK_PYTHON": os.environ.get("PYSPARK_PYTHON", sys.executable),
         "PATH": f"{Path(sys.executable).parent}{os.pathsep}{os.environ.get('PATH', '')}",
     }

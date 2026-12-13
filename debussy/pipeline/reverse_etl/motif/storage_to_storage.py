@@ -1,12 +1,18 @@
 from debussy.core.contracts.actions import storage
 from debussy.core.contracts.tasks import Capability, TaskSpec
+from debussy.core.deprecation import deprecated
 from debussy.core.model.motif import MotifBase
 
 #: Destination types of ``storage.to_storage``.
 DESTINATION_TYPES = ("gcs", "s3", "azure_blob", "adls", "sftp", "local")
-#: Destination types with no local implementation yet (no
-#: ``debussy.provider.cloud.aws`` or ``debussy.provider.cloud.azure``): Airflow only.
-AIRFLOW_ONLY = frozenset({"s3", "azure_blob", "adls"})
+
+
+def airflow_only(destination_type: str) -> bool:
+    """Whether no provider copies to ``destination_type`` on local runs yet
+    (``debussy.provider.routing.storage.local_destination_types``)."""
+    from debussy.provider.routing.storage import local_destination_types
+
+    return destination_type not in local_destination_types()
 
 
 class StorageToStorageMotif(MotifBase):
@@ -29,15 +35,15 @@ class StorageToStorageMotif(MotifBase):
     * ``local``: ``destination_uri`` is a file path on the machine that runs
       the task.
 
-    Except for ``gcs``, ``gcp_conn_id`` reads the exported file and
+    Except for ``gcs``, ``storage_conn_id`` reads the exported file and
     ``destination_connection_id`` writes it (an AWS, Azure Blob, Azure Data
     Lake or SFTP connection; unused for ``local``).
 
     On Airflow each type is a provider transfer operator, or
     ``StorageToStorageOperator`` on the providers' hooks where there is none
-    (``adls``). Locally it is ``debussy.provider.routing.storage.copy_file``, for
-    ``gcs``, ``sftp`` and ``local``; ``s3``, ``azure_blob`` and ``adls`` run
-    on Airflow only for now.
+    (``adls``, or a source outside Cloud Storage). Locally it is
+    ``debussy.provider.routing.storage.copy_file``, for every type but
+    ``azure_blob``, which runs on Airflow only for now.
     """
 
     group_tasks = False
@@ -48,10 +54,16 @@ class StorageToStorageMotif(MotifBase):
         destination_type: str,
         destination_uri: str,
         destination_connection_id: str | None = None,
-        gcp_conn_id: str | None = None,
+        storage_conn_id: str | None = None,
         name=None,
         **kwargs,
     ) -> None:
+        if "gcp_conn_id" in kwargs:
+            deprecated(
+                f"{type(self).__name__}: gcp_conn_id is now storage_conn_id; "
+                "the old name stops working in 3.0"
+            )
+            storage_conn_id = storage_conn_id or kwargs.pop("gcp_conn_id")
         super().__init__(name=name, **kwargs)
         destination_type = destination_type.lower()
         if destination_type not in DESTINATION_TYPES:
@@ -62,7 +74,7 @@ class StorageToStorageMotif(MotifBase):
         self.destination_type = destination_type
         self.destination_uri = destination_uri
         self.destination_connection_id = destination_connection_id
-        self.gcp_conn_id = gcp_conn_id
+        self.storage_conn_id = storage_conn_id
 
     def setup(self, storage_uri_prefix):
         self.source_uri = storage_uri_prefix
@@ -77,12 +89,12 @@ class StorageToStorageMotif(MotifBase):
                     "destination_uri": self.destination_uri,
                     "destination_type": self.destination_type,
                     "destination_connection_id": self.destination_connection_id,
-                    "gcp_conn_id": self.gcp_conn_id,
+                    "storage_conn_id": self.storage_conn_id,
                 },
                 templated={"source_uri", "destination_uri"},
                 requires=(
                     {Capability.NATIVE_OPERATOR}
-                    if self.destination_type in AIRFLOW_ONLY
+                    if airflow_only(self.destination_type)
                     else set()
                 ),
             )

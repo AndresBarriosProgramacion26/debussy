@@ -180,7 +180,7 @@ class ReverseEtlWarehouseToRdbmsComposition(CompositionBase):
             connection=movement_parameters.destination_connection_id,
             destination_table=movement_parameters.destination_uri,
             rdbms_type=destination_database(movement_parameters.destination_type),
-            gcp_conn_id=self.config.environment.storage_connection_id(
+            storage_conn_id=self.config.environment.storage_connection_id(
                 self.config.environment.reverse_etl_bucket
             ),
             file_format=output_config.format.lower(),
@@ -210,7 +210,7 @@ class ReverseEtlWarehouseToRdbmsComposition(CompositionBase):
             rdbms_type=rdbms_type,
             jdbc_driver=driver,
             jdbc_url=url,
-            gcp_conn_id=self.config.environment.storage_connection_id(
+            storage_conn_id=self.config.environment.storage_connection_id(
                 self.config.environment.reverse_etl_bucket
             ),
             batch_size=movement_parameters.batch_size,

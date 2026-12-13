@@ -25,14 +25,12 @@ from debussy.pipeline.data_ingestion.config.rdbms import (
 from tests.characterization.dag_snapshot import dag_to_snapshot, dump
 
 ENVIRONMENT = {
-    "providers": {
-        "main": {
-            "type": "gcp",
-            "connection_id": "google_cloud_debussy",
-            "project": "p",
-            "region": "r",
-            "zone": "z",
-        }
+    "platform": {
+        "type": "gcp",
+        "connection_id": "google_cloud_debussy",
+        "project": "p",
+        "region": "r",
+        "zone": "z",
     },
     "warehouse": {"type": "bigquery"},
     "layers": {
@@ -71,7 +69,7 @@ DATAPROC = {
     "subnet": "sn",
 }
 PARTITIONING = {
-    "gcs_partition_schema": "_load_flag=incr/_ts={{ logical_date }}",
+    "storage_partition_schema": "_load_flag=incr/_ts={{ logical_date }}",
     "destination_partition": "{{ logical_date.strftime('%Y%m%d') }}",
 }
 QUERY = "SELECT id, last_update FROM sakila.t"

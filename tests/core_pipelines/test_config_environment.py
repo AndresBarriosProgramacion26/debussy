@@ -37,7 +37,7 @@ FLAT = {
     "artifact_bucket": "lake-artifacts",
     "staging_bucket": "lake-staging",
     "landing_bucket": "lake-landing",
-    "raw_vault_bucket": "lake/raw_vault",
+    "raw_vault_bucket": "gs://lake/raw_vault",
     "reverse_etl_bucket": "lake/reverse_etl",
     "raw_vault_dataset": "raw_vault",
     "raw_dataset": "raw",
@@ -67,14 +67,27 @@ def test_the_example_environment_loads():
     assert os.environ["DEBUSSY__WAREHOUSE"] == "bigquery"
 
 
-def test_a_bucket_without_a_scheme_gets_the_provider_scheme():
+def test_a_bucket_gets_the_platform_scheme():
     environment = ConfigEnvironment.load_from_dict(
-        {"providers": {"main": GCP}, "warehouse": "bigquery", "layers": LAYERS}
+        {"platform": GCP, "warehouse": "bigquery", "layers": LAYERS}
     )
     assert environment.raw_vault_bucket == "gs://lake/raw_vault"
     assert environment.storage_uri("s3://other/x") == "s3://other/x"
     assert environment.storage_uri("./data/lake") == "./data/lake"
     assert environment.storage_connection_id("lake/x") == "google_cloud_debussy"
+    assert os.environ["DEBUSSY__PLATFORM"] == "gcp"
+
+
+def test_a_bucket_with_a_scheme_fails():
+    raw = {"raw_vault_bucket": "gs://lake/raw", "raw_dataset": "raw"}
+    with pytest.raises(
+        EnvironmentConfigError,
+        match=r"layers.raw.raw_vault_bucket: write the bucket without a scheme "
+        r"\(lake/raw\)",
+    ):
+        ConfigEnvironment.load_from_dict(
+            {"platform": GCP, "layers": {**LAYERS, "raw": raw}}
+        )
 
 
 def test_only_layers_is_enough_for_a_local_run():
@@ -89,26 +102,25 @@ def test_only_layers_is_enough_for_a_local_run():
     assert environment.landing_bucket is None
 
 
-def test_the_warehouse_uses_the_named_provider():
+def test_other_providers_serve_their_own_uris():
     environment = ConfigEnvironment.load_from_dict(
         {
-            "providers": {"a": GCP, "b": {**GCP, "project": "other"}},
-            "warehouse": {"type": "bigquery", "provider": "b"},
-            "layers": {
-                **LAYERS,
-                "raw": {"raw_vault_bucket": "gs://lake/raw", "raw_dataset": "raw"},
-                "reverse_etl": {**LAYERS["reverse_etl"], "reverse_etl_bucket": "/x"},
-            },
+            "platform": GCP,
+            "providers": {"partner": {**GCP, "connection_id": "partner_gcp"}},
+            "warehouse": "bigquery",
+            "layers": LAYERS,
         }
     )
-    assert environment.project == "other"
-    assert environment.catalog == "other"
+    # The platform serves its own scheme; the others never hold its buckets.
+    assert environment.project == "my-project"
+    assert environment.storage_connection_id("gs://x/y") == "google_cloud_debussy"
+    assert environment.providers["partner"].connection_id == "partner_gcp"
 
 
 def test_the_warehouse_catalog_wins_over_the_project():
     environment = ConfigEnvironment.load_from_dict(
         {
-            "providers": {"main": GCP},
+            "platform": GCP,
             "warehouse": {"type": "bigquery", "catalog": "analytics"},
             "layers": LAYERS,
         }
@@ -118,14 +130,39 @@ def test_the_warehouse_catalog_wins_over_the_project():
     assert os.environ["DEBUSSY__CATALOG"] == "analytics"
 
 
-def test_an_unknown_provider_name_fails():
-    with pytest.raises(EnvironmentConfigError, match="No provider named 'nope'"):
+def test_a_warehouse_reads_only_the_storage_it_declares():
+    with pytest.raises(EnvironmentConfigError, match="bigquery warehouse needs a"):
+        ConfigEnvironment.load_from_dict({"warehouse": "bigquery", "layers": LAYERS})
+    with pytest.raises(EnvironmentConfigError, match="not a platform"):
         ConfigEnvironment.load_from_dict(
-            {
-                "providers": {"main": GCP},
-                "warehouse": {"type": "bigquery", "provider": "nope"},
-                "layers": LAYERS,
-            }
+            {"platform": {"type": "acme"}, "layers": LAYERS}
+        )
+
+
+def test_the_layout_of_the_pre_releases_prints_the_new_one():
+    old = {
+        "providers": {"main": GCP, "partner": {"type": "gcp", "project": "p"}},
+        "warehouse": {"type": "bigquery", "provider": "main"},
+        "layers": {
+            **LAYERS,
+            "raw": {"raw_vault_bucket": "gs://lake/raw", "raw_dataset": "raw"},
+        },
+        "engines": {"spark": {"provider": "main", "staging_bucket": "gs://st"}},
+    }
+    with pytest.raises(EnvironmentConfigError, match="2.0 pre-releases") as error:
+        ConfigEnvironment.load_from_dict(old)
+    printed = yaml.safe_load(str(error.value).split("\n\n", 1)[1])
+    assert printed["platform"] == GCP
+    assert printed["providers"] == {"partner": {"type": "gcp", "project": "p"}}
+    assert printed["warehouse"] == {"type": "bigquery"}
+    assert printed["layers"]["raw"]["raw_vault_bucket"] == "lake/raw"
+    assert printed["engines"] == {"spark": {"staging_bucket": "st"}}
+    environment = ConfigEnvironment.load_from_dict(printed)
+    assert environment.raw_vault_bucket == "gs://lake/raw"
+    # Only the platform's provider with a warehouse that needs a cloud.
+    with pytest.raises(EnvironmentConfigError, match="2.0 pre-releases"):
+        ConfigEnvironment.load_from_dict(
+            {"providers": {"main": GCP}, "warehouse": "bigquery", "layers": LAYERS}
         )
 
 
@@ -143,14 +180,12 @@ def test_unknown_and_missing_keys_fail():
 
 
 def test_the_spark_engine_is_optional_until_a_pipeline_uses_it():
-    environment = ConfigEnvironment.load_from_dict(
-        {"providers": {"main": GCP}, "layers": LAYERS}
-    )
+    environment = ConfigEnvironment.load_from_dict({"platform": GCP, "layers": LAYERS})
     with pytest.raises(EnvironmentConfigError, match="uses the spark engine"):
         _ = environment.engine("spark")
     environment = ConfigEnvironment.load_from_dict(
         {
-            "providers": {"main": GCP},
+            "platform": GCP,
             "layers": LAYERS,
             "engines": {
                 "spark": {"staging_bucket": "lake-staging", "artifact_bucket": "art"}
@@ -180,16 +215,14 @@ def test_the_flat_layout_prints_the_new_one(tmp_path):
 
 def test_flat_to_layered():
     assert flat_to_layered(FLAT) == {
-        "providers": {
-            "main": {
-                "type": "gcp",
-                "connection_id": "google_cloud_debussy",
-                "project": "my-project",
-                "region": "us-central1",
-                "zone": "us-central1-a",
-            }
+        "platform": {
+            "type": "gcp",
+            "connection_id": "google_cloud_debussy",
+            "project": "my-project",
+            "region": "us-central1",
+            "zone": "us-central1-a",
         },
-        "warehouse": {"type": "bigquery", "provider": "main"},
+        "warehouse": {"type": "bigquery"},
         "layers": {
             "transient": {"landing_bucket": "lake-landing"},
             "raw": {"raw_vault_bucket": "lake/raw_vault", "raw_dataset": "raw"},
@@ -202,7 +235,6 @@ def test_flat_to_layered():
         },
         "engines": {
             "spark": {
-                "provider": "main",
                 "staging_bucket": "lake-staging",
                 "artifact_bucket": "lake-artifacts",
             }

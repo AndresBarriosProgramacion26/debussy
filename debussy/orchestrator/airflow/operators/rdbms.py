@@ -50,7 +50,7 @@ class RdbmsToStorageOperator(BaseOperator):
         database: str,
         query: str,
         output_uri: str,
-        gcp_conn_id: str | None = None,
+        storage_conn_id: str | None = None,
         column_types: dict[str, str] | None = None,
         file_format: str = "parquet",
         **kwargs,
@@ -65,7 +65,7 @@ class RdbmsToStorageOperator(BaseOperator):
         self.database = database
         self.query = query
         self.output_uri = output_uri
-        self.gcp_conn_id = gcp_conn_id or "google_cloud_default"
+        self.storage_conn_id = storage_conn_id
         self.column_types = column_types or {}
 
     def read(self):
@@ -75,12 +75,14 @@ class RdbmsToStorageOperator(BaseOperator):
 
         if self.source_type.lower() in rdbms.DBAPI_SOURCES:
             # No Airflow provider has a hook for these: read as locally.
-            settings = connections.source_settings(self.connection, self.gcp_conn_id)
+            settings = connections.source_settings(
+                self.connection, self.storage_conn_id
+            )
             return rdbms.read_frame(
                 self.source_type, settings, self.database, self.query
             )
         with connections.airflow_conn_id(
-            self.connection, self.source_type, self.database, self.gcp_conn_id
+            self.connection, self.source_type, self.database, self.storage_conn_id
         ) as (conn_id, settings):
             hook = connections.database_hook(conn_id, self.log)
             if hook is not None:
@@ -95,7 +97,7 @@ class RdbmsToStorageOperator(BaseOperator):
         """Replace the files under ``output_uri`` with ``data``, as
         ``file_name``."""
         return storages.replace_directory(
-            self.output_uri, file_name, data, self.gcp_conn_id, log_=self.log
+            self.output_uri, file_name, data, self.storage_conn_id, log_=self.log
         )
 
     def execute(self, context):
@@ -147,7 +149,7 @@ class StorageToRdbmsOperator(BaseOperator):
         storage_file_uri: str,
         table_name: str,
         connection: str,
-        gcp_conn_id: str = "google_cloud_default",
+        storage_conn_id: str | None = None,
         field_delimiter: str = ",",
         file_format: str = "csv",
         rdbms_type: str = "mysql",
@@ -163,7 +165,7 @@ class StorageToRdbmsOperator(BaseOperator):
         self.storage_file_uri = storage_file_uri
         self.table_name = table_name
         self.connection = connection
-        self.gcp_conn_id = gcp_conn_id
+        self.storage_conn_id = storage_conn_id
         self.field_delimiter = field_delimiter
         self.file_format = check_file_format(file_format)
         # Used only when writing with SQLAlchemy; the connection's type decides.
@@ -173,7 +175,7 @@ class StorageToRdbmsOperator(BaseOperator):
     def files(self) -> list[str]:
         """The files to load, with the hook of their storage."""
         return storages.list_files(
-            self.storage_file_uri, self.gcp_conn_id, log_=self.log
+            self.storage_file_uri, self.storage_conn_id, log_=self.log
         )
 
     def frames(self, files: list[str]):
@@ -181,7 +183,7 @@ class StorageToRdbmsOperator(BaseOperator):
         from debussy.engine.pandas.reverse_etl import iter_files
 
         def download(uri, path):
-            storages.download(uri, path, self.gcp_conn_id, log_=self.log)
+            storages.download(uri, path, self.storage_conn_id, log_=self.log)
 
         return iter_files(
             files, download, self.file_format, self.field_delimiter, self.batch_size
@@ -195,7 +197,7 @@ class StorageToRdbmsOperator(BaseOperator):
         frames = self.frames(files)
         schema = self.table_name.rpartition(".")[0]
         with connections.airflow_conn_id(
-            self.connection, self.rdbms_type, schema, self.gcp_conn_id
+            self.connection, self.rdbms_type, schema, self.storage_conn_id
         ) as (conn_id, settings):
             hook = connections.database_hook(conn_id, self.log)
             if (

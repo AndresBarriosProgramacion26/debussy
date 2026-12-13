@@ -21,5 +21,5 @@ def base(answers: Answers) -> str:
 
 
 def provider(answers: Answers) -> None:
-    """No entry in ``providers``."""
+    """No ``platform``: no cloud."""
     return None

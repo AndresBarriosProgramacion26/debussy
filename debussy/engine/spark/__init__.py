@@ -43,3 +43,19 @@ def artifact_uri(artifact_bucket: str, name: str) -> str:
 
     folder = ARTIFACT_FOLDER.format(version=__version__)
     return f"{artifact_bucket.rstrip('/')}/{folder}/{name}"
+
+
+def hadoop_version() -> str:
+    """The Hadoop version of the installed PySpark (its
+    ``hadoop-client-api-<version>.jar``), for the Hadoop connectors a local
+    job adds (``hadoop-aws``, ``hadoop-azure``), which must match it."""
+    import re
+
+    import pyspark
+
+    jars = Path(pyspark.__file__).resolve().parent / "jars"
+    for jar in jars.glob("hadoop-client-api-*.jar"):
+        match = re.fullmatch(r"hadoop-client-api-(.+)\.jar", jar.name)
+        if match:
+            return match.group(1)
+    raise RuntimeError(f"No hadoop-client-api JAR in {jars}: cannot match Hadoop")

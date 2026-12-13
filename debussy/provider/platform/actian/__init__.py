@@ -6,17 +6,15 @@ the Ingres protocol, SQL and drivers.
   JDBC), and the Spark engine over JDBC (``debussy.engine.spark.jdbc``).
 * The warehouse (``warehouse: {type: actian}``): the Actian Data Platform
   Warehouse and the Actian Analytics Engine
-  (``debussy.provider.platform.actian.data_platform.warehouse``). In the environment,
-  a provider of type ``actian`` holds its ``connection_id`` (the connection
-  JSON, as for a source), and the warehouse names it::
+  (``debussy.provider.platform.actian.data_platform.warehouse``). It is a
+  service of its own, so the warehouse gives its ``connection_id`` (the
+  connection JSON, as for a source)::
 
-      providers:
-        google: {type: gcp, connection_id: google_cloud_debussy, project: ...}
-        actian: {type: actian, connection_id: actian_warehouse}
-      warehouse: {type: actian, provider: actian, catalog: <database>}
+      platform: {type: gcp, connection_id: google_cloud_debussy, project: ...}
+      warehouse: {type: actian, connection_id: actian_warehouse, catalog: <database>}
 
-  Storage stays with the cloud provider; the warehouse reads the raw vault
-  with its own credentials for the bucket.
+  The buckets stay on the platform (Cloud Storage, S3 or ADLS); the warehouse
+  reads the raw vault with its own credentials for the bucket.
 
 Two drivers, one per extra, chosen by the connection's ``driver`` key:
 
@@ -34,3 +32,11 @@ EXTRAS = {"pyodbc": "actian", "jpype": "actian-jdbc"}
 
 #: The warehouses this provider implements (``debussy.provider.routing.warehouse``).
 WAREHOUSES = {"actian": "debussy.provider.platform.actian.data_platform.warehouse"}
+
+#: The storage the Actian warehouse loads from (its Spark-based external
+#: tables): a ``gcp``, ``aws`` or ``azure`` platform (``ConfigEnvironment``).
+WAREHOUSE_LOAD_SCHEMES = {"actian": ("gs", "s3", "abfss")}
+
+#: Warehouses that are a service of their own -> the default id of their
+#: connection (``warehouse.connection_id``), asked by ``debussy init``.
+WAREHOUSE_CONNECTIONS = {"actian": "actian_warehouse"}

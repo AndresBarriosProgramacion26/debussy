@@ -53,13 +53,13 @@ def read_only(settings: dict) -> bool:
     )
 
 
-def resolve_connection(connection: str, gcp_conn_id: str | None = None) -> dict:
+def resolve_connection(connection: str, storage_conn_id: str | None = None) -> dict:
     """The settings of ``connection``, a secret URI or a connection id.
-    ``gcp_conn_id`` selects the credentials of secrets kept in Google Cloud."""
+    ``storage_conn_id`` selects the credentials of secrets kept in Google Cloud."""
     if not connection:
         raise ValueError("No connection given")
     if is_secret_uri(connection):
-        return read_secret(connection, conn_id=gcp_conn_id)
+        return read_secret(connection, conn_id=storage_conn_id)
     variable = variable_name(connection)
     raw = os.environ.get(variable)
     if raw is None:

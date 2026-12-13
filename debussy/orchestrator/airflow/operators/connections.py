@@ -66,14 +66,14 @@ def connection_settings(conn_id: str) -> dict:
     return settings
 
 
-def source_settings(connection: str, gcp_conn_id) -> dict:
+def source_settings(connection: str, storage_conn_id) -> dict:
     """The settings of a source read without an Airflow hook: from the secret
     ``connection`` names, or from the Airflow connection of that id."""
     from debussy.provider.connections import is_secret_uri
     from debussy.provider.connections.secrets import read_secret
 
     if is_secret_uri(connection):
-        return read_secret(connection, conn_id=gcp_conn_id)
+        return read_secret(connection, conn_id=storage_conn_id)
     return connection_settings(connection)
 
 
@@ -129,13 +129,13 @@ def airflow_connection(source_type: str, settings: dict, database: str) -> dict:
 
 
 @contextmanager
-def airflow_conn_id(connection: str, db_type: str, database: str, gcp_conn_id):
+def airflow_conn_id(connection: str, db_type: str, database: str, storage_conn_id):
     """The Airflow connection id of ``connection``, and its settings when they
     come from a secret.
 
     ``connection`` is an Airflow connection id (Airflow's secrets backends
     apply), or a secret URI (a Secret Manager secret, ``env:`` or ``file:``,
-    read with the credentials of ``gcp_conn_id``). A secret becomes an Airflow
+    read with the credentials of ``storage_conn_id``). A secret becomes an Airflow
     connection for the duration of the ``with`` block, through an
     ``AIRFLOW_CONN_<ID>`` variable of the task's own process, so the
     provider's hook can use it; nothing is stored in Airflow."""
@@ -145,7 +145,7 @@ def airflow_conn_id(connection: str, db_type: str, database: str, gcp_conn_id):
     if not is_secret_uri(connection):
         yield connection, None
         return
-    settings = read_secret(connection, conn_id=gcp_conn_id)
+    settings = read_secret(connection, conn_id=storage_conn_id)
     conn_id = f"debussy_{uuid4().hex}"
     variable = f"AIRFLOW_CONN_{conn_id.upper()}"
     os.environ[variable] = json.dumps(airflow_connection(db_type, settings, database))

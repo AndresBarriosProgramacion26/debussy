@@ -15,8 +15,8 @@ class StageCredentialsOperator(BaseOperator):
 
     ``connection`` is an Airflow connection id (Airflow's secrets backends
     apply) or a secret URI (``env:``, ``file:``, a Secret Manager secret, read
-    with the credentials of ``gcp_conn_id``). ``storage_conn_id`` writes the
-    file, with the hook of ``folder_uri``'s storage."""
+    with the credentials of ``storage_conn_id``). ``storage_conn_id`` also
+    writes the file, with the hook of ``folder_uri``'s storage."""
 
     template_fields = ("folder_uri",)
 
@@ -25,7 +25,6 @@ class StageCredentialsOperator(BaseOperator):
         connection: str,
         folder_uri: str,
         database: str | None = None,
-        gcp_conn_id: str | None = None,
         storage_conn_id: str | None = None,
         **kwargs,
     ):
@@ -33,7 +32,6 @@ class StageCredentialsOperator(BaseOperator):
         self.connection = connection
         self.folder_uri = folder_uri
         self.database = database
-        self.gcp_conn_id = gcp_conn_id
         self.storage_conn_id = storage_conn_id
 
     def execute(self, context):
@@ -42,7 +40,7 @@ class StageCredentialsOperator(BaseOperator):
         from debussy.provider.connections.staged import credentials_file
 
         if is_secret_uri(self.connection):
-            settings = read_secret(self.connection, conn_id=self.gcp_conn_id)
+            settings = read_secret(self.connection, conn_id=self.storage_conn_id)
         else:
             settings = connections.connection_settings(self.connection)
         name, data = credentials_file(settings, self.database)

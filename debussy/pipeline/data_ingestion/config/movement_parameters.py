@@ -5,12 +5,22 @@ from dataclasses import dataclass
 
 from debussy.core.config.composition import MovementParametersBase
 from debussy.core.contracts.table import Table
+from debussy.core.deprecation import deprecated
 
 
 @dataclass(frozen=True)
 class BigQueryDataPartitioning:
-    gcs_partition_schema: str
+    """Where a window's files go in the raw vault (``storage_partition_schema``,
+    a folder under the movement's) and its partition of the raw table."""
+
+    storage_partition_schema: str
     destination_partition: str
+
+    @property
+    def gcs_partition_schema(self) -> str:
+        """The old name of ``storage_partition_schema``."""
+        deprecated("gcs_partition_schema is now storage_partition_schema")
+        return self.storage_partition_schema
 
 
 @dataclass(frozen=True)
@@ -21,7 +31,20 @@ class TimePartitionedDataIngestionMovementParameters(MovementParametersBase):
 
     def __post_init__(self):
         if not isinstance(self.data_partitioning, BigQueryDataPartitioning):
-            data_partitioning = BigQueryDataPartitioning(**self.data_partitioning)
+            values = dict(self.data_partitioning)
+            if "gcs_partition_schema" in values:
+                if "storage_partition_schema" in values:
+                    raise ValueError(
+                        "Set data_partitioning.storage_partition_schema only: "
+                        "gcs_partition_schema is its old name"
+                    )
+                deprecated(
+                    "data_partitioning.gcs_partition_schema is deprecated: rename "
+                    "it to storage_partition_schema (debussy migrate does). The "
+                    "old name stops working in Debussy 3.0."
+                )
+                values["storage_partition_schema"] = values.pop("gcs_partition_schema")
+            data_partitioning = BigQueryDataPartitioning(**values)
             # hack for frozen dataclass https://stackoverflow.com/a/54119384
             # overwriting data_partitioning with BigQueryDataPartitioning instance
             object.__setattr__(self, "data_partitioning", data_partitioning)

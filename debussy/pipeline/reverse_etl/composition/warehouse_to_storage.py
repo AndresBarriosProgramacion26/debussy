@@ -135,7 +135,7 @@ class ReverseEtlWarehouseToStorageComposition(CompositionBase):
             destination_type=destination_type,
             destination_uri=movement_parameters.destination_uri,
             destination_connection_id=movement_parameters.destination_connection_id,
-            gcp_conn_id=self.config.environment.storage_connection_id(
+            storage_conn_id=self.config.environment.storage_connection_id(
                 self.config.environment.reverse_etl_bucket
             ),
         )

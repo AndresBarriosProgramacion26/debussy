@@ -2,6 +2,7 @@ from debussy.core.contracts.actions import credentials, rdbms
 from debussy.core.contracts.actions import spark as spark_actions
 from debussy.core.contracts.tasks import TaskSpec, result_of
 from debussy.core.contracts.tasks.registry import short_id_task
+from debussy.core.deprecation import deprecated
 from debussy.core.lifecycle import begin_task
 from debussy.core.model.motif import MotifBase
 from debussy.pipeline.reverse_etl.config import ConfigReverseEtl
@@ -38,11 +39,17 @@ class SparkStorageToRdbmsMotif(MotifBase, PStorageToRdbmsMotif):
         rdbms_type: str,
         jdbc_driver: str,
         jdbc_url: str,
-        gcp_conn_id: str | None = None,
+        storage_conn_id: str | None = None,
         batch_size: int | None = None,
         name=None,
         **kwargs,
     ):
+        if "gcp_conn_id" in kwargs:
+            deprecated(
+                f"{type(self).__name__}: gcp_conn_id is now storage_conn_id; "
+                "the old name stops working in 3.0"
+            )
+            storage_conn_id = storage_conn_id or kwargs.pop("gcp_conn_id")
         super().__init__(name=name, **kwargs)
         self.movement_name = movement_name
         self.connection = connection
@@ -50,7 +57,7 @@ class SparkStorageToRdbmsMotif(MotifBase, PStorageToRdbmsMotif):
         self.rdbms_type = rdbms_type
         self.jdbc_driver = jdbc_driver
         self.jdbc_url = jdbc_url
-        self.gcp_conn_id = gcp_conn_id
+        self.storage_conn_id = storage_conn_id
         self.batch_size = batch_size
 
     def setup(self, storage_uri_prefix=None):
@@ -119,7 +126,7 @@ class SparkStorageToRdbmsMotif(MotifBase, PStorageToRdbmsMotif):
         database = {
             "connection": self.connection,
             "rdbms_type": self.rdbms_type,
-            "gcp_conn_id": self.gcp_conn_id,
+            "storage_conn_id": self.storage_conn_id,
         }
         write_partitions = settings.get("write_partitions")
         tasks = [
@@ -132,7 +139,6 @@ class SparkStorageToRdbmsMotif(MotifBase, PStorageToRdbmsMotif):
                     "connection": self.connection,
                     "folder_uri": folder,
                     "database": self.destination_table.rpartition(".")[0] or None,
-                    "gcp_conn_id": self.gcp_conn_id,
                     "storage_conn_id": storage_conn_id,
                 },
                 templated={"folder_uri"},

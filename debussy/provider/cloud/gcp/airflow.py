@@ -194,9 +194,13 @@ def storage_to_storage(spec, *, dag, task_group, **operator_kwargs):
     the providers' hooks. See ``StorageToStorageMotif`` for the params."""
     params = spec.params
     destination_type = params["destination_type"]
-    bucket, name = split_gcs_uri(params["source_uri"])
     common = {"task_id": spec.name, "dag": dag, "task_group": task_group}
     common.update(operator_kwargs)
+    if not params["source_uri"].startswith("gs://"):
+        # The platform is not Google Cloud (s3://, abfss://...): no transfer
+        # operator starts there, so the providers' hooks copy the file.
+        return _copy_with_hooks(params, destination_type, common)
+    bucket, name = split_gcs_uri(params["source_uri"])
     if destination_type == "gcs":
         from airflow.providers.google.cloud.transfers.gcs_to_gcs import (
             GCSToGCSOperator,
@@ -214,7 +218,7 @@ def storage_to_storage(spec, *, dag, task_group, **operator_kwargs):
             gcp_conn_id=params["destination_connection_id"],
             **common,
         )
-    gcp_conn_id = params.get("gcp_conn_id") or "google_cloud_default"
+    gcp_conn_id = params.get("storage_conn_id") or "google_cloud_default"
     if destination_type == "sftp":
         from airflow.providers.google.cloud.transfers.gcs_to_sftp import (
             GCSToSFTPOperator,
@@ -277,21 +281,29 @@ def storage_to_storage(spec, *, dag, task_group, **operator_kwargs):
             **common,
         )
     if destination_type == "adls":
-        from debussy.orchestrator.airflow.operators.storage import (
-            StorageToStorageOperator,
-        )
-
-        return StorageToStorageOperator(
-            source_uri=params["source_uri"],
-            destination_uri=params["destination_uri"],
-            source_type="gcs",
-            destination_type="adls",
-            source_conn_id=gcp_conn_id,
-            destination_conn_id=params["destination_connection_id"],
-            keep_file_name=True,
-            **common,
-        )
+        return _copy_with_hooks(params, destination_type, common)
     raise ValueError(f"Unsupported destination_type {destination_type!r}")
+
+
+def _copy_with_hooks(params: dict, destination_type: str, common: dict):
+    """``StorageToStorageOperator``: the file downloaded with the source's
+    hook and uploaded with the destination's. Every destination but
+    ``gcs`` and ``local`` is a folder where the file keeps its name."""
+    from debussy.orchestrator.airflow.operators.storage import (
+        StorageToStorageOperator,
+    )
+    from debussy.orchestrator.airflow.operators.storages import storage_type
+
+    return StorageToStorageOperator(
+        source_uri=params["source_uri"],
+        destination_uri=params["destination_uri"],
+        source_type=storage_type(params["source_uri"]),
+        destination_type=destination_type,
+        source_conn_id=params.get("storage_conn_id"),
+        destination_conn_id=params["destination_connection_id"],
+        keep_file_name=destination_type not in ("gcs", "local"),
+        **common,
+    )
 
 
 # ---------------------------------------------------------------------------

@@ -33,9 +33,11 @@ class DataIngestionBase(CompositionBase):
         create_or_update_table_phrase = self.create_or_update_table_phrase(
             table_definition=movement_parameters.raw_table_definition
         )
-        gcs_partition = movement_parameters.data_partitioning.gcs_partition_schema
+        storage_partition = (
+            movement_parameters.data_partitioning.storage_partition_schema
+        )
         raw_vault_to_raw_table_phrase = self.raw_vault_to_raw_table_phrase(
-            movement_parameters, gcs_partition
+            movement_parameters, storage_partition
         )
         end_phrase = EndPhrase()
 
@@ -54,7 +56,7 @@ class DataIngestionBase(CompositionBase):
     def raw_vault_to_raw_table_phrase(
         self,
         movement_parameters: TimePartitionedDataIngestionMovementParameters,
-        gcs_partition,
+        storage_partition,
     ):
         source_uri_prefix = (
             f"{self.config.environment.raw_vault_bucket}/"
@@ -63,7 +65,7 @@ class DataIngestionBase(CompositionBase):
         load_motif = self.load_raw_vault_to_raw_table_motif(
             connection_id=self.config.environment.warehouse_connection_id,
             source_uri_prefix=source_uri_prefix,
-            storage_partition=gcs_partition,
+            storage_partition=storage_partition,
             destination_partition=movement_parameters.data_partitioning.destination_partition,
             table_definition=movement_parameters.raw_table_definition,
         )

@@ -87,7 +87,7 @@ def local_path(uri: str) -> str:
     if "://" in path:
         raise ValueError(
             f"{uri} is not local: set {STORAGE_ROOT_VARIABLE} (debussy run "
-            "--storage-root) to read Cloud Storage URIs from a directory"
+            "--storage-root) to read cloud storage URIs from a directory"
         )
     return path
 

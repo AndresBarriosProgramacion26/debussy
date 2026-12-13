@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.11.5"
 resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy' and sys_platform == 'win32'",
@@ -2281,6 +2281,7 @@ airflow-aws = [
     { name = "apache-airflow-providers-amazon" },
     { name = "apache-airflow-providers-common-sql" },
     { name = "apache-airflow-providers-standard" },
+    { name = "boto3" },
     { name = "soupsieve" },
 ]
 airflow-azure = [
@@ -2288,6 +2289,8 @@ airflow-azure = [
     { name = "apache-airflow-providers-common-sql" },
     { name = "apache-airflow-providers-microsoft-azure" },
     { name = "apache-airflow-providers-standard" },
+    { name = "azure-identity" },
+    { name = "azure-storage-file-datalake" },
 ]
 airflow-gcp = [
     { name = "apache-airflow" },
@@ -2326,6 +2329,13 @@ airflow-sftp = [
     { name = "apache-airflow-providers-sftp" },
     { name = "apache-airflow-providers-standard" },
     { name = "paramiko" },
+]
+aws = [
+    { name = "boto3" },
+]
+azure = [
+    { name = "azure-identity" },
+    { name = "azure-storage-file-datalake" },
 ]
 dbt = [
     { name = "dbt-bigquery" },
@@ -2374,9 +2384,12 @@ requires-dist = [
     { name = "apache-airflow-providers-postgres", marker = "extra == 'airflow-postgresql'" },
     { name = "apache-airflow-providers-sftp", marker = "extra == 'airflow-sftp'" },
     { name = "apache-airflow-providers-standard", marker = "extra == 'airflow'" },
+    { name = "azure-identity", marker = "extra == 'azure'", specifier = ">=1.15" },
+    { name = "azure-storage-file-datalake", marker = "extra == 'azure'", specifier = ">=12.14" },
+    { name = "boto3", marker = "extra == 'aws'", specifier = ">=1.34" },
     { name = "dbt-bigquery", marker = "extra == 'dbt'" },
-    { name = "debussy", extras = ["airflow"], marker = "extra == 'airflow-aws'" },
-    { name = "debussy", extras = ["airflow"], marker = "extra == 'airflow-azure'" },
+    { name = "debussy", extras = ["airflow", "aws"], marker = "extra == 'airflow-aws'" },
+    { name = "debussy", extras = ["airflow", "azure"], marker = "extra == 'airflow-azure'" },
     { name = "debussy", extras = ["airflow", "gcp"], marker = "extra == 'airflow-gcp'" },
     { name = "debussy", extras = ["airflow", "mssql"], marker = "extra == 'airflow-mssql'" },
     { name = "debussy", extras = ["airflow", "mysql"], marker = "extra == 'airflow-mysql'" },
@@ -2402,7 +2415,7 @@ requires-dist = [
     { name = "sqlalchemy", specifier = ">=2.0,<3" },
     { name = "yaml-env-var-parser" },
 ]
-provides-extras = ["airflow", "gcp", "airflow-gcp", "dbt", "mysql", "airflow-mysql", "postgresql", "airflow-postgresql", "mssql", "actian", "actian-jdbc", "airflow-mssql", "airflow-aws", "airflow-azure", "nocloud", "spark", "sftp", "airflow-sftp"]
+provides-extras = ["airflow", "gcp", "airflow-gcp", "dbt", "mysql", "airflow-mysql", "postgresql", "airflow-postgresql", "mssql", "actian", "actian-jdbc", "airflow-mssql", "aws", "azure", "airflow-aws", "airflow-azure", "nocloud", "spark", "sftp", "airflow-sftp"]
 
 [package.metadata.requires-dev]
 dev = [

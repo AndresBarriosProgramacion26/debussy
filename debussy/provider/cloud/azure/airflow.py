@@ -1,6 +1,8 @@
 """Azure Blob Storage and Data Lake Storage Gen2 on Airflow: the hooks of
 Debussy's own operators for ``wasbs://`` and ``abfss://`` URIs, with the
-Microsoft Azure provider (``debussy[airflow-azure]``). The only module of
+Microsoft Azure provider (``debussy[airflow-azure]``), and the ADLS client of
+an Airflow connection for the local functions
+(``debussy.provider.cloud.azure.credentials``). The only module of
 ``debussy.provider.cloud.azure`` that imports Airflow; see
 ``debussy.provider.cloud.gcp.airflow`` for why the Airflow side of a cloud is a
 module of its own."""
@@ -67,6 +69,41 @@ def adls_upload(local_path: str, uri: str, conn_id: str | None) -> None:
     _adls_hook(conn_id).upload_file(file_system, path, local_path, overwrite=True)
 
 
+def service_client(conn_id: str):
+    """The ``DataLakeServiceClient`` of the Airflow connection ``conn_id``
+    (``AzureDataLakeStorageV2Hook``): the storage account is the
+    connection's."""
+    return _adls_hook(conn_id).get_conn()
+
+
+def _storage():
+    from debussy.provider.cloud.azure import storage
+
+    return storage
+
+
+def adls_read(uri: str, conn_id: str | None) -> bytes:
+    """The bytes of a Data Lake Storage Gen2 file."""
+    return _storage().download(uri, conn_id)
+
+
+def adls_list(pattern: str, conn_id: str | None) -> list[str]:
+    """The files matching ``<folder>/<glob>``, sorted."""
+    return _storage().list_objects(pattern, conn_id)
+
+
+def adls_replace_directory(
+    uri: str, file_name: str, data: bytes, conn_id: str | None
+) -> str:
+    """Replace the folder ``uri`` with one file. Returns its URI."""
+    return _storage().replace_prefix(uri, file_name, data, conn_id)
+
+
+def adls_delete_directory(uri: str, conn_id: str | None) -> None:
+    """Delete the folder ``uri``."""
+    _storage().delete_prefix(uri, conn_id)
+
+
 #: Storage type -> its operations with the provider's hook (see
 #: ``debussy.orchestrator.airflow.operators.storages``).
 STORAGES = {
@@ -80,6 +117,10 @@ STORAGES = {
         "schemes": ("abfs", "abfss"),
         "download": adls_download,
         "upload": adls_upload,
+        "read": adls_read,
+        "list": adls_list,
+        "replace_directory": adls_replace_directory,
+        "delete_directory": adls_delete_directory,
         "provider": PROVIDER_PACKAGE,
     },
 }
