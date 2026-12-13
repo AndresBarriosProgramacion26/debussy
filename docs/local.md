@@ -111,6 +111,27 @@ Locally the connection id selects the credentials:
 
 - Otherwise Application Default Credentials (`gcloud auth application-default login` or `GOOGLE_APPLICATION_CREDENTIALS`), with the project from `GOOGLE_CLOUD_PROJECT` or the credentials.
 
+## AWS and Azure
+
+The platform may also be AWS or Azure: the environment's `platform` names the cloud of every bucket, and bucket values carry no scheme.
+
+```yaml
+platform: {type: aws, connection_id: aws_debussy, region: us-east-1}
+# buckets: my-company-debussy/raw_vault -> s3://my-company-debussy/raw_vault
+
+platform: {type: azure, connection_id: azure_debussy, account: mystorageaccount}
+# buckets: debussy/raw_vault (container/path) -> abfss://debussy@mystorageaccount.dfs.core.windows.net/raw_vault
+```
+
+S3 runs with boto3 (`debussy[aws]`, `debussy.provider.cloud.aws`) and ADLS Gen2 (a storage account with hierarchical namespace) with the Azure libraries (`debussy[azure]`, `debussy.provider.cloud.azure`). On Airflow the connection id is an `aws` or `adls` Airflow connection (`debussy[airflow-aws]`, `debussy[airflow-azure]`). Locally it selects:
+
+- `DEBUSSY__AWS__<CONN_ID>`: a JSON object with any of `aws_access_key_id`, `aws_secret_access_key`, `aws_session_token`, `profile_name`, `region_name` and `endpoint_url`; otherwise boto3's default chain (`AWS_*` variables, `~/.aws`, the instance role).
+- `DEBUSSY__AZURE__<CONN_ID>`: a JSON object with `account_key`, `sas_token`, or a service principal (`tenant_id`, `client_id`, `client_secret`); otherwise `DefaultAzureCredential` (`az login`, a managed identity).
+
+BigQuery reads only Cloud Storage, so an AWS or Azure platform needs another warehouse: [Actian](#the-actian-warehouse) reads all three, and DuckDB runs locally. Spark jobs run with the `local` runner for now (EMR comes next); it adds Hadoop's `hadoop-aws` or `hadoop-azure` package, matching the installed PySpark, and passes the credentials in its environment (S3) or in a properties file only you can read (ADLS; `DefaultAzureCredential` has no Hadoop equivalent, so give it a key, a SAS token or a service principal). `debussy env create` creates S3 buckets with the staged credentials' expiry rule and ADLS containers; on Azure the expiry rule is a storage account setting (lifecycle management, prefix `<staging folder>/debussy/credentials/`), which `env check` reports as missing.
+
+Other clouds of a multi-cloud company go under `providers`, by a name you choose (`partner_aws: {type: aws, connection_id: aws_partner}`): they never hold the platform's buckets, and a URI of their storage (`s3://partner/in`) uses their connection.
+
 ## The warehouse
 
 Motifs describe their tables, loads, queries and extracts as warehouse actions (`warehouse.create_table`, `warehouse.update_table`, `warehouse.load`, `warehouse.query`, `warehouse.extract`) with neutral params (`debussy.core.contracts.actions.warehouse`). The warehouse they run on is the environment's `warehouse` (`warehouse: {type: duckdb}` in the environment YAML, or `ConfigEnvironment(warehouse=Warehouse(type=...))` in Python):
@@ -123,7 +144,7 @@ Without one, a local run uses DuckDB, with the file `.debussy/local/data/warehou
 
 - `bigquery` builds the BigQuery requests: on Airflow the Google provider's operators, locally the client libraries.
 - `duckdb` runs DuckDB SQL on a database file (`debussy.provider.cloud.nocloud.duckdb.warehouse`), `.debussy/local/data/warehouse.duckdb` unless `--warehouse FILE` names another one. `--warehouse` also picks DuckDB over the environment's warehouse. On Airflow, DuckDB declares no operators, so its actions run in the task with `DebussyActionOperator`; a DuckDB file takes one writer at a time, so keep it for development.
-- `actian` runs Actian SQL on the Actian Data Platform Warehouse or the Actian Analytics Engine (`debussy.provider.platform.actian.data_platform.warehouse`), over the connection of a provider of type `actian` (ODBC or JDBC, as [Ingres sources](#rdbms-ingestion-with-pandas)); see [the Actian warehouse](#the-actian-warehouse).
+- `actian` runs Actian SQL on the Actian Data Platform Warehouse or the Actian Analytics Engine (`debussy.provider.platform.actian.data_platform.warehouse`), over the warehouse's own `connection_id` (ODBC or JDBC, as [Ingres sources](#rdbms-ingestion-with-pandas)); see [the Actian warehouse](#the-actian-warehouse).
 
 Each provider declares the warehouses it implements, so adding one (Redshift, Snowflake...) needs no change to the core or the orchestrators: `debussy.provider.routing.warehouse` explains the steps.
 
@@ -131,20 +152,21 @@ The SQL of a pipeline is written in its warehouse's dialect: a reverse ETL `extr
 
 ### The Actian warehouse
 
-Storage stays with the cloud provider. The warehouse is a service of its own, so it gives its own connection instead of pointing to a provider ([`examples/environment_actian.yaml`](../examples/environment_actian.yaml)):
+The buckets stay on the platform: Cloud Storage, S3 or ADLS Gen2. The warehouse is a service of its own, so it gives its own connection ([`examples/environment_actian.yaml`](../examples/environment_actian.yaml)):
 
 ```yaml
-providers:
-  main: {type: gcp, connection_id: google_cloud_debussy, project: my-gcp-project}
+platform: {type: gcp, connection_id: google_cloud_debussy, project: my-gcp-project}
+# or {type: aws, connection_id: aws_debussy, region: us-east-1}
+# or {type: azure, connection_id: azure_debussy, account: mystorageaccount}
 warehouse: {type: actian, connection_id: actian_warehouse, catalog: my-database}
 ```
 
-`actian_warehouse` is a connection id (locally `DEBUSSY__CONNECTION__ACTIAN_WAREHOUSE`, on Airflow an Airflow connection with the keys of `debussy.provider.platform.actian.connection` in its extra) or a secret URI. The catalog is the database; schemas are the layers' datasets (`debussy env create` creates them). `DEBUSSY__PROJECT` comes from the storage provider.
+`actian_warehouse` is a connection id (locally `DEBUSSY__CONNECTION__ACTIAN_WAREHOUSE`, on Airflow an Airflow connection with the keys of `debussy.provider.platform.actian.connection` in its extra) or a secret URI. The catalog is the database; schemas are the layers' datasets (`debussy env create` creates them). `DEBUSSY__PROJECT` comes from the platform (none on AWS and Azure).
 
 - Tables: `STRING` columns are `VARCHAR(4000)`, `TIMESTAMP` is `TIMESTAMP WITH TIME ZONE`; nested and repeated columns are not supported. Actian partitions by hash, so a table's time partitioning is kept in the schema's `debussy_partitioning` table, and a load into a partition first deletes that time range.
-- Loads: the warehouse reads the raw vault's Parquet files itself, through a temporary external table (`CREATE EXTERNAL TABLE ... USING SPARK`); the Hive partition values of the path become constants. It needs read access to the bucket: on the Actian Data Platform, give the warehouse's cloud storage credentials access to the raw vault bucket.
+- Loads: the warehouse reads the raw vault's Parquet files itself, through a temporary external table (`CREATE EXTERNAL TABLE ... USING SPARK`, with `REFERENCE` `gs://...`, `s3a://...` for S3, or `abfss://...`); the Hive partition values of the path become constants. It needs read access to the bucket: on the Actian Data Platform, give the warehouse's cloud storage credentials access to the raw vault bucket.
 - Queries are Actian SQL (`CURRENT_TIMESTAMP`, not `now()`).
-- Extracts read the rows over the connection and write the files with the storage provider's credentials (`DEBUSSY__STORAGE_CONNECTION_ID`), as BigQuery shards them (`<name>-000000000000.parquet`), 100,000 rows per file.
+- Extracts read the rows over the connection and write the files with the platform's credentials (`DEBUSSY__STORAGE_CONNECTION_ID`), as BigQuery shards them (`<name>-000000000000.parquet`), 100,000 rows per file.
 - On Airflow, no provider has Actian operators: the actions run in the task (`DebussyActionOperator`), so the workers need the driver (the Actian Client for ODBC, or Java for JDBC). On Cloud Composer neither can be installed; run Actian pipelines locally or on an Airflow you manage.
 - dbt transformations on Actian are not supported yet.
 
@@ -175,10 +197,9 @@ With `engine: spark`, the extraction runs as a Spark job: `debussy/engine/spark/
 # environment.yaml
 engines:
   spark:
-    provider: main
-    runner: dataproc            # dataproc, dataproc_serverless or local; default: the provider's
-    staging_bucket: gs://my-gcp-project-debussy/staging
-    artifact_bucket: gs://my-gcp-project-debussy/artifacts
+    runner: dataproc            # dataproc, dataproc_serverless or local; default: the platform's
+    staging_bucket: my-gcp-project-debussy/staging
+    artifact_bucket: my-gcp-project-debussy/artifacts
     options: {}                 # the runner's settings shared by every pipeline
 ```
 
@@ -266,18 +287,18 @@ engine:
 
 The last task of a `reverse_etl_warehouse_to_storage` pipeline (`storage.to_storage`) copies the exported file to its destination. The movement's `destination_type` is:
 
-| `destination_type` | `destination_uri` | Airflow (Google provider) | Credentials |
+| `destination_type` | `destination_uri` | Airflow (from Cloud Storage) | Credentials |
 | --- | --- | --- | --- |
 | `gcs` | the object, `gs://<bucket>/<name>` | `GCSToGCSOperator` | `destination_connection_id`, which must also read the exported file |
-| `sftp` | the remote folder; the file keeps its name | `GCSToSFTPOperator` (`debussy[airflow-sftp]`) | the warehouse connection (`warehouse_connection_id`) reads, `destination_connection_id` is the SFTP connection |
-| `local` | a file path on the machine that runs the task | `GCSToLocalFilesystemOperator` | the warehouse connection (`warehouse_connection_id`) reads |
-| `s3` | the folder `s3://<bucket>/<folder>`; the file keeps its name | `GCSToS3Operator` (`debussy[airflow-aws]`) | the warehouse connection (`warehouse_connection_id`) reads, `destination_connection_id` is the AWS connection |
-| `azure_blob` | the folder `wasbs://<container>@<account>.blob.core.windows.net/<folder>`; the file keeps its name | `GCSToAzureBlobStorageOperator` (`debussy[airflow-azure]`) | the warehouse connection (`warehouse_connection_id`) reads, `destination_connection_id` is the Azure Blob Storage connection |
-| `adls` | the folder `abfss://<file system>@<account>.dfs.core.windows.net/<folder>`; the file keeps its name | `StorageToStorageOperator` (`debussy[airflow-azure]`) | the warehouse connection (`warehouse_connection_id`) reads, `destination_connection_id` is the Azure Data Lake Storage Gen2 connection |
+| `sftp` | the remote folder; the file keeps its name | `GCSToSFTPOperator` (`debussy[airflow-sftp]`) | the platform's storage connection reads, `destination_connection_id` is the SFTP connection |
+| `local` | a file path on the machine that runs the task | `GCSToLocalFilesystemOperator` | the platform's storage connection reads |
+| `s3` | the folder `s3://<bucket>/<folder>`; the file keeps its name | `GCSToS3Operator` (`debussy[airflow-aws]`) | the platform's storage connection reads, `destination_connection_id` is the AWS connection |
+| `azure_blob` | the folder `wasbs://<container>@<account>.blob.core.windows.net/<folder>`; the file keeps its name | `GCSToAzureBlobStorageOperator` (`debussy[airflow-azure]`) | the platform's storage connection reads, `destination_connection_id` is the Azure Blob Storage connection |
+| `adls` | the folder `abfss://<file system>@<account>.dfs.core.windows.net/<folder>`; the file keeps its name | `StorageToStorageOperator` (`debussy[airflow-azure]`) | the platform's storage connection reads, `destination_connection_id` is the Azure Data Lake Storage Gen2 connection |
 
-Where no provider has a transfer operator (`adls`), Debussy's `StorageToStorageOperator` copies the file with the providers' hooks: it downloads it with the source's hook and uploads it with the destination's. It copies between any two of Cloud Storage, S3, Azure Blob Storage, Azure Data Lake Storage Gen2, SFTP and a local path.
+Where no provider has a transfer operator (`adls`, or any destination when the platform is AWS or Azure, so the exported file is not in Cloud Storage), Debussy's `StorageToStorageOperator` copies the file with the providers' hooks: it downloads it with the source's hook and uploads it with the destination's. It copies between any two of Cloud Storage, S3, Azure Blob Storage, Azure Data Lake Storage Gen2, SFTP and a local path.
 
-`s3`, `azure_blob` and `adls` run on Airflow only for now (`debussy validate` says so). Locally it is `debussy.provider.routing.storage.copy_file`: Cloud Storage copies run in Cloud Storage (or under the storage root with no cloud), and SFTP uploads use paramiko (`debussy[sftp]`). The SFTP connection is a JSON object with the keys of Airflow's SSH connections: `host`, `port`, `user`, `password`, and optionally `private_key`, `private_key_passphrase`, `key_file` and `no_host_key_check` (by default the host must be in the system's known hosts):
+`azure_blob` runs on Airflow only for now (`debussy validate` says so). Locally it is `debussy.provider.routing.storage.copy_file`: Cloud Storage and S3 copies run in the cloud (or under the storage root with no cloud), S3 and ADLS uploads use boto3 (`debussy[aws]`) and the ADLS Gen2 library (`debussy[azure]`), and SFTP uploads use paramiko (`debussy[sftp]`). The SFTP connection is a JSON object with the keys of Airflow's SSH connections: `host`, `port`, `user`, `password`, and optionally `private_key`, `private_key_passphrase`, `key_file` and `no_host_key_check` (by default the host must be in the system's known hosts):
 
 ```bash
 export DEBUSSY__CONNECTION__PARTNER_SFTP='{"host": "sftp.example.com", "user": "etl", "password": "..."}'

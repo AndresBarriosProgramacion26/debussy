@@ -87,8 +87,17 @@ def create_schema(catalog: str, schema: str, connection_id=None, location=None) 
 
 
 # -- tables ---------------------------------------------------------------
+def reference(uri: str) -> str:
+    """A storage URI as the warehouse's Spark-based external tables read it:
+    S3 through Hadoop's S3A (``s3://`` -> ``s3a://``); ``gs://`` and
+    ``abfss://`` as they are."""
+    if uri.startswith("s3://"):
+        return "s3a://" + uri[len("s3://") :]
+    return uri
+
+
 def _external_reference(external: dict) -> str:
-    return external["source_uri_prefix"].rstrip("/") + "/"
+    return reference(external["source_uri_prefix"].rstrip("/") + "/")
 
 
 def create_table(
@@ -234,7 +243,7 @@ def load(
         cursor.execute(
             f"CREATE EXTERNAL TABLE {table_name(schema, staging)} "
             f"({db.definition(file_columns)}) USING SPARK WITH "
-            f"REFERENCE={db.literal(source_uri)}, FORMAT='parquet'"
+            f"REFERENCE={db.literal(reference(source_uri))}, FORMAT='parquet'"
         )
         try:
             targets, values = [], []

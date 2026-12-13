@@ -13,7 +13,7 @@ debussy migrate dags/ --write    # apply it
 debussy migrate dags/ --check    # in CI: exit 1 while something would change
 ```
 
-It does the YAML steps of sections 3 to 5 and 7 for you, keeping comments: `composition_type` and `os_env_prefix` from each `airflow_easy_setup` DAG file, `dag_parameters` to `pipeline`, `schedule_interval`, the shared keys of section 5 (`movements`, `engine`, `source`, `pipeline.description`), the Airflow 3 template names, `DEBUSSY_CONCERT__` variables (in table schemas and dbt files too), `gs://${DEBUSSY__..._BUCKET}`, `secret_manager_uri` and `dataproc_config`, the old reverse ETL types, and the environment file in the flat layout (whose comments are lost). It deletes the `airflow_easy_setup` DAG files and writes one loader, `debussy_dags.py`. Pass `--dags-folder` if the folder you give is not the one `${DEBUSSY_CONCERT__DAGS_FOLDER}` stood for.
+It does the YAML steps of sections 3 to 5 and 7 for you, keeping comments: `composition_type` and `os_env_prefix` from each `airflow_easy_setup` DAG file, `dag_parameters` to `pipeline`, `schedule_interval`, the shared keys of section 5 (`movements`, `engine`, `source`, `pipeline.description`), the Airflow 3 template names, `DEBUSSY_CONCERT__` variables (in table schemas and dbt files too), `gs://${DEBUSSY__..._BUCKET}`, `secret_manager_uri` and `dataproc_config`, `gcs_partition_schema` (now `storage_partition_schema`), the old reverse ETL types, and the environment file in the flat layout (whose comments are lost). It deletes the `airflow_easy_setup` DAG files and writes one loader, `debussy_dags.py`. Pass `--dags-folder` if the folder you give is not the one `${DEBUSSY_CONCERT__DAGS_FOLDER}` stood for.
 
 What it leaves by hand, and lists: Python code that imports `debussy_concert` (section 6), Airflow 2 template names with no exact replacement, and partitions named after `logical_date` (section 5). Commit before running it with `--write`, so that `git diff` shows the result.
 
@@ -60,32 +60,30 @@ pip install "debussy[airflow-gcp,dbt]"      # add airflow-mysql or airflow-sftp 
 
 Update the YAML files too: environment variables are read from them, for example in `raw_table_definition` paths.
 
-The environment YAML groups its keys by provider, warehouse, layer and engine. Loading a file in the old flat layout fails with a message that prints the same values in the new layout, ready to paste:
+The environment YAML groups its keys by platform, warehouse, layer and engine. Loading a file in the old flat layout fails with a message that prints the same values in the new layout, ready to paste (`debussy migrate` converts it too):
 
 ```yaml
-providers:
-  main:
-    type: gcp
-    connection_id: google_cloud_debussy   # was data_lakehouse_connection_id
-    project: my-project
-    region: us-central1
-    zone: us-central1-a
+platform:
+  type: gcp
+  connection_id: google_cloud_debussy   # was data_lakehouse_connection_id
+  project: my-project
+  region: us-central1
+  zone: us-central1-a
 warehouse:
-  type: bigquery                          # new: bigquery or duckdb
-  provider: main
+  type: bigquery                        # new: bigquery, actian or duckdb
 layers:
   transient: {landing_bucket: my-landing-bucket}
   raw: {raw_vault_bucket: my-raw-vault-bucket, raw_dataset: raw}
   clean: {trusted_dataset: trusted}
   reverse_etl: {reverse_etl_dataset: reverse_etl, temp_dataset: temp, reverse_etl_bucket: my-bucket}
 engines:
-  spark: {provider: main, staging_bucket: my-staging-bucket, artifact_bucket: my-artifact-bucket}
+  spark: {staging_bucket: my-staging-bucket, artifact_bucket: my-artifact-bucket}
 ```
 
 - `raw_vault_dataset` is gone, with the external table and MERGE phrase that used it (it had no MERGE implementation).
 - The Spark keys (`staging_bucket`, `artifact_bucket`) are needed only by pipelines that use the Spark engine (Dataproc).
-- Buckets may be written as URIs (`gs://bucket/prefix`); a value without a scheme gets the provider's scheme.
-- Table names are `<catalog>.<schema>.<table>`. On BigQuery the catalog is the provider's `project` unless `warehouse.catalog` names another one.
+- `platform` is the cloud of the buckets (`gcp`, `aws` or `azure`). Buckets are written as in 1.x, `bucket/prefix` with no scheme: the platform gives it, and a value with a scheme is an error.
+- Table names are `<catalog>.<schema>.<table>`. On BigQuery the catalog is the platform's `project` unless `warehouse.catalog` names another one.
 - Code reads the keys flat, as before (`environment.raw_dataset`, `environment.project`), and the `DEBUSSY__<KEY>` variables keep their names (`DEBUSSY__PROJECT`, `DEBUSSY__RAW_DATASET`, `DEBUSSY__WAREHOUSE_CONNECTION_ID`). The bucket variables are now URIs (`DEBUSSY__ARTIFACT_BUCKET=gs://my-bucket/artifacts`): replace `gs://${DEBUSSY__ARTIFACT_BUCKET}/path` with `${DEBUSSY__ARTIFACT_BUCKET}/path` in your YAML files.
 - To start a new file instead of converting one, run `debussy init`.
 - Without a warehouse, a local run uses a local DuckDB file with a warning, and an Airflow DAG fails to build.

@@ -148,7 +148,7 @@ movements:
     extraction_query: SELECT 'dado' as data, TIMESTAMP '{{ logical_date }}' as airflow_logical_date
     extract_connection_id: google_cloud_debussy
     data_partitioning:
-      gcs_partition_schema: _load_flag=full/_ts_window_start=0001-01-01 00:00:00/_ts_window_end=9999-01-01 00:00:00/_logical_ts=1970-01-01/_ingestion_ts={{ run_start }}
+      storage_partition_schema: _load_flag=full/_ts_window_start=0001-01-01 00:00:00/_ts_window_end=9999-01-01 00:00:00/_logical_ts=1970-01-01/_ingestion_ts={{ run_start }}
       destination_partition: 1970
 ```
 
@@ -229,7 +229,7 @@ composition = ConfigRdbmsDataIngestion(
                 ]
             },
             data_partitioning={
-                "gcs_partition_schema": "_load_flag=incr/_logical_ts={{ logical_date }}",
+                "storage_partition_schema": "_load_flag=incr/_logical_ts={{ logical_date }}",
                 "destination_partition": "{{ logical_date.strftime('%Y%m%d') }}",
             },
         )
@@ -251,16 +251,17 @@ The package is now `debussy` and Airflow is no longer a mandatory dependency. Ru
 Each deployment has one environment file that says where the data lives, so pipelines never hard-code bucket or dataset names. Debussy is opinionated about the layers: it follows the **TRACER** model, four inbound layers (Transient, Raw, Clean, Enhanced) and one outbound layer (Reverse ETL).
 
 ```yaml
-providers:
-  main: {type: gcp, connection_id: google_cloud_debussy, project: my-project, region: us-central1}
-warehouse: {type: bigquery, provider: main}   # or duckdb
+platform: {type: gcp, connection_id: google_cloud_debussy, project: my-project, region: us-central1}
+warehouse: {type: bigquery}   # or actian, duckdb
 layers:
-  transient:   {landing_bucket: gs://my-bucket/landing}
-  raw:         {raw_vault_bucket: gs://my-bucket/raw_vault, raw_dataset: debussy_raw}
+  transient:   {landing_bucket: my-bucket/landing}
+  raw:         {raw_vault_bucket: my-bucket/raw_vault, raw_dataset: debussy_raw}
   clean:       {trusted_dataset: debussy_trusted}
   enhanced:    {refined_dataset: debussy_refined}
-  reverse_etl: {reverse_etl_dataset: debussy_reverse_etl, temp_dataset: debussy_temp, reverse_etl_bucket: gs://my-bucket/reverse_etl}
+  reverse_etl: {reverse_etl_dataset: debussy_reverse_etl, temp_dataset: debussy_temp, reverse_etl_bucket: my-bucket/reverse_etl}
 ```
+
+`platform` is the cloud the data platform runs on: `gcp`, `aws` or `azure` (with its storage `account`). Every bucket lives there, so bucket values have no scheme (`gs://`, `s3://`, `abfss://` come from the platform), and the warehouse must read it: BigQuery needs `gcp`, Actian reads all three. Leave `platform` out to run with no cloud (local folders and DuckDB). Other clouds of a multi-cloud company, where sources live or reverse ETL delivers, go under `providers`.
 
 `debussy init` writes this file for you, asking for each value with a default, and `debussy env check` / `debussy env create` check the buckets and datasets it names and create the missing ones after asking. Pipelines read the values as `${DEBUSSY__<KEY>}` (`${DEBUSSY__PROJECT}`, `${DEBUSSY__RAW_VAULT_BUCKET}`...), so the examples run on your project with no other change.
 

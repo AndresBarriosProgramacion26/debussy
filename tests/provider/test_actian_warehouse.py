@@ -307,3 +307,10 @@ def test_query_truncates_only_its_partition(database, monkeypatch):
         partition="20060215",
     )
     assert calls == [("reverse_etl", "films", "20060215", "truncate")]
+
+
+def test_external_tables_read_s3_through_s3a():
+    assert warehouse.reference("s3://lake/raw/*.parquet") == "s3a://lake/raw/*.parquet"
+    assert warehouse.reference("gs://lake/raw/") == "gs://lake/raw/"
+    uri = "abfss://lake@acct.dfs.core.windows.net/raw/"
+    assert warehouse.reference(uri) == uri
