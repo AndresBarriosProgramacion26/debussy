@@ -172,6 +172,10 @@ select = [
 "debussy/provider/cloud/nocloud/duckdb/tables.py" = ["S608"]
 "debussy/provider/platform/actian/data_platform/sql.py" = ["S608"]
 "debussy/provider/platform/actian/data_platform/warehouse.py" = ["S608"]
+# AutoAddPolicy only when the connection sets no_host_key_check, like Airflow's
+# SFTP hook; otherwise the system's known hosts decide. Kept out of the file, so
+# the line stays as it was.
+"debussy/provider/transfer/sftp/__init__.py" = ["S507"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["debussy", "tests"]
