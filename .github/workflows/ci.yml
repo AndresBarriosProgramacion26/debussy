@@ -41,7 +41,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.11", "3.13"]
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
     steps:
       - uses: actions/checkout@v7
 
@@ -180,10 +180,10 @@ jobs:
 
       - name: Install Airflow (pinned), DuckDB and PySpark
         run: |
-          uv venv --python 3.13 .venv
+          uv venv --python 3.14 .venv
           echo "VIRTUAL_ENV=$PWD/.venv" >> "$GITHUB_ENV"
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
-          uv pip install -r ci/requirements-ci-3.13.txt
+          uv pip install -r ci/requirements-ci-3.14.txt
           uv pip install -e ".[nocloud,spark]"
 
       - name: Run the SQLite and DuckDB cases on both orchestrators

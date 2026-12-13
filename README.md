@@ -79,7 +79,7 @@ The [architecture section of the wiki](https://github.com/debussy-labs/debussy/w
 
 ## Quick Start
 
-Debussy's core requires Python 3.11.5+. The Airflow orchestrator requires Apache Airflow 3.4+ (`>=3.4,<4`). Since the Airflow integrations are currently GCP-based, we recommend deploying to [Cloud Composer](https://cloud.google.com/composer).
+Debussy's core requires Python 3.11.5+. The Airflow orchestrator requires Apache Airflow 3.4+ (`>=3.4,<4`). Airflow 3.4 supports Python 3.11 to 3.14 and excludes 3.15, so the Airflow extras (`airflow-*`) need Python 3.14 or earlier for now. The core and the `nocloud` extra do not depend on Airflow. Since the Airflow integrations are currently GCP-based, we recommend deploying to [Cloud Composer](https://cloud.google.com/composer).
 
 To get started:
 

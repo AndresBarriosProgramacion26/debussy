@@ -30,6 +30,6 @@ git diff tests/characterization/snapshots
 ## Environment
 
 The snapshots describe the DAGs built on Airflow 3.4, and must be identical on
-every Python version tested in CI (3.11 and 3.13). The CI environments are
+every Python version tested in CI (3.11 to 3.14). The CI environments are
 pinned in `ci/requirements-ci-<python>.txt`; regenerate them with
 `ci/compile.sh` after changing `ci/requirements-ci.in`.

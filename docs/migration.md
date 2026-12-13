@@ -19,7 +19,7 @@ What it leaves by hand, and lists: Python code that imports `debussy_concert` (s
 
 ## 1. Python and Airflow versions
 
-Debussy 2.0 needs Python 3.11.5 or later and Airflow 3.4 or later (below 4). Python 3.11.0 to 3.11.4 are not supported because of vulnerabilities in `soupsieve`; see the changelog. On Cloud Composer, use a Composer 3 environment that runs Airflow 3.
+Debussy 2.0 needs Python 3.11.5 or later and Airflow 3.4 or later (below 4). Python 3.11.0 to 3.11.4 are not supported because of vulnerabilities in `soupsieve`; see the changelog. Airflow 3.4 supports Python 3.11 to 3.14 and excludes 3.15, so the Airflow extras need Python 3.14 or earlier for now. On Cloud Composer, use a Composer 3 environment that runs Airflow 3.
 
 ## 2. Install the new package
 
