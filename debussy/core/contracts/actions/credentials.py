@@ -1,5 +1,7 @@
-"""The staged credentials actions: hand a source's credentials to a job that
-runs outside the orchestrator (a Spark job), then remove them.
+"""The staged credentials actions.
+
+They hand a source's credentials to a job that runs outside the orchestrator (a Spark
+job), then remove them.
 
 ``credentials.stage``
     Resolve ``connection`` (a secret URI or a connection id) and write it,

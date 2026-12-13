@@ -71,8 +71,9 @@ def _movements(config: dict, shape: YamlShape, where: str) -> None:
 
 
 def engine_fields(engine, shape: YamlShape, where: str = "") -> dict:
-    """The config fields of an ``engine`` value: its engine key, and
-    ``<name>_config`` for an engine that takes settings.
+    """The config fields of an ``engine`` value.
+
+    They are its engine key, and ``<name>_config`` for an engine that takes settings.
     """
     if isinstance(engine, str):
         engine = {"type": engine}
@@ -166,8 +167,9 @@ def _description(config: dict, where: str) -> None:
 
 
 def normalize(config: dict, shape: YamlShape, source: str = "") -> dict:
-    """Turn a loaded pipeline YAML's shared keys into the config class's own
-    names, in place, and build its ``pipeline``.
+    """Turn a loaded pipeline YAML's shared keys into the config class's own names.
+
+    It works in place, and builds the ``pipeline``.
     """
     where = f"{source}: " if source else ""
     _description(config, where)
@@ -182,8 +184,9 @@ def normalize(config: dict, shape: YamlShape, source: str = "") -> dict:
 def load_yaml(
     composition_config_file_path, env_file_path, shape: YamlShape
 ) -> tuple[dict, list]:
-    """A pipeline YAML file as config fields, with its environment, and its
-    movements list as written (still to be turned into movement parameters).
+    """A pipeline YAML file as config fields, with its environment.
+
+    The movements list stays as written (still to be turned into movement parameters).
     """
     # The environment first: it exports the DEBUSSY__ variables the YAML uses.
     environment = ConfigEnvironment.load_from_file(env_file_path)

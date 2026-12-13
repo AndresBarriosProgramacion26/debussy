@@ -14,8 +14,9 @@ _TASK_INSTANCE_NAMESPACE = uuid.uuid5(uuid.NAMESPACE_URL, "debussy:task-instance
 
 
 def _aware(value: datetime | None) -> datetime | None:
-    """``value`` with a timezone. A naive datetime is taken as UTC, like
-    Airflow does.
+    """``value`` with a timezone.
+
+    A naive datetime is taken as UTC, like Airflow does.
 
     Plain datetimes print like the pendulum ones Airflow 3 passes to templates
     (``2026-01-02 03:04:05+00:00``), so ``{{ logical_date }}`` renders the same.
@@ -159,8 +160,9 @@ class RunContext:
         return replace(self, results={**self.results, task_id: value})
 
     def template_variables(self, task_name: str | None = None) -> dict:
-        """The names templates can use. ``task_name`` sets ``ti.task_id`` and
-        ``ti.id``.
+        """The names templates can use.
+
+        ``task_name`` sets ``ti.task_id`` and ``ti.id``.
         """
         logical_date = self.logical_date
         ds = logical_date.strftime("%Y-%m-%d")

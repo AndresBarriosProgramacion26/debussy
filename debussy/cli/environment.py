@@ -1,6 +1,4 @@
-"""``debussy init`` and ``debussy env``, and how the CLI finds the environment
-file.
-"""
+"""``debussy init`` and ``debussy env``, and how the CLI finds the environment file."""
 
 import os
 from pathlib import Path
@@ -14,8 +12,9 @@ ENVIRONMENT_FILE_VARIABLE = "DEBUSSY_ENVIRONMENT_FILE"
 
 
 def find_environment_file(pipeline_file: Path) -> Path | None:
-    """The nearest ``environment.yaml`` in the pipeline's folder or a parent,
-    stopping at the current directory when the pipeline is under it.
+    """The nearest ``environment.yaml`` in the pipeline's folder or a parent.
+
+    It stops at the current directory when the pipeline is under it.
     """
     cwd = Path.cwd().resolve()
     folder = pipeline_file.resolve().parent

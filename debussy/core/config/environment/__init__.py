@@ -1,5 +1,6 @@
-"""The environment: the data platform. Where each layer of data lives, on
-which warehouse, and with which cloud's credentials.
+"""The environment: the data platform.
+
+Where each layer of data lives, on which warehouse, and with which cloud's credentials.
 
 Debussy is opinionated about the layers a data platform has. It follows the
 TRACER model: four inbound layers (Transient, Raw, Clean, Enhanced) and one
@@ -53,7 +54,7 @@ compositions and dbt profiles.
 """
 
 import os
-from dataclasses import MISSING, dataclass, field, fields
+from dataclasses import dataclass, field, fields
 from importlib import import_module
 
 from yaml_env_var_parser import load as yaml_load
@@ -72,6 +73,11 @@ from debussy.core.config.environment.migration import (
     is_providers_layout,
     providers_to_platform_yaml,
 )
+from debussy.core.config.environment.parsing import (
+    EnvironmentConfigError,
+    build_section,
+    check_keys,
+)
 from debussy.core.config.environment.settings import EngineSettings
 
 #: The provider type that stands for no platform: its ``STORAGE_SCHEMES``
@@ -81,16 +87,11 @@ NO_PROVIDER = "none"
 NO_CATALOG = "local"
 
 
-class EnvironmentConfigError(ValueError):
-    """An environment that cannot be loaded."""
-
-
 @dataclass(frozen=True)
 class Provider:
-    """A cloud: the ``platform``, or one of the other ``providers``. ``type``
-    is one a provider package declares (``gcp``, ``aws``, ``azure``). Keys a
-    cloud needs beyond these, such as Azure's storage ``account``, go in
-    ``options``.
+    """A cloud: the ``platform``, or one of the other ``providers``.
+
+    ``type`` is one a provider package declares (``gcp``, ``aws``, ``azure``). Keys a cloud needs beyond these, such as Azure's storage ``account``, go in ``options``.
     """
 
     type: str
@@ -103,13 +104,13 @@ class Provider:
 
 @dataclass(frozen=True)
 class Warehouse:
-    """The warehouse the ``warehouse.*`` actions run on
-    (``debussy.provider.routing.warehouse``), and its credentials: a
-    warehouse of the platform's cloud (BigQuery) uses the platform's; a
-    warehouse that is a service of its own (Actian) gives its
-    ``connection_id``. ``catalog`` is the first level of table names
-    (``<catalog>.<schema>.<table>``): a Snowflake database, a Databricks
-    catalog. Left out, it is the platform's project (BigQuery).
+    """The warehouse the ``warehouse.*`` actions run on, and its credentials.
+
+    See ``debussy.provider.routing.warehouse``. A warehouse of the platform's cloud
+    (BigQuery) uses the platform's credentials; a warehouse that is a service of its own
+    (Actian) gives its ``connection_id``. ``catalog`` is the first level of table names
+    (``<catalog>.<schema>.<table>``): a Snowflake database, a Databricks catalog. Left
+    out, it is the platform's project (BigQuery).
     """
 
     type: str
@@ -126,8 +127,9 @@ class TransientLayer:
 
 @dataclass(frozen=True)
 class RawLayer:
-    """Data in a uniform format with its load metadata: the raw vault in
-    storage (full history) and the raw tables in the warehouse.
+    """Data in a uniform format with its load metadata.
+
+    It is the raw vault in storage (full history) and the raw tables in the warehouse.
     """
 
     raw_vault_bucket: str
@@ -150,8 +152,9 @@ class EnhancedLayer:
 
 @dataclass(frozen=True)
 class ReverseEtlLayer:
-    """The outbound layer: query results, their snapshots, and the files
-    delivered to other systems.
+    """The outbound layer.
+
+    It holds query results, their snapshots, and the files delivered to other systems.
     """
 
     reverse_etl_dataset: str
@@ -170,11 +173,12 @@ class Layers:
 
 @dataclass(frozen=True)
 class Engine:
-    """An engine that runs outside the orchestrator's process, such as Spark
-    (``engines.<name>``; the engine packages declare which names exist and
-    which keys each needs, see ``engine_declarations``). Engines that run in
-    the task's process, such as pandas, need no section: a pipeline picks
-    them, and process-wide settings would leak into every other task.
+    """An engine that runs outside the orchestrator's process, such as Spark.
+
+    It is an ``engines.<name>`` section; the engine packages declare which names exist
+    and which keys each needs (see ``engine_declarations``). Engines that run in the
+    task's process, such as pandas, need no section: a pipeline picks them, and
+    process-wide settings would leak into every other task.
 
     ``runner`` is where the jobs run, one of the runners the providers declare
     for the engine; left out, the platform's default. The platform gives the
@@ -306,8 +310,9 @@ class ConfigEnvironment:
     # -- clouds ----------------------------------------------------------
     @property
     def warehouse_provider(self) -> Provider | None:
-        """The cloud whose credentials the warehouse uses: the platform,
-        unless the warehouse has its own connection.
+        """The cloud whose credentials the warehouse uses.
+
+        It is the platform, unless the warehouse has its own connection.
         """
         if self.warehouse is not None and self.warehouse.connection_id:
             return None
@@ -320,8 +325,9 @@ class ConfigEnvironment:
 
     @property
     def warehouse_connection_id(self) -> str | None:
-        """The warehouse's connection, else the platform's (an Airflow
-        connection, or ``DEBUSSY__GCP__<ID>`` locally).
+        """The warehouse's connection, else the platform's.
+
+        It is an Airflow connection, or ``DEBUSSY__GCP__<ID>`` locally.
         """
         if self.warehouse is not None and self.warehouse.connection_id:
             return self.warehouse.connection_id
@@ -334,8 +340,9 @@ class ConfigEnvironment:
 
     @property
     def catalog(self) -> str:
-        """The first level of table names (``<catalog>.<schema>.<table>``):
-        the warehouse's ``catalog``, else the platform's project, else a
+        """The first level of table names (``<catalog>.<schema>.<table>``).
+
+        It is the warehouse's ``catalog``, else the platform's project, else a
         placeholder that DuckDB ignores.
         """
         if self.warehouse is not None and self.warehouse.catalog:
@@ -344,9 +351,10 @@ class ConfigEnvironment:
 
     # -- storage ---------------------------------------------------------
     def storage_uri(self, value: str) -> str:
-        """The URI of a bucket value, ``<bucket>/<path>``, on the platform
-        (``gs://bucket/path``, ``s3://bucket/path``,
-        ``abfss://container@account.dfs.core.windows.net/path``). A local path
+        """The URI of a bucket value, ``<bucket>/<path>``, on the platform.
+
+        Examples: ``gs://bucket/path``, ``s3://bucket/path``,
+        ``abfss://container@account.dfs.core.windows.net/path``. A local path
         (``/data``, ``./data``, ``~/data``) and a URI are used as they are.
         """
         value = value.rstrip("/")
@@ -360,8 +368,9 @@ class ConfigEnvironment:
         return f"{storage_schemes()[kind]}://{value}"
 
     def provider_for_uri(self, uri: str) -> Provider | None:
-        """The cloud of a storage URI, found by its scheme: the platform,
-        else one of the other providers; ``None`` for a local path.
+        """The cloud of a storage URI, found by its scheme.
+
+        It is the platform, else one of the other providers; ``None`` for a local path.
         """
         scheme, separator, _ = uri.partition("://")
         if not separator:
@@ -382,8 +391,9 @@ class ConfigEnvironment:
         return matches[0] if matches else None
 
     def storage_connection_id(self, uri: str) -> str | None:
-        """The connection of the cloud that serves ``uri``, else the
-        warehouse's connection.
+        """The connection of the cloud that serves ``uri``.
+
+        Else it is the warehouse's connection.
         """
         provider = self.provider_for_uri(self.storage_uri(uri))
         if provider is not None:
@@ -426,9 +436,10 @@ class ConfigEnvironment:
 
     # -- engines ---------------------------------------------------------
     def engine(self, name: str) -> "EngineSettings":
-        """The settings of the engine ``name``: its runner, and the
-        platform's project, region, zone and connection. Fails when the
-        environment has no such engine, or its runner needs what the
+        """The settings of the engine ``name``.
+
+        They are its runner, and the platform's project, region, zone and connection.
+        Fails when the environment has no such engine, or its runner needs what the
         environment does not give.
         """
         engine = self.engines.get(name)
@@ -507,7 +518,7 @@ class ConfigEnvironment:
                 "same values in the new layout:\n\n"
                 + providers_to_platform_yaml(env_config)
             )
-        _check_keys(env_config, SECTIONS, source)
+        check_keys(env_config, SECTIONS, source)
         if "layers" not in env_config:
             raise EnvironmentConfigError(f"{source}: layers is required")
         platform = None
@@ -519,11 +530,11 @@ class ConfigEnvironment:
         }
         warehouse = env_config.get("warehouse")
         if isinstance(warehouse, dict):
-            warehouse = _build(Warehouse, warehouse, f"{source}: warehouse")
+            warehouse = build_section(Warehouse, warehouse, f"{source}: warehouse")
         layers_config = env_config["layers"] or {}
-        _check_keys(layers_config, LAYER_NAMES, f"{source}: layers")
+        check_keys(layers_config, LAYER_NAMES, f"{source}: layers")
         layers = {
-            name: _build(
+            name: build_section(
                 LAYER_TYPES[name], layers_config[name], f"{source}: layers.{name}"
             )
             for name in LAYER_NAMES
@@ -534,13 +545,13 @@ class ConfigEnvironment:
                 raise EnvironmentConfigError(f"{source}: layers.{name} is required")
         engines_config = env_config.get("engines") or {}
         declarations = engine_declarations()
-        _check_keys(engines_config, declarations, f"{source}: engines")
+        check_keys(engines_config, declarations, f"{source}: engines")
         engines = {}
         for name, values in engines_config.items():
             if not values:
                 continue
             where = f"{source}: engines.{name}"
-            engines[name] = _build(Engine, values, where)
+            engines[name] = build_section(Engine, values, where)
             missing = [
                 key
                 for key in declarations[name].get("required", ())
@@ -566,29 +577,3 @@ def _provider(values, where: str) -> Provider:
     known = {f.name for f in fields(Provider)} - {"options"}
     options = {k: values.pop(k) for k in list(values) if k not in known}
     return Provider(**values, options=options)
-
-
-def _check_keys(values: dict, allowed, where: str) -> None:
-    if not isinstance(values, dict):
-        raise EnvironmentConfigError(f"{where} must be a mapping")
-    unknown = sorted(values.keys() - set(allowed))
-    if unknown:
-        raise EnvironmentConfigError(
-            f"{where}: unknown keys {', '.join(unknown)} "
-            f"(valid keys: {', '.join(allowed)})"
-        )
-
-
-def _build(cls, values, where: str):
-    values = values or {}
-    names = [f.name for f in fields(cls)]
-    _check_keys(values, names, where)
-    required = [
-        f.name
-        for f in fields(cls)
-        if f.default is MISSING and f.default_factory is MISSING
-    ]
-    missing = [name for name in required if name not in values]
-    if missing:
-        raise EnvironmentConfigError(f"{where}: missing {', '.join(missing)}")
-    return cls(**values)

@@ -1,5 +1,6 @@
-"""``debussy migrate``: a Debussy 1.x project (or a 2.0 pre-release one) in
-the 2.0 form, in place.
+"""``debussy migrate``: a Debussy 1.x or 2.0 pre-release project in the 2.0 form.
+
+It works in place.
 
 * Pipeline YAML files (``pipelines``): ``composition_type`` from their DAG
   file, ``pipeline:`` instead of ``dag_parameters:``, Airflow 3 template
@@ -101,8 +102,9 @@ def _is_flat_environment(text: str) -> bool:
 def migrate_paths(
     paths: list[Path], dags_folder: Path
 ) -> tuple[list[Migrated], list[str]]:
-    """What ``debussy migrate`` changes in ``paths``: the migrated files and
-    the notes that apply to the whole project.
+    """What ``debussy migrate`` changes in ``paths``.
+
+    The migrated files and the notes that apply to the whole project.
     """
     files = list(dict.fromkeys(_files(paths)))
     texts = {}

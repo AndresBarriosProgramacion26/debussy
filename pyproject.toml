@@ -167,10 +167,6 @@ select = [
 ]
 ignore = [
     "D1",    # missing docstrings: not every function needs one
-    # Summaries that run over several lines: ~370 docstrings still to rewrite
-    # (a one-line summary, a blank line, then the rest).
-    "D205",  # blank line after the summary line
-    "D415",  # the first line ends with punctuation
 ]
 
 [tool.ruff.lint.per-file-ignores]
@@ -191,6 +187,15 @@ ignore = [
 # SFTP hook; otherwise the system's known hosts decide. Kept out of the file, so
 # the line stays as it was.
 "debussy/provider/transfer/sftp/__init__.py" = ["S507"]
+
+# Summaries that run over several lines (D205) or lack a final period (D415):
+# the packages below are still to rewrite (one-line summary, a blank line, then
+# the rest). Remove each glob when its package is done.
+"debussy/engine/**" = ["D205", "D415"]
+"debussy/orchestrator/**" = ["D205", "D415"]
+"debussy/pipeline/**" = ["D205", "D415"]
+"debussy/provider/**" = ["D205", "D415"]
+"examples/**" = ["D205", "D415"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"

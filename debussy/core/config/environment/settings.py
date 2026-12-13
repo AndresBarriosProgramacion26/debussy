@@ -5,8 +5,9 @@ from dataclasses import dataclass, field
 
 @dataclass(frozen=True)
 class EngineSettings:
-    """An engine's section with the platform's values filled in and its
-    buckets as URIs (``ConfigEnvironment.engine``).
+    """An engine's section with the platform's values filled in.
+
+    Its buckets are URIs (``ConfigEnvironment.engine``).
     """
 
     runner: str | None

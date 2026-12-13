@@ -1,7 +1,8 @@
-"""Rewrites of Airflow 2 template names and Debussy 1.x variables inside a
-pipeline file's text. Template names change only inside Jinja expressions
-(``{{ ... }}``, also the doubled ``{{{{ ... }}}}`` of reverse ETL queries), so
-a column called ``execution_date`` stays as it is.
+"""Rewrites of Airflow 2 template names and Debussy 1.x variables in a pipeline file.
+
+Template names change only inside Jinja expressions (``{{ ... }}``, also the doubled
+``{{{{ ... }}}}`` of reverse ETL queries), so a column called ``execution_date`` stays
+as it is.
 """
 
 import re
@@ -75,8 +76,9 @@ def removed_names(text: str) -> list[str]:
 def rewrite_variables(
     text: str, yaml_path: Path, dags_folder: Path | None
 ) -> tuple[str, list[str]]:
-    """``${DEBUSSY_CONCERT__...}`` variables and ``gs://`` in front of
-    bucket variables (which are URIs in 2.0).
+    """Rewrite ``${DEBUSSY_CONCERT__...}`` variables, and drop ``gs://`` before bucket ones.
+
+    Bucket variables are URIs in 2.0, so ``gs://`` in front of one is not needed.
     """
     changes: list[str] = []
 

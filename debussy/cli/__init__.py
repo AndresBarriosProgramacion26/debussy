@@ -258,8 +258,9 @@ COMMANDS = {
 
 
 def _show_warning(show):
-    """Prints Debussy's deprecation warnings as one ``debussy: warning:``
-    line, and other warnings as Python does.
+    """Print Debussy's deprecation warnings as one ``debussy: warning:`` line.
+
+    Other warnings print as Python does.
     """
 
     def show_warning(message, category, filename, lineno, file=None, line=None):
