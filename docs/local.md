@@ -127,7 +127,7 @@ Without one, a local run uses DuckDB, with the file `.debussy/local/data/warehou
 
 Each provider declares the warehouses it implements, so adding one (Redshift, Snowflake...) needs no change to the core or the orchestrators: `debussy.provider.routing.warehouse` explains the steps.
 
-The SQL of a pipeline is written in its warehouse's dialect: a reverse ETL `extract_query` for DuckDB is DuckDB SQL and names tables `<dataset>.<table>`.
+The SQL of a pipeline is written in its warehouse's dialect: a reverse ETL `extract_query` for DuckDB is DuckDB SQL and names tables `<dataset>.<table>`. A reverse ETL's `extraction_query_from_temp` can also be the path of a `.sql` file, such as `${DEBUSSY__PIPELINE_FOLDER}/extract.sql`: `{reverse_etl_table_uri}` is replaced in the file, and Jinja is written with single braces (`{{ logical_date }}`).
 
 ### The Actian warehouse
 

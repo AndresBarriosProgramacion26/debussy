@@ -1,9 +1,35 @@
+from pathlib import Path
+
 from debussy.core.lifecycle import PEndPhrase, PStartPhrase
 from debussy.core.model.movement import MovementBase
 from debussy.pipeline.reverse_etl.config import ConfigReverseEtl
 from debussy.pipeline.reverse_etl.movement_parameters import (
     ReverseEtlMovementParameters,
 )
+
+
+def _sql_file_path(query: str) -> Path | None:
+    """The ``.sql`` file ``extraction_query_from_temp`` names, if it names one.
+
+    A value that is one line ending in ``.sql`` is a file when it exists. When
+    it does not exist and has no whitespace, it is a mistyped path and raises,
+    instead of reaching the warehouse as SQL. Anything else, such as
+    ``SELECT * FROM db.sql``, is a query.
+    """
+    candidate = query.strip()
+    if "\n" in candidate or not candidate.lower().endswith(".sql"):
+        return None
+    path = Path(candidate)
+    if path.is_file():
+        return path
+    if not any(char.isspace() for char in candidate):
+        raise FileNotFoundError(
+            f"extraction_query_from_temp names the file {candidate!r}, which does "
+            "not exist. Use an absolute path, such as "
+            "${DEBUSSY__PIPELINE_FOLDER}/extract.sql, or a path relative to the "
+            "working directory."
+        )
+    return None
 
 
 class ReverseEtlMovement(MovementBase):
@@ -65,9 +91,17 @@ class ReverseEtlMovement(MovementBase):
 
     @property
     def datawarehouse_reverse_etl_extraction_query(self):
-        return self.movement_parameters.extraction_query_from_temp.format(
-            reverse_etl_table_uri=self.reverse_etl_table_uri
-        )
+        query = self.movement_parameters.extraction_query_from_temp
+        sql_file = _sql_file_path(query)
+        if sql_file is not None:
+            # The file is read when the pipeline is built, so every orchestrator
+            # gets the same text. Only ``{reverse_etl_table_uri}`` is replaced
+            # (not ``str.format``), so the file keeps single-brace Jinja such as
+            # ``{{ logical_date }}``.
+            return sql_file.read_text(encoding="utf-8").replace(
+                "{reverse_etl_table_uri}", self.reverse_etl_table_uri
+            )
+        return query.format(reverse_etl_table_uri=self.reverse_etl_table_uri)
 
     def setup(self, movement_parameters: ReverseEtlMovementParameters):
         self.movement_parameters = movement_parameters
