@@ -1,5 +1,6 @@
-"""The config every composition has: its movements, environment and
-``pipeline`` section.
+"""The config every composition has.
+
+It holds its movements, environment and ``pipeline`` section.
 """
 
 from abc import ABCMeta
@@ -20,11 +21,12 @@ MovementParametersType = TypeVar("MovementParametersType", bound=MovementParamet
 
 
 class _ConfigMeta(ABCMeta):
-    """Takes the deprecated ``dag_parameters=`` keyword of every config
-    class as ``pipeline=``, the YAML's shared names (``movements=``,
-    ``engine=``, ``source=``, see ``debussy.core.config.shape``) as the
-    class's own fields, and the description from ``pipeline`` when none is
-    given.
+    """Normalize the keywords of every config class.
+
+    It takes the deprecated ``dag_parameters=`` keyword as ``pipeline=``, the YAML's
+    shared names (``movements=``, ``engine=``, ``source=``, see
+    ``debussy.core.config.shape``) as the class's own fields, and the description from
+    ``pipeline`` when none is given.
     """
 
     def __call__(cls, *args, **kwargs):
@@ -47,8 +49,9 @@ class _ConfigMeta(ABCMeta):
 
 
 def _shared_keywords(class_name: str, shape, kwargs: dict) -> None:
-    """Take the YAML's shared names as keywords: ``movements=``,
-    ``engine=`` and ``source=``.
+    """Take the YAML's shared names as keywords.
+
+    They are ``movements=``, ``engine=`` and ``source=``.
     """
     from debussy.core.config import shape as shapes
 
@@ -85,8 +88,9 @@ class ConfigComposition(metaclass=_ConfigMeta):
 
     @property
     def dag_parameters(self):
-        """Deprecated: the old DAG arguments, ``dag_id`` included. Read
-        ``pipeline`` instead.
+        """Deprecated: the old DAG arguments, ``dag_id`` included.
+
+        Read ``pipeline`` instead.
         """
         from debussy.core.config.dag_parameters import ConfigDagParameters
 

@@ -95,8 +95,9 @@ def read_easy_setup(path: Path, text: str) -> EasySetup | None:
 
 
 def _only_setup(tree: ast.Module) -> bool:
-    """Imports from ``debussy_concert``, the setup call and plays of the
-    composition (``auto_play()``, ``play(...)``, ``build(...)``).
+    """Imports from ``debussy_concert``, the setup call and plays of the composition.
+
+    The plays are ``auto_play()``, ``play(...)`` and ``build(...)``.
     """
     for node in tree.body:
         if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant):
@@ -144,8 +145,10 @@ def has_loader(text: str) -> bool:
 
 
 def loader_text(groups: dict[str | None, list[str]]) -> str:
-    """The 2.0 loader: one ``load_dags`` call per environment file, over the
-    folder that holds its pipelines (paths relative to the DAGs folder).
+    """The 2.0 loader: one ``load_dags`` call per environment file.
+
+    Each call is over the folder that holds its pipelines (paths relative to the DAGs
+    folder).
     """
     lines = [
         '"""Debussy pipelines: one DAG per pipeline YAML file (written by',

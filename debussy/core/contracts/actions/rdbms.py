@@ -1,5 +1,7 @@
-"""The relational database actions: extract a query from a database to
-storage, and move the rows of a staging table into a table.
+"""The relational database actions.
+
+They extract a query from a database to storage, and move the rows of a staging table
+into a table.
 
 ``rdbms.to_storage``
     Run ``query`` on ``database`` of the ``source_type`` database that

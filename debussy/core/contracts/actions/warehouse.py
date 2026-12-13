@@ -70,8 +70,9 @@ PARTITION_FORMATS = {"YEAR": "%Y", "MONTH": "%Y%m", "DAY": "%Y%m%d", "HOUR": "%Y
 
 
 def logical_date_partition(partition_type: str) -> str:
-    """The template of the partition of the run's logical date, for the
-    ``partition`` param (``{{ logical_date.strftime('%Y%m%d') }}`` for
+    """The template of the partition of the run's logical date.
+
+    It is for the ``partition`` param (``{{ logical_date.strftime('%Y%m%d') }}`` for
     ``DAY``).
     """
     try:
@@ -95,8 +96,9 @@ PARTITION_TYPES = ("HOUR", "DAY", "MONTH", "YEAR")
 
 
 def split_table(table: str) -> tuple[str, str, str]:
-    """The catalog, schema and table of ``<catalog>.<schema>.<table>`` (the
-    ANSI SQL names, see the module docstring).
+    """The catalog, schema and table of ``<catalog>.<schema>.<table>``.
+
+    These are the ANSI SQL names (see the module docstring).
     """
     catalog, _, rest = table.partition(".")
     schema, _, name = rest.partition(".")
@@ -124,9 +126,10 @@ WAREHOUSE_TYPE_VARIABLE = "DEBUSSY__WAREHOUSE"
 
 
 def configured_warehouse() -> str | None:
-    """The name of the environment's warehouse, else ``None``. The providers
-    say which names exist, which settings pick one, and what a run with none
-    uses (``debussy.provider.routing.warehouse``).
+    """The name of the environment's warehouse, else ``None``.
+
+    The providers say which names exist, which settings pick one, and what a run with
+    none uses (``debussy.provider.routing.warehouse``).
     """
     name = os.environ.get(WAREHOUSE_TYPE_VARIABLE)
     return name.lower() if name else None

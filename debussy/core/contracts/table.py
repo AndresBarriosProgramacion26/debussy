@@ -1,7 +1,8 @@
-"""A table definition: its columns and time partitioning, as pipelines
-describe them in YAML. The warehouse actions take it as plain params
-(``Table.columns()``, ``Table.partitioning_dict()``); each warehouse maps the
-column types and keeps what it supports (policy tags on BigQuery).
+"""A table definition: its columns and time partitioning.
+
+Pipelines describe them in YAML. The warehouse actions take it as plain params
+(``Table.columns()``, ``Table.partitioning_dict()``); each warehouse maps the column
+types and keeps what it supports (policy tags on BigQuery).
 """
 
 from dataclasses import asdict, dataclass
@@ -17,10 +18,11 @@ class PolicyTags:
 
 @dataclass
 class Column:
-    """One column: ``name``, standard SQL ``type`` (``STRING``, ``INT64``,
-    ``RECORD``...), ``mode`` (``NULLABLE``, ``REQUIRED``, ``REPEATED``),
-    ``description``, the ``fields`` of a ``RECORD``, and ``policy_tags``
-    (used by BigQuery).
+    """One column: ``name``, standard SQL ``type`` and ``mode``.
+
+    The types are ``STRING``, ``INT64``, ``RECORD``...; the modes are ``NULLABLE``,
+    ``REQUIRED`` and ``REPEATED``. It also has a ``description``, the ``fields`` of a
+    ``RECORD``, and ``policy_tags`` (used by BigQuery).
     """
 
     name: str
@@ -40,8 +42,10 @@ class Column:
 
     @classmethod
     def load_from_internal_table_field_interface_dict(cls, field_dict):
-        """Load a column from its YAML definition (``name``, ``data_type``,
-        ``constraint``, ``description``, ``tags``, ``fields``)
+        """Load a column from its YAML definition.
+
+        The keys are ``name``, ``data_type``, ``constraint``, ``description``, ``tags``
+        and ``fields``.
         """
         fields_key = field_dict.get("fields")
         fields = None
@@ -69,8 +73,10 @@ class Column:
 
 @dataclass
 class TimePartitioning:
-    """A time partitioning: ``type`` (``HOUR``, ``DAY``, ``MONTH`` or
-    ``YEAR``), the partitioning ``field`` and ``expiration_ms``.
+    """A time partitioning.
+
+    It has a ``type`` (``HOUR``, ``DAY``, ``MONTH`` or ``YEAR``), the partitioning
+    ``field`` and ``expiration_ms``.
     """
 
     type: str
@@ -147,13 +153,16 @@ class Table:
         return asdict(self)
 
     def columns(self) -> list[dict]:
-        """The columns, as the ``columns`` param of the warehouse actions
-        (``debussy.core.contracts.actions.warehouse``).
+        """The columns, as the ``columns`` param of the warehouse actions.
+
+        See ``debussy.core.contracts.actions.warehouse``.
         """
         return [field.get_field_schema() for field in self.schema.fields]
 
     def partitioning_dict(self) -> dict | None:
-        """The time partitioning (``type``, ``expiration_ms``, ``field``), as
-        the ``partitioning`` param of the warehouse actions, or ``None``.
+        """The time partitioning as a ``partitioning`` param, or ``None``.
+
+        Its keys are ``type``, ``expiration_ms`` and ``field``; the warehouse actions
+        take it.
         """
         return asdict(self.partitioning) if self.partitioning else None

@@ -1,5 +1,6 @@
-"""The start and end of every pipeline: the first and last tasks of each
-workflow, whatever the pipeline type.
+"""The start and end of every pipeline.
+
+The first and last tasks of each workflow, whatever the pipeline type.
 
 Every composition begins with ``StartPhrase`` (``StartMotif``) and ends with
 ``EndPhrase`` (``EndMotif``). Their tasks use two actions that every

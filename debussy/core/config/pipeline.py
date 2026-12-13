@@ -1,6 +1,7 @@
-"""The ``pipeline:`` section of a composition: its id, schedule and run
-settings, in keys every orchestrator understands, plus each orchestrator's
-own settings under its name (``pipeline.airflow:``).
+"""The ``pipeline:`` section of a composition.
+
+It holds its id, schedule and run settings, in keys every orchestrator understands, plus
+each orchestrator's own settings under its name (``pipeline.airflow:``).
 
 The neutral keys and what each orchestrator makes of them:
 
@@ -60,8 +61,9 @@ _DAG_PARAMETERS_NEUTRAL = (
 
 
 def orchestrator_names() -> tuple[str, ...]:
-    """The orchestrators that can have settings under ``pipeline:``
-    (``debussy.orchestrator.ORCHESTRATORS``).
+    """The orchestrators that can have settings under ``pipeline:``.
+
+    See ``debussy.orchestrator.ORCHESTRATORS``.
     """
     from debussy.orchestrator import ORCHESTRATORS
 
@@ -82,8 +84,9 @@ def _datetime(value, key: str) -> dt.datetime | None:
 
 @dataclass(frozen=True)
 class ConfigPipeline:
-    """The ``pipeline:`` section. ``orchestrators`` holds each
-    orchestrator's own settings by name (``{"airflow": {...}}``).
+    """The ``pipeline:`` section.
+
+    ``orchestrators`` holds each orchestrator's own settings by name (``{"airflow": {...}}``).
     """
 
     id: str
@@ -148,9 +151,10 @@ class ConfigPipeline:
 
     @classmethod
     def from_dag_parameters(cls, data: dict) -> "ConfigPipeline":
-        """The old ``dag_parameters:`` section, with ``dag_id``: the keys
-        without a neutral name become the Airflow settings, so the DAG gets
-        the same arguments as before.
+        """The old ``dag_parameters:`` section, with ``dag_id``.
+
+        The keys without a neutral name become the Airflow settings, so the DAG gets the
+        same arguments as before.
         """
         data = dict(data)
         if "dag_id" not in data:
@@ -164,8 +168,9 @@ class ConfigPipeline:
 
 
 def pipeline_from_config(config: dict, source: str = "") -> ConfigPipeline:
-    """Pops ``pipeline`` (or the deprecated ``dag_parameters``) from a
-    composition's YAML values and returns it.
+    """Pop ``pipeline`` from a composition's YAML values and return it.
+
+    The deprecated ``dag_parameters`` is read too.
     """
     has_new, has_old = "pipeline" in config, "dag_parameters" in config
     where = f" in {source}" if source else ""
@@ -186,8 +191,10 @@ def pipeline_from_config(config: dict, source: str = "") -> ConfigPipeline:
 
 
 def as_pipeline(value) -> ConfigPipeline:
-    """A ``ConfigPipeline`` from itself, the old ``ConfigDagParameters`` or
-    a ``dag_parameters`` mapping.
+    """A ``ConfigPipeline`` from a pipeline or an old ``dag_parameters`` value.
+
+    The value can be a ``ConfigPipeline``, the old ``ConfigDagParameters`` or a
+    ``dag_parameters`` mapping.
     """
     if value is None or isinstance(value, ConfigPipeline):
         return value

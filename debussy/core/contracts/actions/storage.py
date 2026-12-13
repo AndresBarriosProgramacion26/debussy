@@ -1,5 +1,7 @@
-"""The storage actions: copy a file between storages, or load one into a
-database, without naming a storage.
+"""The storage actions.
+
+They copy a file between storages, or load one into a database, without naming a
+storage.
 
 Actions and their params:
 

@@ -38,8 +38,9 @@ def check_capabilities(
     *,
     subject: str,
 ) -> None:
-    """Raise ``UnsupportedCapabilityError`` if ``provided`` misses any of
-    ``required``. ``subject`` names what needs them, for the error message.
+    """Raise ``UnsupportedCapabilityError`` if ``provided`` misses any of ``required``.
+
+    ``subject`` names what needs them, for the error message.
     """
     missing = frozenset(required) - frozenset(provided)
     if missing:

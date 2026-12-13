@@ -118,8 +118,9 @@ class TaskSpec:
 
 
 def result_of(task_name: str) -> str:
-    """A template expression for the result of an earlier task of the same
-    motif, to use in a templated param.
+    """A template expression for the result of an earlier task of the same motif.
+
+    Use it in a templated param.
 
     For example ``f"cluster-{result_of('name_suffix')}"``. Each orchestrator
     resolves it: the Airflow orchestrator reads the task's XCom.

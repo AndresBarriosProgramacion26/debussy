@@ -82,17 +82,16 @@ def composition_classes(composition_type: str) -> tuple[type, type]:
 
 
 def top_level_value(text: str, key: str) -> str | None:
-    """The value of a top-level scalar ``key`` in YAML ``text``, read without
-    parsing the file.
+    """The value of a top-level scalar ``key`` in YAML ``text``.
+
+    It is read without parsing the file.
     """
     match = re.search(_TOP_LEVEL_KEY.format(key=re.escape(key)), text, re.MULTILINE)
     return match.group(1) if match else None
 
 
 def composition_type_of(path: str | Path) -> str | None:
-    """The ``composition_type`` of a YAML file, or None if it is not a
-    pipeline.
-    """
+    """The ``composition_type`` of a YAML file, or None if it is not a pipeline."""
     path = Path(path)
     if path.suffix not in YAML_SUFFIXES or not path.is_file():
         return None
@@ -174,9 +173,7 @@ class PipelineSource:
 def find_yaml_pipelines(
     pipelines_dir: str | Path, environment_file: str | Path
 ) -> Iterator[PipelineSource]:
-    """Every pipeline YAML file under ``pipelines_dir``, recursively, in path
-    order.
-    """
+    """Every pipeline YAML file under ``pipelines_dir``, recursively, in path order."""
     for path in sorted(Path(pipelines_dir).rglob("*")):
         if composition_type_of(path) is None:
             continue

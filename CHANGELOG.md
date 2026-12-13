@@ -80,7 +80,7 @@ Each item has its migration step. The [migration guide](https://github.com/debus
 
 ### Changed
 
-- **Docstrings follow the Google convention in `ruff`** (`D` rules, with missing docstrings, `D205` and `D415` still off): the closing quotes of a multi-line docstring go on their own line. Only whitespace and a final period changed; `EngineSettings` moved to `debussy.core.config.environment.settings` (still importable from `debussy.core.config.environment`).
+- **Docstrings follow the Google convention in `ruff`** (`D` rules; missing docstrings are not required, and `D205` and `D415`, a one-line summary with a final period, apply to `core` and `cli` so far): the closing quotes of a multi-line docstring go on their own line. Only whitespace and a final period changed; `EngineSettings` moved to `debussy.core.config.environment.settings` (still importable from `debussy.core.config.environment`).
 - **`examples/reverse_etl/bigquery_to_sqlite` is the sakila round trip,** like `duckdb_to_sqlite`: it sends the films per actor of the SQLite ingestion's raw table back to `reverse_etl.films_per_actor`, instead of a synthetic row. New `bigquery_to_sqlite_spark`, the same with the Spark load engine.
 - **Providers declare their file systems, file copies and secret stores.** `FILE_SYSTEMS` (storage URI scheme -> module), `STORAGE_DESTINATIONS` (`storage.to_storage` destination type -> copy function, `None` for Airflow-only types) and `SECRET_STORES` (secret URI prefix -> reader) join the other declarations (`debussy.provider`), so the storage and secret routers name no cloud. `tests/test_code_layout.py` keeps `debussy/provider` to its registry, the neutral `routing/` and `connections/`, and one package per kind of provider.
 
