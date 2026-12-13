@@ -17,12 +17,12 @@ The runner's ``options``: ``master`` (default ``local[*]``) and
 with Debussy).
 """
 
+import json
 import logging
 import os
 import re
 import subprocess
 import sys
-import tempfile
 from importlib import import_module
 from pathlib import Path
 
@@ -30,6 +30,10 @@ from debussy.provider import declared
 from debussy.provider.cloud.nocloud import local_uri, storage_root
 
 log = logging.getLogger(__name__)
+
+#: The variable that passes secret Spark properties (storage credentials) to
+#: the job files (``debussy.engine.spark``), which read it.
+SECRET_PROPERTIES_VARIABLE = "DEBUSSY__SPARK__SECRET_PROPERTIES"
 
 
 def spark_submit() -> list[str]:
@@ -142,24 +146,21 @@ def error_text(stderr: str, lines: int = 20) -> str:
 def submit(**params) -> str:
     """Run the job with ``spark-submit`` and wait for it. Returns its name."""
     params = with_storage(params)
-    with tempfile.TemporaryDirectory() as folder:
-        line = command(params)
-        secrets = params.get("secret_properties")
-        if secrets:
-            # Secret properties go in a file only this user reads, never on
-            # the command line (``ps`` shows it to every user).
-            path = Path(folder) / "spark-secrets.conf"
-            path.touch(mode=0o600)
-            path.write_text("".join(f"{k} {v}\n" for k, v in secrets.items()))
-            at = line.index("--master")
-            line[at:at] = ["--properties-file", str(path)]
-        return _run(params, line)
+    return _run(params, command(params))
 
 
 def _run(params: dict, line: list[str]) -> str:
     environment = {
         **os.environ,
         **(params.get("environment") or {}),
+        # Secret properties go to the job in its environment, which only this
+        # user can read: never on the command line (``ps`` shows it to every
+        # user) or on disk. The job files set them on their Spark session.
+        **(
+            {SECRET_PROPERTIES_VARIABLE: json.dumps(params["secret_properties"])}
+            if params.get("secret_properties")
+            else {}
+        ),
         "PYSPARK_PYTHON": os.environ.get("PYSPARK_PYTHON", sys.executable),
         "PATH": f"{Path(sys.executable).parent}{os.pathsep}{os.environ.get('PATH', '')}",
     }

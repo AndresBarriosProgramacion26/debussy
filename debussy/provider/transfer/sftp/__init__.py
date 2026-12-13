@@ -82,7 +82,7 @@ def upload(settings: dict, directory: str, file_name: str, data: bytes) -> str:
     """Write ``data`` as ``<directory>/<file_name>`` on the server, creating
     the folders. Returns the remote path."""
     remote_path = posixpath.join(directory, file_name) if directory else file_name
-    log.info("Uploading %s to %s", remote_path, settings.get("host"))
+    log.info("Uploading %s over SFTP", remote_path)
     client = connect(settings)
     try:
         with client.open_sftp() as sftp:

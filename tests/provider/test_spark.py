@@ -6,6 +6,7 @@ import shutil
 import sqlite3
 from datetime import datetime
 from pathlib import Path
+from types import SimpleNamespace
 
 import inject
 import pytest
@@ -409,7 +410,7 @@ def test_the_connector_is_downloaded_once(tmp_path, monkeypatch):
     assert gcp_spark.connector_jar() == "/own/gcs.jar"
 
 
-def test_local_jobs_on_abfss_pass_secrets_in_a_private_file(monkeypatch):
+def test_local_jobs_on_abfss_pass_secrets_in_the_environment(monkeypatch):
     from debussy.provider.cloud.azure import spark as azure_spark
 
     monkeypatch.delenv(nocloud.STORAGE_ROOT_VARIABLE, raising=False)
@@ -429,17 +430,36 @@ def test_local_jobs_on_abfss_pass_secrets_in_a_private_file(monkeypatch):
     assert params["secret_properties"] == {key: "KEY"}
     seen = {}
 
-    def run(params, line):
-        path = Path(line[line.index("--properties-file") + 1])
-        seen["mode"] = path.stat().st_mode & 0o777
-        seen["text"] = path.read_text()
-        seen["line"] = line
-        return params["name"]
+    def run(args, **kwargs):
+        seen["line"] = args
+        seen["env"] = kwargs["env"]
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
 
     monkeypatch.setattr(local_runner, "with_storage", lambda params: params)
-    monkeypatch.setattr(local_runner, "_run", run)
+    monkeypatch.setattr(local_runner.subprocess, "run", run)
     local_runner.submit(**params, options={"spark_submit": "spark-submit"})
-    assert seen["mode"] == 0o600
-    assert seen["text"] == f"{key} KEY\n"
+    variable = local_runner.SECRET_PROPERTIES_VARIABLE
+    assert json.loads(seen["env"][variable]) == {key: "KEY"}
     assert "KEY" not in " ".join(seen["line"])
-    assert seen["line"][:3] == ["spark-submit", "--properties-file", seen["line"][2]]
+    assert "--properties-file" not in seen["line"]
+
+
+@pytest.mark.parametrize("job", ["rdbms_to_storage", "storage_to_rdbms"])
+def test_jobs_set_the_secret_properties_of_their_environment(monkeypatch, job):
+    from importlib import import_module
+
+    module = import_module(f"debussy.engine.spark.{job}")
+    assert module.SECRET_PROPERTIES_VARIABLE == local_runner.SECRET_PROPERTIES_VARIABLE
+
+    class Builder:
+        def __init__(self):
+            self.conf = {}
+
+        def config(self, key, value):
+            self.conf[key] = value
+            return self
+
+    monkeypatch.delenv(module.SECRET_PROPERTIES_VARIABLE, raising=False)
+    assert module.with_secret_properties(Builder()).conf == {}
+    monkeypatch.setenv(module.SECRET_PROPERTIES_VARIABLE, json.dumps({"k": "v"}))
+    assert module.with_secret_properties(Builder()).conf == {"k": "v"}

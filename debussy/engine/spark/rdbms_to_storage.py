@@ -36,6 +36,7 @@ before the casts, as there.
 """
 
 import json
+import os
 import sys
 
 #: The Spark SQL type each raw table type is cast to, as the pandas engine
@@ -120,6 +121,21 @@ def cast_columns(frame, column_types: dict[str, str]):
     return frame
 
 
+#: Secret Spark properties (storage credentials) that the local runner passes
+#: in the environment, never on the command line
+#: (``debussy.provider.cloud.nocloud.spark``).
+SECRET_PROPERTIES_VARIABLE = "DEBUSSY__SPARK__SECRET_PROPERTIES"
+
+
+def with_secret_properties(builder):
+    """``builder`` with the secret properties of the environment, if any."""
+    for key, value in json.loads(
+        os.environ.get(SECRET_PROPERTIES_VARIABLE) or "{}"
+    ).items():
+        builder = builder.config(key, value)
+    return builder
+
+
 def main(argv: list[str]) -> None:
     from pyspark.sql import SparkSession
 
@@ -128,7 +144,7 @@ def main(argv: list[str]) -> None:
     # UTC, as the pandas engine reads timestamps without a time zone: a
     # laptop's local zone would shift them.
     spark = (
-        SparkSession.builder.appName("debussy-rdbms-to-storage")
+        with_secret_properties(SparkSession.builder.appName("debussy-rdbms-to-storage"))
         .config("spark.sql.session.timeZone", "UTC")
         .getOrCreate()
     )

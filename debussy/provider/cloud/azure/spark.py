@@ -8,8 +8,8 @@ stands in for the containers, the local runner adds
 of the Hadoop version PySpark ships, and the ABFS properties of the
 connection's credentials (``DEBUSSY__AZURE__<ID>``: ``account_key``,
 ``sas_token``, or a service principal). Those are secret, so the runner
-passes them in a properties file only its user can read, never on the
-command line. ``DefaultAzureCredential`` (``az login``, a managed identity)
+passes them to the job in its environment, which only its user can read,
+never on the command line or on disk. ``DefaultAzureCredential`` (``az login``, a managed identity)
 has no Hadoop equivalent: give the job one of the three.
 
 The properties name the storage account, so they cover the accounts of the
