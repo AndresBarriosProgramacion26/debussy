@@ -1,0 +1,67 @@
+name: Dependency audit
+
+# Looks for known vulnerabilities in the locked dependencies (uv.lock, which
+# covers every extra) and in the pins the CI installs (ci/requirements-ci-*.txt).
+# It has no ignore list: a finding fails the run, and the fix is a newer
+# version (raise the floor in pyproject.toml or regenerate the pins).
+#
+# It is not part of the "Lint and test" check: a new advisory should not block
+# unrelated pull requests. It runs when the dependencies change, and every
+# week, which is when a new advisory shows up for versions already locked.
+on:
+  push:
+    branches: [main]
+    paths:
+      - pyproject.toml
+      - requirements.txt
+      - uv.lock
+      - ci/requirements-ci-*.txt
+      - .github/workflows/audit.yml
+  pull_request:
+    paths:
+      - pyproject.toml
+      - requirements.txt
+      - uv.lock
+      - ci/requirements-ci-*.txt
+      - .github/workflows/audit.yml
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    name: Audit dependencies
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          # uv audit is experimental, so its output can change between
+          # versions: keep this in step with the lint job in ci.yml.
+          version: "0.13.15"
+          enable-cache: false
+
+      - name: Check that uv.lock is up to date
+        run: uv lock --check
+
+      # Audits every package in uv.lock, whatever the Python version or extra.
+      - name: Audit uv.lock
+        run: uv audit --locked --preview-features audit-command
+
+      # The CI pins follow Airflow's constraints, not uv.lock.
+      - name: Audit the CI pins
+        run: |
+          for pins in ci/requirements-ci-*.txt; do
+            echo "::group::$pins"
+            uvx pip-audit --no-deps --disable-pip -r "$pins"
+            echo "::endgroup::"
+          done
