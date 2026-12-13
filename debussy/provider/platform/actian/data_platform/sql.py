@@ -58,7 +58,8 @@ _PARTITION_FORMATS = {
 def settings(connection_id: str | None) -> dict:
     """The warehouse connection: ``connection_id``, else the environment's.
     A connection id is ``DEBUSSY__CONNECTION__<ID>``, or, in an Airflow task,
-    the Airflow connection (fields and extra)."""
+    the Airflow connection (fields and extra).
+    """
     connection_id = connection_id or os.environ.get(CONNECTION_VARIABLE)
     if not connection_id:
         raise ValueError(
@@ -112,7 +113,8 @@ def literal(value) -> str:
 
 def split(table: str) -> tuple[str, str]:
     """The schema and table of ``<catalog>.<schema>.<table>`` (or
-    ``<schema>.<table>``)."""
+    ``<schema>.<table>``).
+    """
     parts = table.split(".")
     if len(parts) == 2:
         return parts[0], parts[1]
@@ -149,7 +151,8 @@ def fetch(cursor, sql: str, parameters=()) -> list[tuple]:
 
 def table_columns(cursor, schema: str, table: str) -> list[tuple[str, str]]:
     """The (name, type) of a table's columns, in order; empty when the table
-    does not exist."""
+    does not exist.
+    """
     rows = fetch(
         cursor,
         "SELECT column_name, column_datatype FROM iicolumns "
@@ -177,7 +180,8 @@ def ensure_schema(cursor, schema: str) -> None:
 
 def save_partitioning(cursor, schema: str, table: str, partitioning) -> None:
     """Keep the table's time partitioning in ``PARTITIONING_TABLE``: Actian
-    partitions by hash, so a partition of a load is a time range."""
+    partitions by hash, so a partition of a load is a time range.
+    """
     if not partitioning or not partitioning.get("field"):
         return
     kind = (partitioning.get("type") or "DAY").upper()

@@ -88,7 +88,8 @@ def odbc_driver_name(settings: dict) -> str:
 
 def odbc_string(settings: dict, database: str | None = None) -> str:
     """The ODBC connection string of ``settings``: a direct connection to
-    ``host``'s Ingres Net port, with no vnode."""
+    ``host``'s Ingres Net port, with no vnode.
+    """
     name = odbc_driver_name(settings)
     host = _required(settings, "host")
     port = settings.get("port") or DEFAULT_PORT
@@ -117,7 +118,8 @@ def jdbc_url(settings: dict, database: str | None = None) -> str:
 def jdbc_jar(settings: dict) -> str:
     """The ``iijdbc`` jar: the connection's ``jar``, else
     ``DEBUSSY__ACTIAN__JDBC_JAR``, else the release ``IIJDBC_VERSION``
-    downloaded on first use."""
+    downloaded on first use.
+    """
     own = settings.get("jar") or os.environ.get(JDBC_JAR_VARIABLE)
     if own:
         return os.path.expanduser(own)
@@ -175,7 +177,8 @@ def _jdbc_available(settings: dict) -> None:
 
 def _jdbc_connect(settings: dict, database: str | None):
     """A DB-API connection over JDBC, with JPype's ``dbapi2``. The JVM starts
-    once per process, with the ``iijdbc`` jar on its classpath."""
+    once per process, with the ``iijdbc`` jar on its classpath.
+    """
     import jpype
     import jpype.dbapi2
 
@@ -206,7 +209,8 @@ def driver_of(settings: dict) -> str | None:
 
 def connect(settings: dict, database: str | None = None):
     """A DB-API connection to the database of ``settings``, with its
-    ``driver``, else ODBC when it is installed here, else JDBC."""
+    ``driver``, else ODBC when it is installed here, else JDBC.
+    """
     return connect_with("Actian", DRIVERS, settings, database)
 
 
@@ -216,7 +220,8 @@ def read_query(settings: dict, database: str | None, query: str):
 
     The session is read-only (``SET SESSION READ ONLY``), so a statement that
     writes fails. ``read_only: false`` in the connection turns that off, with a
-    warning on every run."""
+    warning on every run.
+    """
     import pandas as pd
 
     connection = connect(settings, database)

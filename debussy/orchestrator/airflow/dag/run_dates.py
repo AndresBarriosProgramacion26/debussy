@@ -87,7 +87,8 @@ BEGIN_TASK_SUFFIX = "begin_dag"
 
 def begin_task_id(task) -> str | None:
     """The id of the ``begin_dag`` task upstream of ``task`` that shares the
-    longest task id prefix with it (its own movement's), or None."""
+    longest task id prefix with it (its own movement's), or None.
+    """
     candidates = [
         upstream.task_id
         for upstream in task.get_flat_relatives(upstream=True)
@@ -111,7 +112,8 @@ def begin_task_id(task) -> str | None:
 
 def run_start(context: Mapping[str, Any]):
     """When the run started: the ``current_date`` the movement's
-    ``begin_dag`` task returned, else ``dag_run.start_date``."""
+    ``begin_dag`` task returned, else ``dag_run.start_date``.
+    """
     ti = context.get("ti") or context.get("task_instance")
     task = context.get("task") or getattr(ti, "task", None)
     begin = begin_task_id(task) if task is not None else None
@@ -154,7 +156,8 @@ class RunDatesContext(jinja2.runtime.Context):
     ``run_start``.
 
     Airflow renders through ``environment.context_class`` directly, without
-    ``Template.render``, so the values are added here."""
+    ``Template.render``, so the values are added here.
+    """
 
     def __init__(self, environment, parent, name, blocks, globals=None):
         dates = missing_run_dates(parent)
@@ -167,7 +170,8 @@ class RunDatesContext(jinja2.runtime.Context):
 
 class DebussyDAG(DAG):
     """An Airflow DAG whose templates also render in runs without a logical
-    date. Everything else is Airflow's ``DAG``."""
+    date. Everything else is Airflow's ``DAG``.
+    """
 
     def get_template_env(self, *, force_sandboxed: bool = False) -> jinja2.Environment:
         env = super().get_template_env(force_sandboxed=force_sandboxed)

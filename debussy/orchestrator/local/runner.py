@@ -1,5 +1,6 @@
 """Run a ``Plan`` in-process: one task after the other, stopping at the first
-failure."""
+failure.
+"""
 
 import inspect
 import json
@@ -92,7 +93,8 @@ class RunResult:
     @property
     def succeeded(self) -> bool:
         """No task failed or was left out by a failure. Tasks a partial run
-        did not select do not count."""
+        did not select do not count.
+        """
         return all(task.state in _DONE for task in self.tasks)
 
     @property

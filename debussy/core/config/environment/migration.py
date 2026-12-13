@@ -38,7 +38,8 @@ FLAT_KEYS = frozenset(
 
 def _flat_layout() -> tuple[str, str]:
     """The provider type and warehouse of the flat layout of earlier versions
-    (``FLAT_LAYOUT``, declared by the provider they ran on)."""
+    (``FLAT_LAYOUT``, declared by the provider they ran on).
+    """
     from debussy.provider import declared
 
     layout = declared("FLAT_LAYOUT")
@@ -47,7 +48,8 @@ def _flat_layout() -> tuple[str, str]:
 
 def flat_to_layered(flat: dict) -> dict:
     """An environment in the flat layout of earlier versions, in the new
-    layout. ``raw_vault_dataset`` is dropped: nothing uses it anymore."""
+    layout. ``raw_vault_dataset`` is dropped: nothing uses it anymore.
+    """
     flat = dict(flat)
     if "data_lakehouse_connection_id" in flat:
         flat.setdefault(
@@ -115,7 +117,8 @@ def is_providers_layout(environment: dict) -> bool:
     """Whether an environment uses the layout of the 2.0 pre-releases: the
     platform's cloud as an entry of ``providers`` (named by
     ``warehouse.provider`` or ``engines.<name>.provider``, or the provider of
-    a warehouse that needs a cloud), or buckets written with a scheme."""
+    a warehouse that needs a cloud), or buckets written with a scheme.
+    """
     from debussy.core.config.environment.declarations import (
         warehouse_load_schemes,
     )
@@ -150,7 +153,8 @@ def providers_to_platform(environment: dict) -> dict:
     """An environment in the layout of the 2.0 pre-releases, in the new
     layout: the provider the warehouse or the engines named (else the only
     provider) becomes ``platform``, the others stay in ``providers``, and
-    buckets lose their scheme."""
+    buckets lose their scheme.
+    """
     environment = dict(environment)
     providers = dict(environment.pop("providers", None) or {})
     warehouse = environment.get("warehouse")

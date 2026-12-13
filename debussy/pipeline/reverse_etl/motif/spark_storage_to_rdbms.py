@@ -27,7 +27,8 @@ class SparkStorageToRdbmsMotif(MotifBase, PStorageToRdbmsMotif):
     Tasks: ``begin_<movement>``, ``spark_id``, ``stage_credentials``,
     ``start_spark`` (runners that start a runtime), ``files_to_staging``,
     ``merge_staging``, ``stop_spark``, ``drop_staging`` and
-    ``delete_credentials`` (the last three whatever the outcome)."""
+    ``delete_credentials`` (the last three whatever the outcome).
+    """
 
     config: ConfigReverseEtl
 
@@ -74,7 +75,8 @@ class SparkStorageToRdbmsMotif(MotifBase, PStorageToRdbmsMotif):
     @property
     def job_name(self) -> str:
         """The job's name, unique to the run: lower case letters, digits and
-        ``-``, at most 33 characters."""
+        ``-``, at most 33 characters.
+        """
 
         def short(value: str) -> str:
             return "".join(c for c in value.lower() if c.isalnum())[:10]

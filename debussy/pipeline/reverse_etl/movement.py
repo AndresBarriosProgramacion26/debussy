@@ -123,7 +123,8 @@ class ReverseEtlMovement(MovementBase):
 def sharded_file_name(file_name: str) -> str:
     """``file_name`` with a ``*`` before its extension, so the warehouse may
     write the export as many files (``data.parquet`` -> ``data-*.parquet``).
-    A name that has a ``*`` already is kept."""
+    A name that has a ``*`` already is kept.
+    """
     if "*" in file_name:
         return file_name
     stem, dot, extension = file_name.rpartition(".")

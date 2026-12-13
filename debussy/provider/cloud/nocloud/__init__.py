@@ -82,20 +82,23 @@ def warehouse_path() -> Path | None:
 
 def default_warehouse_path() -> Path:
     """The DuckDB file used when ``DEBUSSY__NOCLOUD__WAREHOUSE`` is not set:
-    ``data/warehouse.duckdb`` in the local home."""
+    ``data/warehouse.duckdb`` in the local home.
+    """
     return local_data() / "warehouse.duckdb"
 
 
 def default_storage_root() -> Path:
     """The storage root of a local run with no warehouse configured
     (``debussy.provider.routing.warehouse.use_local_defaults``) and of
-    ``debussy run --local``: ``data/storage`` in the local home."""
+    ``debussy run --local``: ``data/storage`` in the local home.
+    """
     return local_storage()
 
 
 def local_uri(uri: str) -> str:
     """``uri`` mapped to the storage root, when one is set and ``uri`` has a
-    scheme: ``<scheme>://<bucket>/<path>`` -> ``<root>/<bucket>/<path>``."""
+    scheme: ``<scheme>://<bucket>/<path>`` -> ``<root>/<bucket>/<path>``.
+    """
     root = storage_root()
     scheme, separator, rest = uri.partition("://")
     if root is None or not separator or not scheme:

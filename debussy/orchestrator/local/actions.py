@@ -38,7 +38,8 @@ def _iso(value: datetime | None) -> str | None:
 @actions.register(lifecycle.BEGIN)
 def begin(phase: str = "dag", run_context: RunContext | None = None) -> dict:
     """Marks the start of a pipeline or phase and returns the run's dates,
-    like the Airflow orchestrator's ``StartOperator``."""
+    like the Airflow orchestrator's ``StartOperator``.
+    """
     log.info("Debussy %s begins", phase)
     dates = {"current_date": datetime.now(UTC).isoformat()}
     if run_context is not None:
@@ -58,7 +59,8 @@ def noop(**_) -> None:
 
 def _warehouse(name: str):
     """The ``warehouse.<name>`` action (``debussy.core.contracts.actions.warehouse``), run by
-    the configured warehouse's provider (``debussy.provider.routing.warehouse``)."""
+    the configured warehouse's provider (``debussy.provider.routing.warehouse``).
+    """
 
     def action(**params):
         implementation = warehouses.implementation(warehouses.local_warehouse())
@@ -90,7 +92,8 @@ for _name, _action in (
 
 def _spark(name: str):
     """The ``spark.*`` action ``name`` (``debussy.core.contracts.actions.spark``), run by the
-    runner its params name (``debussy.provider.routing.spark``)."""
+    runner its params name (``debussy.provider.routing.spark``).
+    """
 
     def action(runner: str, **params):
         return spark.run(name, runner, **params)

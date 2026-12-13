@@ -66,7 +66,8 @@ OK, MISSING, UNKNOWN = "ok", "missing", "unknown"
 class Resource:
     """A bucket or schema, the environment keys that name it, and how to
     check and create it. ``state`` is ``ok``, ``missing`` or ``unknown`` (it
-    could not be checked: ``error`` says why)."""
+    could not be checked: ``error`` says why).
+    """
 
     kind: str
     name: str
@@ -241,7 +242,8 @@ def _bucket_module(uri: str):
 
 def _expiry(environment, folder: str, suffix: str, keys: list[str]) -> list[Resource]:
     """A lifecycle rule that deletes ``<folder>/...<suffix>`` files after
-    ``CREDENTIALS_EXPIRY_DAYS``; none for a local folder."""
+    ``CREDENTIALS_EXPIRY_DAYS``; none for a local folder.
+    """
     if _is_local(folder):
         return []
     scheme, bucket, name = _split_uri(folder)
@@ -270,7 +272,8 @@ def _expiry(environment, folder: str, suffix: str, keys: list[str]) -> list[Reso
 
 def spark_resources(environment: ConfigEnvironment) -> list[Resource]:
     """The Spark job files, the staged credentials' folder and its lifecycle
-    rule, when the environment has a Spark engine."""
+    rule, when the environment has a Spark engine.
+    """
     if environment.engines.get("spark") is None:
         return []
     from debussy.core.config.environment import engine_runners
@@ -298,7 +301,8 @@ def spark_resources(environment: ConfigEnvironment) -> list[Resource]:
 
 def environment_resources(environment: ConfigEnvironment) -> list[Resource]:
     """The buckets, the Spark engine's files and the schemas of the
-    environment, not yet checked, in the order they are created."""
+    environment, not yet checked, in the order they are created.
+    """
     return (
         bucket_resources(environment)
         + spark_resources(environment)

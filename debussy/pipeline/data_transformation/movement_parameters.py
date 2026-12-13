@@ -5,8 +5,7 @@ from debussy.core.config.composition import MovementParametersBase
 
 @dataclass(frozen=True)
 class DbtParameters:
-    """
-    :param profiles_dir: If set, passed as the `--profiles-dir` argument to the `dbt` command
+    """:param profiles_dir: If set, passed as the `--profiles-dir` argument to the `dbt` command
     :type profiles_dir: str
     :param target: If set, passed as the `--target` argument to the `dbt` command
     :type target: str

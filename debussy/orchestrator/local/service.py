@@ -10,7 +10,8 @@ from debussy.orchestrator.local.plan import Group, Plan, PlannedTask
 
 class LocalWorkflowService(PWorkflowService):
     """Builds a pipeline as a ``Plan`` of groups and ``TaskSpec``s, with the
-    same task ids and edges as the Airflow orchestrator."""
+    same task ids and edges as the Airflow orchestrator.
+    """
 
     def workflow_dag(self, dag_id, pipeline=None, **kwargs) -> Plan:
         if pipeline is not None:

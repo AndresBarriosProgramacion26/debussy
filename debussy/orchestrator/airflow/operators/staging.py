@@ -38,7 +38,8 @@ class _StagingOperator(BaseOperator):
     @contextmanager
     def engine(self, table_name: str):
         """A SQLAlchemy engine for the destination: the provider hook's, or
-        one built from the connection's settings."""
+        one built from the connection's settings.
+        """
         from debussy.engine.pandas.staging import settings_engine
 
         schema = table_name.rpartition(".")[0]
@@ -65,7 +66,8 @@ class _StagingOperator(BaseOperator):
 
 class MergeTableOperator(_StagingOperator):
     """Move the rows of ``source_table`` into ``table_name`` in one
-    transaction, by ``table_name``'s primary key. Returns the rows moved."""
+    transaction, by ``table_name``'s primary key. Returns the rows moved.
+    """
 
     template_fields = ("source_table", "table_name")
 

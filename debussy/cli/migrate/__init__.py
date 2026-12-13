@@ -102,7 +102,8 @@ def migrate_paths(
     paths: list[Path], dags_folder: Path
 ) -> tuple[list[Migrated], list[str]]:
     """What ``debussy migrate`` changes in ``paths``: the migrated files and
-    the notes that apply to the whole project."""
+    the notes that apply to the whole project.
+    """
     files = list(dict.fromkeys(_files(paths)))
     texts = {}
     for path in files:

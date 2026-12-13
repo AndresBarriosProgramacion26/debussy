@@ -47,7 +47,8 @@ MAX_NAME_LENGTH = 34
 
 def cluster_name(name: str) -> str:
     """The name cut to Dataproc's limit. A templated name is left whole:
-    cutting it would break the template, so the motif keeps it short."""
+    cutting it would break the template, so the motif keeps it short.
+    """
     if "{{" in name:
         return name
     return name[:MAX_NAME_LENGTH]
@@ -55,7 +56,8 @@ def cluster_name(name: str) -> str:
 
 def bucket_name(uri: str | None) -> str | None:
     """The bucket of ``gs://<bucket>/<prefix>``: Dataproc takes a bucket
-    name, not a URI."""
+    name, not a URI.
+    """
     if not uri:
         return None
     return uri.removeprefix("gs://").split("/", 1)[0]
@@ -155,7 +157,8 @@ def cluster_config(
 
 def request(action: str, params: dict) -> tuple[str, dict, frozenset]:
     """The ``dataproc.*`` action, params and templated params that run the
-    ``spark.*`` ``action`` with ``params``."""
+    ``spark.*`` ``action`` with ``params``.
+    """
     common = {
         "project_id": params["project"],
         "region": params["region"],

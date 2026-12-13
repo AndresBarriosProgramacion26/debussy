@@ -88,7 +88,8 @@ def _uris(params: dict) -> list[str]:
 
 def _hosts(params: dict, scheme: str) -> set[str]:
     """The hosts of the job's ``scheme://`` URIs (after ``@`` when there is
-    one): ``<account>.dfs.core.windows.net`` for ``abfss://``."""
+    one): ``<account>.dfs.core.windows.net`` for ``abfss://``.
+    """
     return {
         uri.partition("://")[2].split("/", 1)[0].rpartition("@")[2]
         for uri in _uris(params)
@@ -101,7 +102,8 @@ def with_storage(params: dict) -> dict:
     names, when no storage root stands in for them: the providers'
     ``SPARK_STORAGE`` JARs, packages and properties (``spark_config.properties``
     win), and the variables of the ``spark-submit`` process (``environment``,
-    such as credentials, kept off its command line)."""
+    such as credentials, kept off its command line).
+    """
     if storage_root() is not None:
         return params
     providers = declared("SPARK_STORAGE")
@@ -135,7 +137,8 @@ def with_storage(params: dict) -> dict:
 def error_text(stderr: str, lines: int = 20) -> str:
     """The part of spark-submit's ``stderr`` that explains a failure: the
     last Python traceback, else the last ``lines`` lines that are not Spark's
-    own INFO logs."""
+    own INFO logs.
+    """
     text = stderr.strip()
     if "Traceback (most recent call last)" in text:
         return text[text.rindex("Traceback (most recent call last)") :]

@@ -12,8 +12,7 @@ if TYPE_CHECKING:
 
 
 class TableReference:
-    """
-    NOTE: might exist an implementation for this in the google.cloud.bigquery sdk, i could not find it
+    """NOTE: might exist an implementation for this in the google.cloud.bigquery sdk, i could not find it
     https://cloud.google.com/bigquery/docs/reference/rest/v2/TableReference
     {
        "projectId": string,
@@ -41,8 +40,7 @@ class TableReference:
 
 
 class BigQueryTimePartitioning:
-    """
-    NOTE: might exist an implementation for this in the google.cloud.bigquery sdk, i could not find it
+    """NOTE: might exist an implementation for this in the google.cloud.bigquery sdk, i could not find it
     https://cloud.google.com/bigquery/docs/reference/rest/v2/tables#timepartitioning
     {
        "type": string,
@@ -110,8 +108,7 @@ class BigQueryJobMixin:
         print_header: bool | None = True,
         compression: str | None = None,
     ):
-        """
-        Only CSV takes ``field_delimiter`` and ``print_header``; ``None``
+        """Only CSV takes ``field_delimiter`` and ``print_header``; ``None``
         leaves an option out.
 
         https://cloud.google.com/bigquery/docs/reference/rest/v2/Job#jobconfigurationextract
@@ -171,9 +168,7 @@ class BigQueryJobMixin:
         time_partitioning: dict | None = None,
         hive_partitioning_options: Union[dict, "HivePartitioningOptions", None] = None,
     ):
-        """
-        https://cloud.google.com/bigquery/docs/reference/rest/v2/Job#JobConfigurationLoad
-        """
+        """https://cloud.google.com/bigquery/docs/reference/rest/v2/Job#JobConfigurationLoad."""
         destination_table_ref = TableReference(table_uri=destination_table).to_dict()
         if isinstance(source_uris, str):
             source_uris = [source_uris]

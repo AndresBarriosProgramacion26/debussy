@@ -78,7 +78,8 @@ def load(
     **_,
 ) -> str:
     """Load Parquet files into a table, or into one ``partition`` of it.
-    Returns the number of rows loaded."""
+    Returns the number of rows loaded.
+    """
     if source_format.upper() != "PARQUET":
         raise NotImplementedError("The DuckDB warehouse loads PARQUET files only")
     write_mode = actions.check_write_mode(write_mode) or "append"
@@ -126,7 +127,8 @@ def load(
 
 def _partition_filter(connection, dataset_id, table_id, partition: str | None):
     """The WHERE clause for one partition (``20060215`` for a ``DAY``
-    partitioning)."""
+    partitioning).
+    """
     if not partition:
         return "", []
     row = connection.execute(
@@ -162,7 +164,8 @@ def query(
     """Run a DuckDB query. With ``destination_table``, write its rows there
     (``write_mode`` ``append``, ``truncate`` or ``empty``, the default, on
     the table or on its ``partition``), creating the table if needed. Returns the number of rows written, or
-    ``0`` without a destination."""
+    ``0`` without a destination.
+    """
     write_mode = actions.check_write_mode(write_mode) or "empty"
     create_mode = actions.check_create_mode(create_mode) or "if_needed"
     sql = sql.strip().rstrip(";")
@@ -194,7 +197,8 @@ _COPY_FORMATS = {"CSV": "csv", "PARQUET": "parquet", "NEWLINE_DELIMITED_JSON": "
 
 def _destination(uri: str) -> str:
     """The local file of a destination URI. A ``*`` (BigQuery's file
-    number) becomes ``000000000000``, BigQuery's first file."""
+    number) becomes ``000000000000``, BigQuery's first file.
+    """
     path = local_path(uri).replace("*", "000000000000")
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     return path
@@ -210,7 +214,8 @@ def extract(
     **_,
 ) -> str:
     """Write a table to a file with ``COPY ... TO``: ``CSV``, ``PARQUET`` or
-    ``NEWLINE_DELIMITED_JSON``. Returns the file's path."""
+    ``NEWLINE_DELIMITED_JSON``. Returns the file's path.
+    """
     file_format = format.upper()
     if file_format not in _COPY_FORMATS:
         raise NotImplementedError(

@@ -47,7 +47,8 @@ QUALIFIED_SCHEMAS = False
 def schema_exists(catalog: str, schema: str, connection_id=None, location=None) -> bool:
     """Whether the schema exists in the DuckDB file. ``catalog`` is ignored:
     the file is the catalog. A missing file has no schemas (and is not
-    created)."""
+    created).
+    """
     if not (warehouse_path() or default_warehouse_path()).exists():
         return False
     with connect() as connection:

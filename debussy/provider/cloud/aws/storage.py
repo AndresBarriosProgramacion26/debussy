@@ -1,5 +1,6 @@
 """Amazon S3: read, write, list and copy files, replace the files under a
-prefix, and the buckets of ``debussy env`` (``debussy.provider.routing``)."""
+prefix, and the buckets of ``debussy env`` (``debussy.provider.routing``).
+"""
 
 import logging
 
@@ -49,7 +50,8 @@ def download(uri: str, conn_id: str | None = None) -> bytes:
 
 def download_to_file(uri: str, local_path: str, conn_id: str | None = None) -> None:
     """Download the object ``s3://<bucket>/<key>`` to ``local_path``, without
-    holding it in memory."""
+    holding it in memory.
+    """
     bucket, key = _object(uri)
     log.info("Downloading %s", uri)
     client(conn_id).download_file(bucket, key, local_path)
@@ -70,7 +72,8 @@ def replace_prefix(
     uri: str, file_name: str, data: bytes, conn_id: str | None = None
 ) -> str:
     """Delete the objects under ``s3://<bucket>/<prefix>/`` and write ``data``
-    as ``<prefix>/<file_name>``. Returns the new object's URI."""
+    as ``<prefix>/<file_name>``. Returns the new object's URI.
+    """
     bucket, prefix = _split(uri.strip().rstrip("/"))
     s3 = client(conn_id)
     if prefix:
@@ -135,7 +138,8 @@ def create_bucket(
     project: str | None = None,
 ) -> str:
     """Create the bucket in the region ``location`` (else the connection's)
-    (``debussy env create``). Returns its URI. AWS has no project."""
+    (``debussy env create``). Returns its URI. AWS has no project.
+    """
     s3 = client(connection_id)
     region = location or s3.meta.region_name
     if region and region != "us-east-1":
@@ -187,7 +191,8 @@ def expiry_days(
 ) -> int | None:
     """The age in days after which the bucket's lifecycle deletes the objects
     under ``prefix``, or ``None`` without such a rule. S3 rules filter by
-    prefix only, so ``suffix`` is not part of the rule."""
+    prefix only, so ``suffix`` is not part of the rule.
+    """
     for rule in _rules(client(connection_id), bucket):
         if _is_expiry_rule(rule, prefix):
             return rule["Expiration"]["Days"]
@@ -199,7 +204,8 @@ def set_expiry(
 ) -> None:
     """Make the bucket's lifecycle delete the objects under ``prefix`` after
     ``days`` days (``suffix``: see ``expiry_days``). The bucket's other rules
-    are kept; an earlier rule for the same prefix is replaced."""
+    are kept; an earlier rule for the same prefix is replaced.
+    """
     s3 = client(connection_id)
     rules = [rule for rule in _rules(s3, bucket) if not _is_expiry_rule(rule, prefix)]
     rules.append(
@@ -227,7 +233,8 @@ def copy_to(
     writes it). It is written with the credentials of
     ``destination_connection_id``. From S3 the copy runs in S3; from any other
     storage the file is read with ``storage_conn_id`` (the source's connection)
-    and uploaded. With a storage root set, both URIs are files under it."""
+    and uploaded. With a storage root set, both URIs are files under it.
+    """
     from debussy.provider import local
     from debussy.provider.routing.storage import read_file, write_file
 

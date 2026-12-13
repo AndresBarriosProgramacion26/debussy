@@ -77,7 +77,8 @@ def _run(connection_id, work):
 # -- schemas (debussy env) ------------------------------------------------
 def schema_exists(catalog: str, schema: str, connection_id=None, location=None) -> bool:
     """Whether the schema exists in the database. ``catalog`` is the
-    database, which the connection names."""
+    database, which the connection names.
+    """
     return _run(connection_id, lambda cursor: db.schema_exists(cursor, schema))
 
 
@@ -90,7 +91,8 @@ def create_schema(catalog: str, schema: str, connection_id=None, location=None) 
 def reference(uri: str) -> str:
     """A storage URI as the warehouse's Spark-based external tables read it:
     S3 through Hadoop's S3A (``s3://`` -> ``s3a://``); ``gs://`` and
-    ``abfss://`` as they are."""
+    ``abfss://`` as they are.
+    """
     if uri.startswith("s3://"):
         return "s3a://" + uri[len("s3://") :]
     return uri
@@ -111,7 +113,8 @@ def create_table(
 ) -> str:
     """Create a table, or an external table over Parquet files. An existing
     table is kept, or is an error with ``if_exists="fail"``. Returns
-    ``<schema>.<table>``."""
+    ``<schema>.<table>``.
+    """
     schema, name = db.split(table)
     columns = [c for c in columns or [] if c]
 
@@ -152,7 +155,8 @@ def update_table(
     **_,
 ) -> str:
     """Add the new columns and keep the partitioning. Returns
-    ``<schema>.<table>``."""
+    ``<schema>.<table>``.
+    """
     schema, name = db.split(table)
 
     def work(cursor):
@@ -177,7 +181,8 @@ def update_table(
 def hive_values(uri: str, prefix: str | None) -> dict[str, str]:
     """The Hive partition values in ``uri``'s path after ``prefix``:
     ``.../_load_flag=incr/_ts_window_start=2006-02-15 00:00:00/*.parquet``
-    gives ``{"_load_flag": "incr", "_ts_window_start": "2006-02-15 00:00:00"}``."""
+    gives ``{"_load_flag": "incr", "_ts_window_start": "2006-02-15 00:00:00"}``.
+    """
     if not prefix:
         return {}
     rest = uri[len(prefix.rstrip("/")) :] if uri.startswith(prefix.rstrip("/")) else uri
@@ -191,7 +196,8 @@ def hive_values(uri: str, prefix: str | None) -> dict[str, str]:
 
 def _constant(value: str, column_type: str) -> str:
     """A Hive partition value as a constant of its column's type. A
-    ``+HHMM`` offset becomes ``+HH:MM``, which Actian reads."""
+    ``+HHMM`` offset becomes ``+HH:MM``, which Actian reads.
+    """
     import re
 
     text = re.sub(r"([+-]\d{2})(\d{2})$", r"\1:\2", value)
@@ -211,7 +217,8 @@ def load(
     **_,
 ) -> str:
     """Load Parquet files into a table, or into one ``partition`` of it,
-    through a temporary external table. Returns the number of rows loaded."""
+    through a temporary external table. Returns the number of rows loaded.
+    """
     if source_format.upper() != "PARQUET":
         raise NotImplementedError("The Actian warehouse loads PARQUET files only")
     write_mode = actions.check_write_mode(write_mode) or "append"
@@ -285,7 +292,8 @@ def query(
     (``write_mode`` ``append``, ``truncate`` or ``empty``, the default, on
     the table or on its ``partition``),
     creating the table if needed. Returns the number of rows written, or
-    ``0`` without a destination."""
+    ``0`` without a destination.
+    """
     text = sql.strip().rstrip(";")
     write_mode = actions.check_write_mode(write_mode) or "empty"
     create_mode = actions.check_create_mode(create_mode) or "if_needed"
@@ -359,7 +367,8 @@ def extract(
     ``NEWLINE_DELIMITED_JSON``. A ``*`` in the URI is the file number, as
     BigQuery writes it (``000000000000``...), one file per
     ``EXTRACT_BATCH_ROWS`` rows; without one, all rows go in one file.
-    Returns the files written, as JSON."""
+    Returns the files written, as JSON.
+    """
     import pandas as pd
 
     from debussy.provider.routing import storage

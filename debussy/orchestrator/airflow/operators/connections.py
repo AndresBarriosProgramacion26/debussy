@@ -23,7 +23,8 @@ PROVIDER_PACKAGES = {
 def database_hook(conn_id: str, log):
     """The Airflow hook of the connection ``conn_id``, or None, with a
     warning naming the package, when the provider of its type is not
-    installed."""
+    installed.
+    """
     from airflow.sdk.exceptions import AirflowException
 
     conn = BaseHook.get_connection(conn_id)
@@ -45,7 +46,8 @@ def database_hook(conn_id: str, log):
 
 def connection_settings(conn_id: str) -> dict:
     """The Airflow connection ``conn_id`` as the settings the pandas engine
-    takes (``debussy.provider.connections``)."""
+    takes (``debussy.provider.connections``).
+    """
     conn = BaseHook.get_connection(conn_id)
     settings = {
         "type": conn.conn_type,
@@ -68,7 +70,8 @@ def connection_settings(conn_id: str) -> dict:
 
 def source_settings(connection: str, storage_conn_id) -> dict:
     """The settings of a source read without an Airflow hook: from the secret
-    ``connection`` names, or from the Airflow connection of that id."""
+    ``connection`` names, or from the Airflow connection of that id.
+    """
     from debussy.provider.connections import is_secret_uri
     from debussy.provider.connections.secrets import read_secret
 
@@ -94,7 +97,8 @@ def airflow_connection(source_type: str, settings: dict, database: str) -> dict:
     """The connection ``settings`` (a Debussy secret: ``url``, or ``host``,
     ``port``, ``user``, ``password``, ``database``, ``path``) as an Airflow
     connection in JSON form. The secret's ``type`` wins over ``source_type``,
-    and ``database`` is the default database."""
+    and ``database`` is the default database.
+    """
     db_type = settings.get("type") or source_type
     try:
         conn_type = AIRFLOW_CONN_TYPES[db_type.lower()]
@@ -138,7 +142,8 @@ def airflow_conn_id(connection: str, db_type: str, database: str, storage_conn_i
     read with the credentials of ``storage_conn_id``). A secret becomes an Airflow
     connection for the duration of the ``with`` block, through an
     ``AIRFLOW_CONN_<ID>`` variable of the task's own process, so the
-    provider's hook can use it; nothing is stored in Airflow."""
+    provider's hook can use it; nothing is stored in Airflow.
+    """
     from debussy.provider.connections import is_secret_uri
     from debussy.provider.connections.secrets import read_secret
 

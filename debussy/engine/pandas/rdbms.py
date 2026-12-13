@@ -96,7 +96,8 @@ def rdbms_to_storage(
     file_format: str = DEFAULT_FILE_FORMAT,
 ) -> dict[str, Any]:
     """Extract ``query`` to one ``file_format`` file under ``output_uri``.
-    Returns the number of rows and the file written."""
+    Returns the number of rows and the file written.
+    """
     file_name, serialize = file_writer(file_format)
     settings = resolve_connection(connection, storage_conn_id=storage_conn_id)
     frame = prepare_frame(
@@ -111,13 +112,15 @@ def rdbms_to_storage(
 
 def prepare_frame(frame, column_types: dict[str, str] | None = None):
     """The query result ``frame`` as it is written: with ``_hash_key``, then
-    with the columns of ``column_types`` cast."""
+    with the columns of ``column_types`` cast.
+    """
     return cast_columns(with_hash_key(frame), column_types or {})
 
 
 def read_frame(source_type: str, settings: dict, database: str, query: str):
     """The result of ``query`` on the source ``settings`` describe: with its
-    DB-API reader (``DBAPI_SOURCES``), else with SQLAlchemy."""
+    DB-API reader (``DBAPI_SOURCES``), else with SQLAlchemy.
+    """
     reader = DBAPI_SOURCES.get(source_type.lower())
     if reader is not None:
         from importlib import import_module
@@ -170,7 +173,8 @@ READ_ONLY_SESSION = {
 
 def make_read_only(connection) -> bool:
     """Make the SQLAlchemy ``connection``'s session read-only, when its
-    dialect can. Returns whether it did."""
+    dialect can. Returns whether it did.
+    """
     statement = READ_ONLY_SESSION.get(connection.dialect.name)
     if statement is None:
         log.warning(
@@ -189,7 +193,8 @@ def read_query(url, query: str, read_only: bool = True):
 
     The session is read-only (``make_read_only``), so a statement that writes
     fails instead of changing the source. ``read_only=False`` (``read_only:
-    false`` in the connection) turns that off, with a warning on every run."""
+    false`` in the connection) turns that off, with a warning on every run.
+    """
     import pandas as pd
     from sqlalchemy import create_engine, text
 
@@ -211,7 +216,8 @@ def read_query(url, query: str, read_only: bool = True):
 def _as_text(column):
     """A column as text, written as Spark casts values to strings for the
     common types: integers without a decimal point, booleans in lower case,
-    dates and timestamps in ISO format."""
+    dates and timestamps in ISO format.
+    """
     from pandas.api.types import is_bool_dtype
 
     if is_bool_dtype(column.dtype):
@@ -224,7 +230,8 @@ def with_hash_key(frame):
     values, as text, concatenated in column order, like
     ``md5(concat_ws('', *columns))`` in the PySpark script. Floats in
     scientific notation and fractional seconds may be written differently
-    from Spark."""
+    from Spark.
+    """
     columns = [column for column in frame.columns if column != HASH_KEY_COLUMN]
     if columns:
         text = _as_text(frame[columns[0]])
@@ -244,7 +251,8 @@ def with_hash_key(frame):
 def _arrow_type(bigquery_type: str):
     """The Arrow type a BigQuery column type is loaded from, or None to leave the
     column as it is (nested, geographic and other types without a plain
-    Parquet counterpart)."""
+    Parquet counterpart).
+    """
     import pyarrow as pa
 
     return {
@@ -263,7 +271,8 @@ def _arrow_type(bigquery_type: str):
 
 def cast_columns(frame, column_types: dict[str, str]):
     """``frame`` with the columns of ``column_types`` cast to the Arrow types of
-    their BigQuery types. Columns that are not in ``frame`` are ignored."""
+    their BigQuery types. Columns that are not in ``frame`` are ignored.
+    """
     import pandas as pd
     import pyarrow as pa
 

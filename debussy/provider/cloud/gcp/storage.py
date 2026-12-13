@@ -1,5 +1,6 @@
 """Cloud Storage: read, write, list and copy files, and replace the files
-under a prefix."""
+under a prefix.
+"""
 
 import logging
 
@@ -32,7 +33,8 @@ def download(uri: str, gcp_conn_id: str | None = None) -> bytes:
 
 def download_to_file(uri: str, local_path: str, gcp_conn_id: str | None = None) -> None:
     """Download the object ``gs://<bucket>/<name>`` to ``local_path``, without
-    holding it in memory."""
+    holding it in memory.
+    """
     bucket_name, name = _split(uri)
     if not name:
         raise ValueError(f"{uri} names a bucket, not an object")
@@ -43,7 +45,8 @@ def download_to_file(uri: str, local_path: str, gcp_conn_id: str | None = None) 
 
 def list_objects(pattern: str, gcp_conn_id: str | None = None) -> list[str]:
     """The URIs of the objects matching ``gs://<bucket>/<glob>`` (Cloud
-    Storage's ``match_glob``: ``*`` does not cross ``/``), sorted."""
+    Storage's ``match_glob``: ``*`` does not cross ``/``), sorted.
+    """
     bucket_name, glob = _split(pattern)
     if not glob:
         raise ValueError(f"{pattern} names a bucket, not objects")
@@ -56,7 +59,8 @@ def replace_prefix(
     uri: str, file_name: str, data: bytes, gcp_conn_id: str | None = None
 ) -> str:
     """Delete the objects under ``gs://<bucket>/<prefix>/`` and write ``data``
-    as ``<prefix>/<file_name>``. Returns the new object's URI."""
+    as ``<prefix>/<file_name>``. Returns the new object's URI.
+    """
     bucket_name, _, prefix = uri[len("gs://") :].strip("/").partition("/")
     client = _client(gcp_conn_id)
     bucket = client.bucket(bucket_name)
@@ -115,7 +119,8 @@ def create_bucket(
     project: str | None = None,
 ) -> str:
     """Create the bucket in ``project`` (else the connection's) and
-    ``location`` (``debussy env create``). Returns its URI."""
+    ``location`` (``debussy env create``). Returns its URI.
+    """
     _client(connection_id).create_bucket(bucket, project=project, location=location)
     log.info("Created bucket gs://%s", bucket)
     return f"gs://{bucket}"
@@ -140,7 +145,8 @@ def expiry_days(
     bucket: str, prefix: str, suffix: str, connection_id: str | None = None
 ) -> int | None:
     """The age in days after which the bucket's lifecycle deletes the objects
-    named ``<prefix>...<suffix>``, or ``None`` without such a rule."""
+    named ``<prefix>...<suffix>``, or ``None`` without such a rule.
+    """
     found = _client(connection_id).get_bucket(bucket)
     for rule in found.lifecycle_rules:
         if _is_expiry_rule(dict(rule), prefix, suffix):
@@ -153,7 +159,8 @@ def set_expiry(
 ) -> None:
     """Make the bucket's lifecycle delete the objects named
     ``<prefix>...<suffix>`` after ``days`` days. The bucket's other rules are
-    kept; an earlier rule for the same objects is replaced."""
+    kept; an earlier rule for the same objects is replaced.
+    """
     from google.cloud.storage.bucket import LifecycleRuleDelete
 
     found = _client(connection_id).get_bucket(bucket)
@@ -179,7 +186,8 @@ def copy_to(
     """``storage.to_storage`` to Cloud Storage: ``destination_uri`` is a
     ``gs://`` object, and the copy runs in Cloud Storage with the credentials
     of ``destination_connection_id``, as Airflow's ``GCSToGCSOperator`` does.
-    With a storage root set, both URIs are files under it."""
+    With a storage root set, both URIs are files under it.
+    """
     from debussy.provider import local
     from debussy.provider.routing.storage import read_file, write_file
 

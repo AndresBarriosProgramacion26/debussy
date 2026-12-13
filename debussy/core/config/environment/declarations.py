@@ -1,12 +1,14 @@
 """What the provider and engine packages declare about the environment: the
 platforms' storage schemes and bucket URIs, the storage each warehouse loads
 from, and the engines' sections and runners. Read from the declarations, so
-the environment names no provider or engine."""
+the environment names no provider or engine.
+"""
 
 
 def storage_schemes() -> dict[str, str]:
     """Provider type -> the scheme of its storage URIs, as the providers
-    declare them (``STORAGE_SCHEMES`` in each provider package)."""
+    declare them (``STORAGE_SCHEMES`` in each provider package).
+    """
     from debussy.provider import declared
 
     return declared("STORAGE_SCHEMES")
@@ -15,7 +17,8 @@ def storage_schemes() -> dict[str, str]:
 def bucket_uri_builders() -> dict[str, str]:
     """Platform type -> the function that builds the URI of a bucket value
     when ``<scheme>://<value>`` is not enough (``BUCKET_URIS``: Azure puts the
-    storage account in the URI)."""
+    storage account in the URI).
+    """
     from debussy.provider import declared
 
     return declared("BUCKET_URIS")
@@ -24,7 +27,8 @@ def bucket_uri_builders() -> dict[str, str]:
 def warehouse_load_schemes() -> dict[str, tuple[str, ...]]:
     """Warehouse type -> the storage schemes it loads from
     (``WAREHOUSE_LOAD_SCHEMES``). A warehouse missing here loads from any
-    (DuckDB reads through the storage root)."""
+    (DuckDB reads through the storage root).
+    """
     from debussy.provider import declared
 
     return declared("WAREHOUSE_LOAD_SCHEMES")
@@ -49,7 +53,8 @@ def engine_declarations() -> dict[str, dict]:
 
 def engine_runners(name: str) -> dict[str, dict]:
     """The runners of the engine ``name`` -> their declarations, as the
-    providers declare them; empty for an engine without runners."""
+    providers declare them; empty for an engine without runners.
+    """
     from debussy.provider import declared
 
     declaration = engine_declarations().get(name, {})

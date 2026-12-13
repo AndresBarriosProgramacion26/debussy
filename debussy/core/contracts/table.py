@@ -1,7 +1,8 @@
 """A table definition: its columns and time partitioning, as pipelines
 describe them in YAML. The warehouse actions take it as plain params
 (``Table.columns()``, ``Table.partitioning_dict()``); each warehouse maps the
-column types and keeps what it supports (policy tags on BigQuery)."""
+column types and keeps what it supports (policy tags on BigQuery).
+"""
 
 from dataclasses import asdict, dataclass
 from dataclasses import field as dataclass_field
@@ -19,7 +20,8 @@ class Column:
     """One column: ``name``, standard SQL ``type`` (``STRING``, ``INT64``,
     ``RECORD``...), ``mode`` (``NULLABLE``, ``REQUIRED``, ``REPEATED``),
     ``description``, the ``fields`` of a ``RECORD``, and ``policy_tags``
-    (used by BigQuery)."""
+    (used by BigQuery).
+    """
 
     name: str
     description: str
@@ -38,8 +40,7 @@ class Column:
 
     @classmethod
     def load_from_internal_table_field_interface_dict(cls, field_dict):
-        """
-        Load a column from its YAML definition (``name``, ``data_type``,
+        """Load a column from its YAML definition (``name``, ``data_type``,
         ``constraint``, ``description``, ``tags``, ``fields``)
         """
         fields_key = field_dict.get("fields")
@@ -69,7 +70,8 @@ class Column:
 @dataclass
 class TimePartitioning:
     """A time partitioning: ``type`` (``HOUR``, ``DAY``, ``MONTH`` or
-    ``YEAR``), the partitioning ``field`` and ``expiration_ms``."""
+    ``YEAR``), the partitioning ``field`` and ``expiration_ms``.
+    """
 
     type: str
     expiration_ms: str | None = None
@@ -146,10 +148,12 @@ class Table:
 
     def columns(self) -> list[dict]:
         """The columns, as the ``columns`` param of the warehouse actions
-        (``debussy.core.contracts.actions.warehouse``)."""
+        (``debussy.core.contracts.actions.warehouse``).
+        """
         return [field.get_field_schema() for field in self.schema.fields]
 
     def partitioning_dict(self) -> dict | None:
         """The time partitioning (``type``, ``expiration_ms``, ``field``), as
-        the ``partitioning`` param of the warehouse actions, or ``None``."""
+        the ``partitioning`` param of the warehouse actions, or ``None``.
+        """
         return asdict(self.partitioning) if self.partitioning else None

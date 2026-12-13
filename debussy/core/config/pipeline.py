@@ -61,7 +61,8 @@ _DAG_PARAMETERS_NEUTRAL = (
 
 def orchestrator_names() -> tuple[str, ...]:
     """The orchestrators that can have settings under ``pipeline:``
-    (``debussy.orchestrator.ORCHESTRATORS``)."""
+    (``debussy.orchestrator.ORCHESTRATORS``).
+    """
     from debussy.orchestrator import ORCHESTRATORS
 
     return ORCHESTRATORS
@@ -82,7 +83,8 @@ def _datetime(value, key: str) -> dt.datetime | None:
 @dataclass(frozen=True)
 class ConfigPipeline:
     """The ``pipeline:`` section. ``orchestrators`` holds each
-    orchestrator's own settings by name (``{"airflow": {...}}``)."""
+    orchestrator's own settings by name (``{"airflow": {...}}``).
+    """
 
     id: str
     description: str | None = None
@@ -148,7 +150,8 @@ class ConfigPipeline:
     def from_dag_parameters(cls, data: dict) -> "ConfigPipeline":
         """The old ``dag_parameters:`` section, with ``dag_id``: the keys
         without a neutral name become the Airflow settings, so the DAG gets
-        the same arguments as before."""
+        the same arguments as before.
+        """
         data = dict(data)
         if "dag_id" not in data:
             raise ValueError("dag_parameters: dag_id is required")
@@ -162,7 +165,8 @@ class ConfigPipeline:
 
 def pipeline_from_config(config: dict, source: str = "") -> ConfigPipeline:
     """Pops ``pipeline`` (or the deprecated ``dag_parameters``) from a
-    composition's YAML values and returns it."""
+    composition's YAML values and returns it.
+    """
     has_new, has_old = "pipeline" in config, "dag_parameters" in config
     where = f" in {source}" if source else ""
     if has_new and has_old:
@@ -183,7 +187,8 @@ def pipeline_from_config(config: dict, source: str = "") -> ConfigPipeline:
 
 def as_pipeline(value) -> ConfigPipeline:
     """A ``ConfigPipeline`` from itself, the old ``ConfigDagParameters`` or
-    a ``dag_parameters`` mapping."""
+    a ``dag_parameters`` mapping.
+    """
     if value is None or isinstance(value, ConfigPipeline):
         return value
     return ConfigPipeline.from_dag_parameters(dict(value))

@@ -128,7 +128,8 @@ def create_table(
 ) -> str:
     """Create a table, or an external table (a view over Parquet files). An
     existing table is kept, or is an error with ``if_exists="fail"``.
-    Returns ``<dataset>.<table>``."""
+    Returns ``<dataset>.<table>``.
+    """
     dataset_id, table_id = split(table)
     columns = without_none(columns or [])
     with connect() as connection:
@@ -149,7 +150,8 @@ def update_table(
     table: str, columns: list | None = None, partitioning: dict | None = None, **_
 ) -> str:
     """Add the new columns and keep the partitioning. Descriptions and policy
-    tags have no DuckDB equivalent. Returns ``<dataset>.<table>``."""
+    tags have no DuckDB equivalent. Returns ``<dataset>.<table>``.
+    """
     dataset_id, table_id = split(table)
     with connect() as connection:
         existing = set(table_columns(connection, dataset_id, table_id))

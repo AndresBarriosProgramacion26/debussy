@@ -11,7 +11,8 @@ from debussy.core.contracts.tasks import TaskSpec
 @dataclass(eq=False)
 class Group:
     """A movement, phrase or motif group. Like an Airflow task group, its id
-    is prefixed with its parent's."""
+    is prefixed with its parent's.
+    """
 
     id: str
     kind: str
@@ -96,7 +97,8 @@ class Plan:
 
     def chain(self, upstream: Node, downstream: Node) -> None:
         """Run ``downstream`` after ``upstream``: every leaf of the first
-        before every root of the second, as Airflow chains task groups."""
+        before every root of the second, as Airflow chains task groups.
+        """
         roots = downstream.roots()
         for leaf in upstream.leaves():
             for root in roots:
@@ -112,7 +114,8 @@ class Plan:
 
     def topological_order(self) -> list[PlannedTask]:
         """The tasks in an order that respects every edge. Among the tasks
-        that are ready, build order wins, so the order is stable."""
+        that are ready, build order wins, so the order is stable.
+        """
         remaining = {
             task_id: set(task.upstream) for task_id, task in self.tasks.items()
         }
@@ -134,7 +137,8 @@ class Plan:
     def select(self, patterns: Iterable[str]) -> set[str]:
         """The ids of the tasks matching any of ``patterns``: a task id, or a
         shell-style pattern such as ``*.LoadMotif.*``. A pattern that matches
-        nothing raises ``ValueError``."""
+        nothing raises ``ValueError``.
+        """
         selected: set[str] = set()
         for pattern in patterns:
             matches = {

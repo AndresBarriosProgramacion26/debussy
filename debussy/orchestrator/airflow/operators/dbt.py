@@ -197,10 +197,7 @@ class DebussyDbtRunOperator(DbtRunOperator):
         self.profiles_dir = str(self.base_path)
 
     def config_dbt_path_env_vars(self):
-        """
-        The precedence order is: CLI flag > env var > dbt_project.yml
-        """
-
+        """The precedence order is: CLI flag > env var > dbt_project.yml."""
         log_path = self.base_path / "logs"
         target_path = self.base_path / "target"
         packages_path = self.base_path / "dbt_packages"

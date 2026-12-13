@@ -88,13 +88,15 @@ else:
 
     class BigQueryInsertJobOperator(_BigQueryInsertJobOperator):
         """The provider's operator, reading ``.json`` and ``.sql`` files
-        named in its templated fields."""
+        named in its templated fields.
+        """
 
         template_ext = (".json", ".sql")
 
     class DebussyDataprocDeleteClusterOperator(DataprocDeleteClusterOperator):
         """The provider's operator, for which a cluster that is already gone
-        is not an error."""
+        is not an error.
+        """
 
         def execute(self, context: dict):
             from google.api_core.exceptions import NotFound
@@ -106,7 +108,8 @@ else:
 
     class DataprocServerlessSubmitJobOperator(DataprocCreateBatchOperator):
         """The provider's batch operator, with ``batch`` and ``batch_id``
-        templated."""
+        templated.
+        """
 
         template_fields: Sequence[str] = (
             "project_id",
@@ -175,7 +178,8 @@ def __getattr__(name):
 # ---------------------------------------------------------------------------
 def split_gcs_uri(uri: str) -> tuple[str, str]:
     """The bucket and object name of ``gs://<bucket>/<name>``. Split before
-    rendering, so a template may be in the name but not in the bucket."""
+    rendering, so a template may be in the name but not in the bucket.
+    """
     if not uri.startswith("gs://"):
         raise ValueError(f"Expected a gs:// URI, got {uri!r}")
     bucket, _, name = uri[len("gs://") :].partition("/")
@@ -191,7 +195,8 @@ def storage_to_storage(spec, *, dag, task_group, **operator_kwargs):
     Azure provider), ``GCSToSFTPOperator`` (``sftp``, needs the SFTP provider)
     or ``GCSToLocalFilesystemOperator`` (``local``). A destination without a
     transfer operator (``adls``) gets ``StorageToStorageOperator``, built on
-    the providers' hooks. See ``StorageToStorageMotif`` for the params."""
+    the providers' hooks. See ``StorageToStorageMotif`` for the params.
+    """
     params = spec.params
     destination_type = params["destination_type"]
     common = {"task_id": spec.name, "dag": dag, "task_group": task_group}
@@ -288,7 +293,8 @@ def storage_to_storage(spec, *, dag, task_group, **operator_kwargs):
 def _copy_with_hooks(params: dict, destination_type: str, common: dict):
     """``StorageToStorageOperator``: the file downloaded with the source's
     hook and uploaded with the destination's. Every destination but
-    ``gcs`` and ``local`` is a folder where the file keeps its name."""
+    ``gcs`` and ``local`` is a folder where the file keeps its name.
+    """
     from debussy.orchestrator.airflow.operators.storage import (
         StorageToStorageOperator,
     )
@@ -318,7 +324,8 @@ _TEMPLATED = frozenset(
 def bigquery_warehouse(spec, *, dag, task_group, **operator_kwargs):
     """A ``warehouse.*`` action (``debussy.core.contracts.actions.warehouse``) on BigQuery: the
     operator of the BigQuery action that runs it
-    (``debussy.provider.cloud.gcp.bigquery.warehouse.bigquery_request``)."""
+    (``debussy.provider.cloud.gcp.bigquery.warehouse.bigquery_request``).
+    """
     import dataclasses
 
     from debussy.orchestrator.airflow.tasks.actions import operator_factory
@@ -344,7 +351,8 @@ AIRFLOW_WAREHOUSES = {"bigquery": bigquery_warehouse}
 def spark_runner(runner_module: str):
     """The factory of a ``spark.*`` action (``debussy.core.contracts.actions.spark``) on a
     Dataproc runner: the operator of the ``dataproc.*`` action its
-    ``request`` turns it into."""
+    ``request`` turns it into.
+    """
 
     def build(spec, *, dag, task_group, **operator_kwargs):
         import dataclasses
@@ -426,7 +434,8 @@ def gcs_replace_directory(
     uri: str, file_name: str, data: bytes, conn_id: str | None
 ) -> str:
     """Delete the objects under ``gs://<bucket>/<prefix>/`` and write ``data``
-    as ``<prefix>/<file_name>``. Returns the new object's URI."""
+    as ``<prefix>/<file_name>``. Returns the new object's URI.
+    """
     bucket, _, prefix = uri[len("gs://") :].strip("/").partition("/")
     hook = _gcs_hook(conn_id)
     for name in hook.list(bucket, prefix=f"{prefix}/" if prefix else None):
@@ -469,7 +478,8 @@ def connection_credentials(gcp_conn_id: str) -> tuple[Any, str | None]:
     """The credentials and project of the Airflow connection ``gcp_conn_id``:
     with the Google provider's ``GoogleBaseHook``, else (no provider) from the
     connection's ``key_path``, ``keyfile_dict`` and ``project`` extras, or
-    Application Default Credentials."""
+    Application Default Credentials.
+    """
     try:
         from airflow.providers.google.common.hooks.base_google import (
             GoogleBaseHook,

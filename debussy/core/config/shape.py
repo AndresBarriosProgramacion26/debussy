@@ -72,7 +72,8 @@ def _movements(config: dict, shape: YamlShape, where: str) -> None:
 
 def engine_fields(engine, shape: YamlShape, where: str = "") -> dict:
     """The config fields of an ``engine`` value: its engine key, and
-    ``<name>_config`` for an engine that takes settings."""
+    ``<name>_config`` for an engine that takes settings.
+    """
     if isinstance(engine, str):
         engine = {"type": engine}
     if not isinstance(engine, dict):
@@ -166,7 +167,8 @@ def _description(config: dict, where: str) -> None:
 
 def normalize(config: dict, shape: YamlShape, source: str = "") -> dict:
     """Turn a loaded pipeline YAML's shared keys into the config class's own
-    names, in place, and build its ``pipeline``."""
+    names, in place, and build its ``pipeline``.
+    """
     where = f"{source}: " if source else ""
     _description(config, where)
     _movements(config, shape, where)

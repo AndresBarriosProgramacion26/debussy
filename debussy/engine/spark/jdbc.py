@@ -55,7 +55,8 @@ DRIVER_ARTIFACTS = {
 
 def jdbc(database_type: str, hint: str = "") -> tuple[str, str]:
     """The JDBC driver and URL of ``database_type``. ``hint`` ends the error
-    for an unknown type."""
+    for an unknown type.
+    """
     try:
         return JDBC[database_type]
     except KeyError:

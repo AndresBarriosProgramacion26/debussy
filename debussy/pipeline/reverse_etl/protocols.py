@@ -16,7 +16,8 @@ class PStorageToRdbmsMotif(PMotif, Protocol):
     """Loads the files the reverse ETL exported (``storage_uri_prefix``, a
     pattern with ``*``) into a database table. Implemented by each load
     engine: ``StorageToRdbmsQueryMotif`` (pandas, in the task) and
-    ``SparkStorageToRdbmsMotif`` (Spark, through a staging table)."""
+    ``SparkStorageToRdbmsMotif`` (Spark, through a staging table).
+    """
 
     def setup(self, storage_uri_prefix: str):
         pass

@@ -22,7 +22,8 @@ from debussy.provider.cloud.azure.credentials import azure_settings
 
 def secret_properties(account: str, connection_id: str | None) -> dict[str, str]:
     """The ABFS properties of the credentials of ``connection_id`` for the
-    storage account ``account``."""
+    storage account ``account``.
+    """
     settings = azure_settings(connection_id)
     host = f"{account}.dfs.core.windows.net"
     if settings.account_key:
@@ -57,7 +58,8 @@ def secret_properties(account: str, connection_id: str | None) -> dict[str, str]
 def local_config(connection_id: str | None, hosts: tuple[str, ...] = ()) -> dict:
     """What a local Spark job needs for ``abfss://``: ``packages`` and
     ``secret_properties`` for the storage account of each host in ``hosts``
-    (``<account>.dfs.core.windows.net``)."""
+    (``<account>.dfs.core.windows.net``).
+    """
     secrets: dict[str, str] = {}
     for host in hosts:
         secrets.update(secret_properties(host.split(".", 1)[0], connection_id))

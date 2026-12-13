@@ -61,7 +61,8 @@ def _import(path: str):
 
 def operator_factory(path: str):
     """A factory that builds the operator at ``path`` ("module:Class") named
-    after the spec, with the spec's params as keyword arguments."""
+    after the spec, with the spec's params as keyword arguments.
+    """
 
     def build(spec, *, dag, task_group, **operator_kwargs):
         operator_class = _import(path)
@@ -96,7 +97,8 @@ def _missing_provider(error: ImportError) -> bool:
 
 def provider_package(module_name: str, default: str) -> str:
     """The package of the provider module ``module_name``
-    (``airflow.providers.amazon.aws...`` -> ``apache-airflow-providers-amazon``)."""
+    (``airflow.providers.amazon.aws...`` -> ``apache-airflow-providers-amazon``).
+    """
     parts = module_name.split(".")[2:]
     if not parts:
         return default
@@ -108,7 +110,8 @@ def provider_package(module_name: str, default: str) -> str:
 
 def with_fallback(factory, default_package: str):
     """``factory``, falling back to ``DebussyActionOperator`` when its
-    provider operator cannot be imported or the setting forces it."""
+    provider operator cannot be imported or the setting forces it.
+    """
 
     def build(spec, *, dag, task_group, **operator_kwargs):
         if not use_provider_operators():
@@ -158,7 +161,8 @@ def warehouse_action(spec, *, dag, task_group, **operator_kwargs):
     """A ``warehouse.*`` action (``debussy.core.contracts.actions.warehouse``) on the configured
     warehouse: its provider's operators, or ``DebussyActionOperator`` running
     its functions in the task when it declares none (DuckDB). Without a
-    configured warehouse the DAG fails to build."""
+    configured warehouse the DAG fails to build.
+    """
     from debussy.provider.routing import warehouse as warehouses
 
     name = warehouses.airflow_warehouse()
@@ -199,7 +203,8 @@ AIRFLOW_SPARK_RUNNERS = {
 def spark_action(spec, *, dag, task_group, **operator_kwargs):
     """A ``spark.*`` action (``debussy.core.contracts.actions.spark``) on the runner its params
     name: its provider's operators, or ``DebussyActionOperator`` running the
-    runner's function in the task when it declares none (the local runner)."""
+    runner's function in the task when it declares none (the local runner).
+    """
     from debussy.provider.routing import spark
 
     runner = spec.params["runner"]
@@ -229,7 +234,8 @@ for _name in spark_actions.ACTIONS:
 @actions.register(lifecycle.BEGIN)
 def begin(spec, *, dag, task_group, **operator_kwargs):
     """The first task of a phase (``StartOperator``), which returns the run's
-    dates. Its name must be ``begin_<phase>``."""
+    dates. Its name must be ``begin_<phase>``.
+    """
     from debussy.orchestrator.airflow.operators.lifecycle import StartOperator
 
     phase = spec.params["phase"]

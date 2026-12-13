@@ -44,7 +44,8 @@ def variable_name(conn_id: str) -> str:
 def read_only(settings: dict) -> bool:
     """Whether the connection ``settings`` ask for a read-only session: the
     default. Only ``read_only: false`` (or ``"false"``, ``"0"``, ``"no"``)
-    turns it off."""
+    turns it off.
+    """
     return str(settings.get("read_only", True)).strip().lower() not in (
         "false",
         "0",
@@ -55,7 +56,8 @@ def read_only(settings: dict) -> bool:
 
 def resolve_connection(connection: str, storage_conn_id: str | None = None) -> dict:
     """The settings of ``connection``, a secret URI or a connection id.
-    ``storage_conn_id`` selects the credentials of secrets kept in Google Cloud."""
+    ``storage_conn_id`` selects the credentials of secrets kept in Google Cloud.
+    """
     if not connection:
         raise ValueError("No connection given")
     if is_secret_uri(connection):

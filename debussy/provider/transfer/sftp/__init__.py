@@ -1,4 +1,4 @@
-"""Upload a file to an SFTP server with paramiko (extra ``sftp``).
+r"""Upload a file to an SFTP server with paramiko (extra ``sftp``).
 
 The connection settings are the ones of Airflow's SSH connections, as a JSON
 object (``debussy.provider.connections``): ``host``, ``port`` (22),
@@ -8,7 +8,7 @@ object (``debussy.provider.connections``): ``host``, ``port`` (22),
 known hosts). For example::
 
     DEBUSSY__CONNECTION__MY_SFTP='{"host": "sftp.example.com", "user": "etl",
-    "private_key": "-----BEGIN OPENSSH PRIVATE KEY-----\\n..."}'
+    "private_key": "-----BEGIN OPENSSH PRIVATE KEY-----\n..."}'
 """
 
 import io
@@ -84,7 +84,8 @@ def _make_dirs(sftp, directory: str) -> None:
 
 def upload(settings: dict, directory: str, file_name: str, data: bytes) -> str:
     """Write ``data`` as ``<directory>/<file_name>`` on the server, creating
-    the folders. Returns the remote path."""
+    the folders. Returns the remote path.
+    """
     remote_path = posixpath.join(directory, file_name) if directory else file_name
     log.info("Uploading %s over SFTP", remote_path)
     client = connect(settings)
@@ -110,7 +111,8 @@ def copy_to(
 ) -> str:
     """``storage.to_storage`` to SFTP: ``destination_uri`` is the remote
     folder, the file keeps its name, and ``destination_connection_id`` is the
-    SFTP connection (``debussy.provider.connections``)."""
+    SFTP connection (``debussy.provider.connections``).
+    """
     from debussy.provider.connections import resolve_connection
     from debussy.provider.routing.storage import read_file
 
