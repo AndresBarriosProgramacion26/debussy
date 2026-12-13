@@ -161,9 +161,29 @@ class DebussyDbtRunOperator(DbtRunOperator):
             content = yaml_load(handle)
         return content
 
+    def _private_directory(self, path: Path) -> None:
+        """Create ``path`` so that only this user can open it.
+
+        The profiles file holds credentials, and the path is predictable and
+        in a shared folder, so a directory that is a link or belongs to
+        another user is refused.
+        """
+        path.mkdir(mode=0o700, parents=True, exist_ok=True)
+        if path.is_symlink() or path.lstat().st_uid != os.getuid():
+            raise AirflowException(
+                f"{path} is not a directory of this user: remove it, or set "
+                "tmp_folder_template to another folder"
+            )
+        path.chmod(0o700)
+
     def create_profiles_file(self, path: Path, content: dict):
-        path.parent.mkdir(exist_ok=True, parents=True)
-        with open(path, "w+") as handle:
+        self._private_directory(path.parent)
+        # 0600, also for a file an earlier version left with the default mode.
+        descriptor = os.open(
+            path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600
+        )
+        os.fchmod(descriptor, 0o600)
+        with os.fdopen(descriptor, "w") as handle:
             safe_dump(content, handle)
 
     def update_profiles(self):
@@ -197,4 +217,9 @@ class DebussyDbtRunOperator(DbtRunOperator):
             self.vars = new_context
         else:
             self.vars.update(new_context)
-        super().execute(context)
+        try:
+            super().execute(context)
+        finally:
+            if self._profiles_dir:
+                # The copy holds credentials: do not leave it behind.
+                (self.base_path / self.file_name).unlink(missing_ok=True)
