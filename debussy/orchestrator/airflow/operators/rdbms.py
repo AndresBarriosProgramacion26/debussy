@@ -1,5 +1,6 @@
-"""Debussy's database operators, built on the Airflow providers' hooks, for
-the steps no provider operator covers:
+"""Debussy's database operators, built on the Airflow providers' hooks.
+
+They are for the steps no provider operator covers:
 
 * ``RdbmsToStorageOperator``: the RDBMS ingestion with pandas, from a
   database to a storage file in the action's ``file_format`` (``parquet``
@@ -19,8 +20,10 @@ from debussy.orchestrator.airflow.operators import connections, storages
 
 
 class RdbmsToStorageOperator(BaseOperator):
-    """Extract a query to a storage file: the Airflow implementation of the
-    ``rdbms.to_storage`` action (the RDBMS ingestion's ``pandas`` engine).
+    """Extract a query to a storage file.
+
+    It is the Airflow implementation of the ``rdbms.to_storage`` action (the RDBMS
+    ingestion's ``pandas`` engine).
 
     The source's own Airflow hook (``MySqlHook``, ``PostgresHook``,
     ``MsSqlHook``, ``SqliteHook``: the hook of the connection's type, from its
@@ -69,8 +72,9 @@ class RdbmsToStorageOperator(BaseOperator):
         self.column_types = column_types or {}
 
     def read(self):
-        """The query result as a DataFrame with Arrow types, as the local
-        implementation reads it.
+        """The query result as a DataFrame with Arrow types.
+
+        It is read as the local implementation reads it.
         """
         from debussy.engine.pandas import rdbms
 
@@ -95,9 +99,7 @@ class RdbmsToStorageOperator(BaseOperator):
             return rdbms.read_query(url, self.query)
 
     def write(self, file_name: str, data: bytes) -> str:
-        """Replace the files under ``output_uri`` with ``data``, as
-        ``file_name``.
-        """
+        """Replace the files under ``output_uri`` with ``data``, as ``file_name``."""
         return storages.replace_directory(
             self.output_uri, file_name, data, self.storage_conn_id, log_=self.log
         )
@@ -113,8 +115,9 @@ class RdbmsToStorageOperator(BaseOperator):
 
 
 class StorageToRdbmsOperator(BaseOperator):
-    """Load CSV or Parquet files from storage into a database table: the
-    Airflow implementation of the ``storage.to_rdbms`` action.
+    """Load CSV or Parquet files from storage into a database table.
+
+    It is the Airflow implementation of the ``storage.to_rdbms`` action.
 
     ``storage_file_uri`` names a file, or files with ``*`` in the file name
     (the warehouse's sharded export, ``part-*.parquet``). The hook of their

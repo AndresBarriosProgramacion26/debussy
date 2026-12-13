@@ -60,8 +60,9 @@ def _import(path: str):
 
 
 def operator_factory(path: str):
-    """A factory that builds the operator at ``path`` ("module:Class") named
-    after the spec, with the spec's params as keyword arguments.
+    """A factory that builds the operator at ``path`` ("module:Class").
+
+    The operator is named after the spec, with the spec's params as keyword arguments.
     """
 
     def build(spec, *, dag, task_group, **operator_kwargs):
@@ -96,8 +97,10 @@ def _missing_provider(error: ImportError) -> bool:
 
 
 def provider_package(module_name: str, default: str) -> str:
-    """The package of the provider module ``module_name``
-    (``airflow.providers.amazon.aws...`` -> ``apache-airflow-providers-amazon``).
+    """The package of the provider module ``module_name``.
+
+    For example ``airflow.providers.amazon.aws...`` ->
+    ``apache-airflow-providers-amazon``.
     """
     parts = module_name.split(".")[2:]
     if not parts:
@@ -109,8 +112,10 @@ def provider_package(module_name: str, default: str) -> str:
 
 
 def with_fallback(factory, default_package: str):
-    """``factory``, falling back to ``DebussyActionOperator`` when its
-    provider operator cannot be imported or the setting forces it.
+    """``factory``, falling back to ``DebussyActionOperator``.
+
+    The fallback is used when its provider operator cannot be imported or the setting
+    forces it.
     """
 
     def build(spec, *, dag, task_group, **operator_kwargs):
@@ -158,10 +163,12 @@ AIRFLOW_WAREHOUSES = {
 
 
 def warehouse_action(spec, *, dag, task_group, **operator_kwargs):
-    """A ``warehouse.*`` action (``debussy.core.contracts.actions.warehouse``) on the configured
-    warehouse: its provider's operators, or ``DebussyActionOperator`` running
-    its functions in the task when it declares none (DuckDB). Without a
-    configured warehouse the DAG fails to build.
+    """A ``warehouse.*`` action on the configured warehouse.
+
+    The action is in ``debussy.core.contracts.actions.warehouse``. It uses its
+    provider's operators, or ``DebussyActionOperator`` running its functions in the task
+    when it declares none (DuckDB). Without a configured warehouse the DAG fails to
+    build.
     """
     from debussy.provider.routing import warehouse as warehouses
 
@@ -201,9 +208,11 @@ AIRFLOW_SPARK_RUNNERS = {
 
 
 def spark_action(spec, *, dag, task_group, **operator_kwargs):
-    """A ``spark.*`` action (``debussy.core.contracts.actions.spark``) on the runner its params
-    name: its provider's operators, or ``DebussyActionOperator`` running the
-    runner's function in the task when it declares none (the local runner).
+    """A ``spark.*`` action on the runner its params name.
+
+    The action is in ``debussy.core.contracts.actions.spark``. It uses its provider's
+    operators, or ``DebussyActionOperator`` running the runner's function in the task
+    when it declares none (the local runner).
     """
     from debussy.provider.routing import spark
 
@@ -233,8 +242,9 @@ for _name in spark_actions.ACTIONS:
 
 @actions.register(lifecycle.BEGIN)
 def begin(spec, *, dag, task_group, **operator_kwargs):
-    """The first task of a phase (``StartOperator``), which returns the run's
-    dates. Its name must be ``begin_<phase>``.
+    """The first task of a phase (``StartOperator``), which returns the run's dates.
+
+    Its name must be ``begin_<phase>``.
     """
     from debussy.orchestrator.airflow.operators.lifecycle import StartOperator
 

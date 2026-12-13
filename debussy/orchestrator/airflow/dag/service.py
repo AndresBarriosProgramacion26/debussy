@@ -13,8 +13,10 @@ NON_CRON_SCHEDULES = {"@once", "@continuous"}
 
 
 def data_interval_timetable(schedule, timezone):
-    """The timetable of a cron ``schedule`` string: one whose runs cover a
-    data interval, from the previous schedule time to the run's own.
+    """The timetable of a cron ``schedule`` string, with a data interval.
+
+    It is one whose runs cover a data interval, from the previous schedule time to the
+    run's own.
 
     Debussy's pipelines read their window from the run's data interval
     (``<PREFIX>_WINDOW_START`` and ``_WINDOW_END``, ``data_interval_start``
