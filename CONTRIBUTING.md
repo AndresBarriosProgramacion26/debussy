@@ -23,7 +23,7 @@ ruff check . && ruff format --check .
 
 Debussy supports Python 3.11.5 and later. The floor is not 3.11.0 because the last `soupsieve` release for older 3.11 patches (2.10, reached through the `airflow-aws` extra) has known vulnerabilities (GHSA-7g44-g9rc-x53w, GHSA-6655-6qjp-jx7x, GHSA-mmhr-3c5m-f64f) and every fixed release needs 3.11.5+. The `airflow-aws` extra also requires `soupsieve>=4.0`. Keeping both lets a dependency audit run with no ignored findings; do not lower either without checking it.
 
-`uv.lock` pins every package for every extra, and the "Dependency audit" workflow checks it for known vulnerabilities with no ignored findings. When you change the dependencies in `pyproject.toml`, run `uv lock` and commit the result (CI fails if the lock is out of date). The CI pins in `ci/requirements-ci-*.txt` are separate: they follow Airflow's constraints and come from `ci/compile.sh`.
+`uv.lock` pins every package for every extra, and the "Dependency audit" workflow checks it for known vulnerabilities with no ignored findings. When you change the dependencies in `pyproject.toml`, run `uv lock` and commit the result (CI fails if the lock is out of date). The "Test from uv.lock" jobs run the suite on the locked versions, on Python 3.11.5 and 3.14. The CI pins in `ci/requirements-ci-*.txt` are separate: they follow Airflow's constraints and come from `ci/compile.sh`.
 
 The [Contributing Guide](https://github.com/debussy-labs/debussy/wiki/Contributing-Guide) in the wiki has the full setup (Airflow and the CI pins), the test suites, where to add things, the code layout rules and how to run the examples.
 
