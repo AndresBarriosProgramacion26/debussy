@@ -7,43 +7,43 @@ import pytest
 
 pytest.importorskip("airflow")
 
-from airflow.sdk import DAG, TaskGroup  # noqa: E402
+from airflow.sdk import DAG, TaskGroup
 
-from debussy.core.config.composition import ConfigComposition  # noqa: E402
-from debussy.core.contracts.tasks import TaskSpec  # noqa: E402
-from debussy.core.contracts.workflow import PWorkflowService  # noqa: E402
-from debussy.core.model.motif import MotifBase  # noqa: E402
-from debussy.orchestrator.airflow.dag.service import AirflowService  # noqa: E402
-from debussy.orchestrator.airflow.tasks.actions import (  # noqa: E402
+from debussy.core.config.composition import ConfigComposition
+from debussy.core.contracts.tasks import TaskSpec
+from debussy.core.contracts.workflow import PWorkflowService
+from debussy.core.model.motif import MotifBase
+from debussy.orchestrator.airflow.dag.service import AirflowService
+from debussy.orchestrator.airflow.tasks.actions import (
     OPERATOR_ACTIONS,
     _import,
 )
-from debussy.orchestrator.airflow.tasks.build import actions, build_task  # noqa: E402
-from debussy.pipeline.data_ingestion.motif.create_external_table import (  # noqa: E402
+from debussy.orchestrator.airflow.tasks.build import actions, build_task
+from debussy.pipeline.data_ingestion.motif.create_external_table import (
     CreateExternalTableMotif,
 )
-from debussy.pipeline.data_ingestion.motif.create_update_table import (  # noqa: E402
+from debussy.pipeline.data_ingestion.motif.create_update_table import (
     CreateTableMotif,
 )
-from debussy.pipeline.data_ingestion.motif.export_table import (  # noqa: E402
+from debussy.pipeline.data_ingestion.motif.export_table import (
     SparkExportRdbmsTableToStorageMotif,
 )
-from debussy.pipeline.data_ingestion.motif.load_table import (  # noqa: E402
+from debussy.pipeline.data_ingestion.motif.load_table import (
     LoadStorageToTableMotif,
 )
-from debussy.pipeline.data_transformation.motif import (  # noqa: E402
+from debussy.pipeline.data_transformation.motif import (
     DbtRunMotif,
 )
-from debussy.pipeline.reverse_etl.motif.storage_to_rdbms import (  # noqa: E402
+from debussy.pipeline.reverse_etl.motif.storage_to_rdbms import (
     StorageToRdbmsQueryMotif,
 )
-from debussy.pipeline.reverse_etl.motif.storage_to_storage import (  # noqa: E402
+from debussy.pipeline.reverse_etl.motif.storage_to_storage import (
     StorageToStorageMotif,
 )
-from debussy.pipeline.reverse_etl.motif.warehouse_extract import (  # noqa: E402
+from debussy.pipeline.reverse_etl.motif.warehouse_extract import (
     WarehouseExtractMotif,
 )
-from debussy.pipeline.reverse_etl.motif.warehouse_query import (  # noqa: E402
+from debussy.pipeline.reverse_etl.motif.warehouse_query import (
     WarehouseQueryMotif,
 )
 

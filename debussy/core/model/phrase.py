@@ -27,7 +27,7 @@ class PhraseBase(PPhrase):
     ) -> None:
         self.name = name or self.__class__.__name__
         self.config = config
-        self.motifs = motifs or list()
+        self.motifs = motifs or []
         self.workflow_service = workflow_service
 
     def add_motif(self, motif):

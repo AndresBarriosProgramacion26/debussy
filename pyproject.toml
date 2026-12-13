@@ -150,6 +150,10 @@ select = [
     "I",               # import sorting
     "UP",              # pyupgrade, for Python 3.11+
     "B",               # bugbear
+    "SIM",             # flake8-simplify
+    "C4",              # flake8-comprehensions
+    "PERF",            # perflint
+    "RUF100",          # noqa directives that suppress nothing
 ]
 
 [tool.ruff.lint.isort]
