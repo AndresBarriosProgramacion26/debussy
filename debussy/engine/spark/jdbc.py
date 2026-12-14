@@ -1,7 +1,8 @@
-"""The JDBC driver and URL of each database the Spark engine reads (the RDBMS
-ingestion) and writes (the reverse ETL). The jobs fill the placeholders from
-the staged credentials (the connection's keys); ``{a|b}`` takes ``a``, else
-``b``, and a last part that is no key name is the default:
+"""The JDBC driver and URL of each database the Spark engine reads and writes.
+
+It reads for the RDBMS ingestion and writes for the reverse ETL. The jobs fill the
+placeholders from the staged credentials (the connection's keys); ``{a|b}`` takes ``a``,
+else ``b``, and a last part that is no key name is the default:
 
 * ``{host}``, ``{database}`` and, for SQLite, ``{path}``;
 * ``{jdbc_port|port}``: the connection's ``jdbc_port``, else its ``port``.
@@ -54,8 +55,9 @@ DRIVER_ARTIFACTS = {
 
 
 def jdbc(database_type: str, hint: str = "") -> tuple[str, str]:
-    """The JDBC driver and URL of ``database_type``. ``hint`` ends the error
-    for an unknown type.
+    """The JDBC driver and URL of ``database_type``.
+
+    ``hint`` ends the error for an unknown type.
     """
     try:
         return JDBC[database_type]

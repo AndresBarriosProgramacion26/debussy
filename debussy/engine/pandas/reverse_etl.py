@@ -81,9 +81,10 @@ def storage_to_rdbms(
     file_format: str = "csv",
     batch_size: int | None = None,
 ) -> dict[str, Any]:
-    """Upsert the files matching ``storage_file_uri`` into ``table_name``, in
-    batches of ``batch_size`` rows. Returns the number of rows and files, and
-    the table.
+    """Upsert the files matching ``storage_file_uri`` into ``table_name``.
+
+    It works in batches of ``batch_size`` rows. Returns the number of rows and files,
+    and the table.
     """
     settings = resolve_connection(connection, storage_conn_id=storage_conn_id)
     files = list_files(storage_file_uri, conn_id=storage_conn_id)
@@ -108,9 +109,10 @@ def iter_files(
     field_delimiter: str = ",",
     batch_size: int | None = None,
 ) -> Iterator:
-    """The batches of every file in ``files``, as DataFrames. Each file is
-    copied to a temporary folder with ``download(uri, local_path)`` and read
-    in batches of ``batch_size`` rows, then deleted.
+    """The batches of every file in ``files``, as DataFrames.
+
+    Each file is copied to a temporary folder with ``download(uri, local_path)`` and
+    read in batches of ``batch_size`` rows, then deleted.
     """
     with tempfile.TemporaryDirectory() as folder:
         for number, uri in enumerate(files):
@@ -141,9 +143,10 @@ def upsert_frame(settings: dict, table_name: str, frame, rdbms_type: str) -> int
 def upsert_frames(
     settings: dict, table_name: str, frames: Iterable, rdbms_type: str
 ) -> int:
-    """Upsert ``frames`` into ``table_name`` (``<schema>.<table>`` or
-    ``<table>``) of the database the connection ``settings`` describe, one
-    transaction per frame. Returns the number of rows written.
+    """Upsert ``frames`` into ``table_name``, one transaction per frame.
+
+    ``table_name`` is ``<schema>.<table>`` or ``<table>``, of the database the
+    connection ``settings`` describe. Returns the number of rows written.
     """
     db_type = database_type(settings, rdbms_type)
     schema, _, table = table_name.rpartition(".")
@@ -190,9 +193,10 @@ def iter_frames(
     field_delimiter: str = ",",
     batch_size: int | None = None,
 ) -> Iterator:
-    """The local file ``path``, a ``csv`` or ``parquet`` file, as DataFrames
-    of at most ``batch_size`` rows, converted as ``read_frame`` converts a
-    whole file.
+    """The local file ``path``, a ``csv`` or ``parquet`` file, as DataFrames.
+
+    Each has at most ``batch_size`` rows, converted as ``read_frame`` converts a whole
+    file.
     """
     file_format = check_file_format(file_format)
     batch_size = check_batch_size(batch_size)
@@ -216,8 +220,10 @@ def iter_frames(
 
 
 def read_parquet(data: bytes):
-    """The Parquet ``data`` as a DataFrame, with time zone aware timestamps in
-    UTC without a time zone, as ``read_csv`` returns them.
+    """The Parquet ``data`` as a DataFrame.
+
+    Time zone aware timestamps are in UTC without a time zone, as ``read_csv`` returns
+    them.
     """
     import pandas as pd
 
@@ -244,9 +250,11 @@ def _csv_options(field_delimiter: str) -> dict:
 
 
 def read_csv(data: bytes, field_delimiter: str = ","):
-    """The CSV ``data`` as a DataFrame. Only empty fields are NULL, and text
-    columns whose values are all BigQuery timestamps become datetimes in UTC
-    without a time zone, which every database accepts.
+    """The CSV ``data`` as a DataFrame.
+
+    Only empty fields are NULL, and text columns whose values are all BigQuery
+    timestamps become datetimes in UTC without a time zone, which every database
+    accepts.
     """
     import pandas as pd
 
@@ -273,8 +281,9 @@ def _csv_frame(frame):
 
 
 def records(frame) -> list[dict]:
-    """The rows of ``frame`` as dicts of Python values (``datetime`` for
-    timestamps), with None for NULL.
+    """The rows of ``frame`` as dicts of Python values.
+
+    Timestamps are ``datetime``, and NULL is None.
     """
     rows = frame.astype(object).where(frame.notna(), None).to_dict("records")
     return [
@@ -287,9 +296,10 @@ def records(frame) -> list[dict]:
 
 
 def sqlite_attach(engine, schema: str) -> str:
-    """Attach ``<schema>.db``, next to the engine's database file, under the
-    name ``schema`` on every connection of ``engine``: SQLite's stand-in for a
-    schema. Returns the attached file's path.
+    """Attach ``<schema>.db`` next to the engine's database file.
+
+    It is attached under the name ``schema`` on every connection of ``engine``: SQLite's
+    stand-in for a schema. Returns the attached file's path.
     """
     from pathlib import Path
 
@@ -319,8 +329,9 @@ def upsert(url, schema: str | None, table_name: str, frame) -> int:
 
 def upsert_batches(url, schema: str | None, table_name: str, frames: Iterable) -> int:
     """Upsert each of ``frames`` into the table, one transaction per frame.
-    The first frame with rows creates a missing table. Returns the number of
-    rows written.
+
+    The first frame with rows creates a missing table. Returns the number of rows
+    written.
     """
     from sqlalchemy import create_engine
 
@@ -415,10 +426,11 @@ def upsert_statement(dialect: str, table, columns: list[str]):
 
 
 def merge_statement(table, columns: list[str], keys: list[str]):
-    """A SQL Server ``MERGE`` into ``table`` by its primary key ``keys``, with
-    one bound parameter per column, ``p0``, ``p1``... in the order of
-    ``columns`` (``merge_parameters`` builds them). SQLAlchemy has no MERGE
-    construct, so the statement is text with quoted identifiers.
+    """A SQL Server ``MERGE`` into ``table`` by its primary key ``keys``.
+
+    It has one bound parameter per column, ``p0``, ``p1``... in the order of ``columns``
+    (``merge_parameters`` builds them). SQLAlchemy has no MERGE construct, so the
+    statement is text with quoted identifiers.
     """
     from sqlalchemy import text
     from sqlalchemy.dialects import mssql

@@ -1,6 +1,7 @@
-"""Move the rows of a staging table into a database table, and drop the
-staging table: the local implementation of the ``rdbms.merge`` and
-``rdbms.drop_table`` actions (``debussy.core.contracts.actions.rdbms``).
+"""Move the rows of a staging table into a database table, and drop the staging table.
+
+It is the local implementation of the ``rdbms.merge`` and ``rdbms.drop_table`` actions
+(``debussy.core.contracts.actions.rdbms``).
 
 The Spark engine's reverse ETL writes the exported files into a staging table
 in parallel; ``merge_table`` then moves its rows into the destination in one
@@ -42,8 +43,9 @@ def merge_table(
     rdbms_type: str = "mysql",
     storage_conn_id: str | None = None,
 ) -> dict[str, Any]:
-    """Move the rows of ``source_table`` into ``table_name``, in one
-    transaction. Returns the number of rows and the table.
+    """Move the rows of ``source_table`` into ``table_name``, in one transaction.
+
+    Returns the number of rows and the table.
     """
     settings = resolve_connection(connection, storage_conn_id=storage_conn_id)
     engine = settings_engine(settings, table_name, rdbms_type)
@@ -71,8 +73,9 @@ def drop_table(
 
 
 def settings_engine(settings: dict, table_name: str, rdbms_type: str):
-    """A SQLAlchemy engine for the connection ``settings``, with the SQLite
-    schema of ``table_name`` attached.
+    """A SQLAlchemy engine for the connection ``settings``.
+
+    The SQLite schema of ``table_name`` is attached.
     """
     from sqlalchemy import create_engine
 
@@ -103,8 +106,9 @@ def _reflect(engine, table_name: str):
 
 
 def merge_tables(engine, source_table: str, table_name: str) -> int:
-    """Move the rows of ``source_table`` into ``table_name`` with ``engine``,
-    in one transaction. Returns the number of rows moved.
+    """Move the rows of ``source_table`` into ``table_name`` with ``engine``.
+
+    It is in one transaction. Returns the number of rows moved.
     """
     from sqlalchemy import Column, MetaData, Table, func, select
 
@@ -136,8 +140,9 @@ def merge_tables(engine, source_table: str, table_name: str) -> int:
 
 
 def merge_statement(dialect: str, source, target, columns: list[str]):
-    """The statement that moves the rows of the table ``source`` into
-    ``target`` by ``target``'s primary key.
+    """The statement that moves the rows of the table ``source`` into ``target``.
+
+    It merges by ``target``'s primary key.
     """
     from sqlalchemy import insert, select, true
 
@@ -172,9 +177,9 @@ def merge_statement(dialect: str, source, target, columns: list[str]):
 
 
 def table_merge_statement(source, target, columns: list[str], keys: list[str]):
-    """A SQL Server ``MERGE`` of the table ``source`` into ``target`` by
-    ``keys``. SQLAlchemy has no MERGE construct, so the statement is text
-    with quoted identifiers.
+    """A SQL Server ``MERGE`` of the table ``source`` into ``target`` by ``keys``.
+
+    SQLAlchemy has no MERGE construct, so the statement is text with quoted identifiers.
     """
     from sqlalchemy import text
     from sqlalchemy.dialects import mssql

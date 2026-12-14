@@ -1,5 +1,6 @@
-"""Extract a relational database query to Parquet files with Spark: the job
-the ``spark`` extraction engine of the RDBMS ingestion runs.
+"""Extract a relational database query to Parquet files with Spark.
+
+It is the job the ``spark`` extraction engine of the RDBMS ingestion runs.
 
 It is a Spark job file: a Spark runner (``debussy.core.contracts.actions.spark``) runs it as
 the main file of a PySpark job, on whatever runs Spark (Dataproc, a local
@@ -72,9 +73,10 @@ def extract(
     password: str | None = None,
     column_types: dict[str, str] | None = None,
 ) -> None:
-    """Read ``query`` over JDBC, add ``_hash_key``, cast the columns of
-    ``column_types`` and write Parquet files to ``output_uri``, replacing its
-    files.
+    """Read ``query`` over JDBC, add ``_hash_key`` and write Parquet files.
+
+    It also casts the columns of ``column_types``. The files go to ``output_uri``,
+    replacing its files.
     """
     from pyspark.sql import functions as F
 
@@ -106,9 +108,10 @@ def extract(
 
 
 def cast_columns(frame, column_types: dict[str, str]):
-    """``frame`` with the columns of ``column_types`` cast to the Spark types
-    of their raw table types (``SPARK_TYPES``). Columns that are not in
-    ``frame``, and types without a Spark counterpart, are left alone. Text
+    """``frame`` with the columns of ``column_types`` cast to Spark types.
+
+    The Spark types are those of their raw table types (``SPARK_TYPES``). Columns that
+    are not in ``frame``, and types without a Spark counterpart, are left alone. Text
     timestamps without a time zone are read in the session's zone (UTC).
     """
     from pyspark.sql import functions as F
@@ -166,11 +169,12 @@ def main(argv: list[str]) -> None:
 
 
 class _Missing(dict):
-    """A mapping that fills the URL's placeholders from the credentials
-    (``debussy.engine.spark.jdbc``). ``{a|b|c}`` takes the first of the keys
-    ``a``, ``b``... that the credentials have; when none, a last part that is
-    not a key name is the default (``{jdbc_port|27839}``, ``{jdbc_options|}``).
-    A placeholder it cannot fill stays as it is.
+    """A mapping that fills the URL's placeholders from the credentials.
+
+    See ``debussy.engine.spark.jdbc``. ``{a|b|c}`` takes the first of the keys ``a``,
+    ``b``... that the credentials have; when none, a last part that is not a key name is
+    the default (``{jdbc_port|27839}``, ``{jdbc_options|}``). A placeholder it cannot
+    fill stays as it is.
     """
 
     def __missing__(self, key):
@@ -184,8 +188,9 @@ class _Missing(dict):
 
 
 def missing_driver(error: Exception, driver: str) -> Exception | None:
-    """A clear error when ``error`` says the JDBC ``driver`` is not on the
-    classpath, else None.
+    """A clear error when ``error`` says the JDBC ``driver`` is not on the classpath.
+
+    Else None.
     """
     text = str(error)
     if "ClassNotFoundException" in text or "No suitable driver" in text:

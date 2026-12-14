@@ -1,6 +1,7 @@
-"""The Spark engine: jobs that a Spark runner runs (``debussy.core.contracts.actions.spark``),
-on Dataproc, locally with ``spark-submit``, or any runner a provider
-registers.
+"""The Spark engine: jobs that a Spark runner runs.
+
+A Spark runner (``debussy.core.contracts.actions.spark``) runs them, on Dataproc,
+locally with ``spark-submit``, or any runner a provider registers.
 
 A job is a file, not an installed package: each module here that is a job
 imports only ``pyspark`` and the standard library, and ``ARTIFACTS`` lists
@@ -46,9 +47,10 @@ def artifact_uri(artifact_bucket: str, name: str) -> str:
 
 
 def hadoop_version() -> str:
-    """The Hadoop version of the installed PySpark (its
-    ``hadoop-client-api-<version>.jar``), for the Hadoop connectors a local
-    job adds (``hadoop-aws``, ``hadoop-azure``), which must match it.
+    """The Hadoop version of the installed PySpark.
+
+    It is the one of its ``hadoop-client-api-<version>.jar``, for the Hadoop connectors
+    a local job adds (``hadoop-aws``, ``hadoop-azure``), which must match it.
     """
     import re
 

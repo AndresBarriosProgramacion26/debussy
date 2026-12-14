@@ -1,5 +1,6 @@
-"""Processing engines: the code that moves and transforms the data inside a
-task, whatever orchestrator runs it and wherever the data is. One package per
+"""Processing engines: the code that moves and transforms the data inside a task.
+
+It does so whatever orchestrator runs it and wherever the data is. One package per
 engine (pandas, spark, and later polars...).
 
 An engine that runs outside the task's process, on a runner (Spark on
