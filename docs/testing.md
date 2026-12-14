@@ -81,8 +81,8 @@ cd "$REPO"
 Two virtual environments, one for local runs and one for Airflow, created once (`--clear` starts over):
 
 ```bash
-uv venv --python 3.11 --prompt debussy --clear "$VENV_LOCAL"
-uv venv --python 3.11 --prompt debussy-airflow --clear "$VENV_AIRFLOW"
+uv venv --python 3.13 --prompt debussy --clear "$VENV_LOCAL"
+uv venv --python 3.13 --prompt debussy-airflow --clear "$VENV_AIRFLOW"
 ```
 
 Then, for every branch: install it in both (extras can change between branches), copy the examples, and start from a fresh source and an empty warehouse. `rsync --delete` makes `pipelines/examples` mirror the repository, so keep your own pipelines in `pipelines/tests`.
@@ -221,7 +221,7 @@ python tests/e2e/matrix.py --rerun-failed
 
 - CI is green on the release commit, and `uv build` produces a wheel with the Spark job files (`debussy/engine/spark/*.py`).
 - The end-to-end script passes for every warehouse you can reach.
-- The built wheel installs and runs in a clean virtual environment, outside the repository. From the repository root:
+- The built wheel installs and runs in a clean virtual environment on the lowest supported Python (3.11), outside the repository. From the repository root:
 
   ```bash
   rm -rf dist && uv build
