@@ -326,4 +326,5 @@ debussy run pipeline.yaml --storage-root .debussy/lake --warehouse .debussy/ware
 `debussy validate` names the tasks the local orchestrator cannot run. Today these are:
 
 - `dbt.run` (dbt transformation pipelines).
+- Reverse ETL to Azure Blob Storage (`destination_type: azure_blob`).
 - The BigQuery ingestion examples, whose source is a BigQuery query, need BigQuery.
