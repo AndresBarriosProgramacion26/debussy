@@ -1,6 +1,6 @@
-.PHONY: clean-pyc clean-build docs clean install mypy
+.PHONY: clean-pyc clean-build docs clean install ty
 
-clean: clean-build clean-pyc clean-test clean-mypy
+clean: clean-build clean-pyc clean-test
 
 clean-build:
 	rm -fr build/
@@ -20,11 +20,9 @@ clean-test:
 	rm -f .coverage
 	rm -fr htmlcov/
 
-clean-mypy:
-	find . -name '.mypy_cache' -exec rm -fr {} +
-
-mypy:
-	mypy --namespace-packages --explicit-package-bases debussy
+# Not enforced yet: CI runs it as a non-blocking job.
+ty:
+	ty check debussy
 
 # Run it in an active virtual environment (uv venv && source .venv/bin/activate).
 install:
