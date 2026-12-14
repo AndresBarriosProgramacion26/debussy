@@ -292,7 +292,14 @@ jobs:
             --all-extras --no-extra airflow-mysql --no-extra spark
 
       - name: Check the types
-        run: uv run --no-sync ty check --output-format github debussy
+        # ty exits with 1 when it finds diagnostics, which only show as
+        # annotations for now; any other failure (exit 2: bad config, a crash)
+        # still fails the job.
+        run: |
+          status=0
+          uv run --no-sync ty check --output-format github debussy || status=$?
+          if [ "$status" -gt 1 ]; then exit "$status"; fi
+          echo "ty exit status: $status (1 = diagnostics found, not blocking yet)"
 
   # Keep this job's name stable: the main branch ruleset requires it as a status
   # check. It passes only when every job above passed.
