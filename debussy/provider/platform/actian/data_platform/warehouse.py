@@ -1,5 +1,7 @@
-"""The warehouse actions on Actian: the Actian Data Platform Warehouse and
-the Actian Analytics Engine (``warehouse: {type: actian}``).
+"""The warehouse actions on Actian.
+
+They are the Actian Data Platform Warehouse and the Actian Analytics Engine
+(``warehouse: {type: actian}``).
 
 One function per ``warehouse.*`` action
 (``debussy.core.contracts.actions.warehouse``), plus the schema functions of
@@ -76,8 +78,9 @@ def _run(connection_id, work):
 
 # -- schemas (debussy env) ------------------------------------------------
 def schema_exists(catalog: str, schema: str, connection_id=None, location=None) -> bool:
-    """Whether the schema exists in the database. ``catalog`` is the
-    database, which the connection names.
+    """Whether the schema exists in the database.
+
+    ``catalog`` is the database, which the connection names.
     """
     return _run(connection_id, lambda cursor: db.schema_exists(cursor, schema))
 
@@ -89,9 +92,10 @@ def create_schema(catalog: str, schema: str, connection_id=None, location=None) 
 
 # -- tables ---------------------------------------------------------------
 def reference(uri: str) -> str:
-    """A storage URI as the warehouse's Spark-based external tables read it:
-    S3 through Hadoop's S3A (``s3://`` -> ``s3a://``); ``gs://`` and
-    ``abfss://`` as they are.
+    """A storage URI as the warehouse's Spark-based external tables read it.
+
+    S3 goes through Hadoop's S3A (``s3://`` -> ``s3a://``); ``gs://`` and ``abfss://``
+    stay as they are.
     """
     if uri.startswith("s3://"):
         return "s3a://" + uri[len("s3://") :]
@@ -111,8 +115,9 @@ def create_table(
     connection_id: str | None = None,
     **_,
 ) -> str:
-    """Create a table, or an external table over Parquet files. An existing
-    table is kept, or is an error with ``if_exists="fail"``. Returns
+    """Create a table, or an external table over Parquet files.
+
+    An existing table is kept, or is an error with ``if_exists="fail"``. Returns
     ``<schema>.<table>``.
     """
     schema, name = db.split(table)
@@ -154,8 +159,9 @@ def update_table(
     connection_id: str | None = None,
     **_,
 ) -> str:
-    """Add the new columns and keep the partitioning. Returns
-    ``<schema>.<table>``.
+    """Add the new columns and keep the partitioning.
+
+    Returns ``<schema>.<table>``.
     """
     schema, name = db.split(table)
 
@@ -179,9 +185,10 @@ def update_table(
 
 # -- loads ----------------------------------------------------------------
 def hive_values(uri: str, prefix: str | None) -> dict[str, str]:
-    """The Hive partition values in ``uri``'s path after ``prefix``:
-    ``.../_load_flag=incr/_ts_window_start=2006-02-15 00:00:00/*.parquet``
-    gives ``{"_load_flag": "incr", "_ts_window_start": "2006-02-15 00:00:00"}``.
+    """The Hive partition values in ``uri``'s path after ``prefix``.
+
+    ``.../_load_flag=incr/_ts_window_start=2006-02-15 00:00:00/*.parquet`` gives
+    ``{"_load_flag": "incr", "_ts_window_start": "2006-02-15 00:00:00"}``.
     """
     if not prefix:
         return {}
@@ -195,8 +202,9 @@ def hive_values(uri: str, prefix: str | None) -> dict[str, str]:
 
 
 def _constant(value: str, column_type: str) -> str:
-    """A Hive partition value as a constant of its column's type. A
-    ``+HHMM`` offset becomes ``+HH:MM``, which Actian reads.
+    """A Hive partition value as a constant of its column's type.
+
+    A ``+HHMM`` offset becomes ``+HH:MM``, which Actian reads.
     """
     import re
 
@@ -216,8 +224,9 @@ def load(
     connection_id: str | None = None,
     **_,
 ) -> str:
-    """Load Parquet files into a table, or into one ``partition`` of it,
-    through a temporary external table. Returns the number of rows loaded.
+    """Load Parquet files into a table, or into one ``partition`` of it.
+
+    It goes through a temporary external table. Returns the number of rows loaded.
     """
     if source_format.upper() != "PARQUET":
         raise NotImplementedError("The Actian warehouse loads PARQUET files only")
@@ -288,11 +297,12 @@ def query(
     connection_id: str | None = None,
     **_,
 ) -> str:
-    """Run an Actian query. With ``destination_table``, write its rows there
-    (``write_mode`` ``append``, ``truncate`` or ``empty``, the default, on
-    the table or on its ``partition``),
-    creating the table if needed. Returns the number of rows written, or
-    ``0`` without a destination.
+    """Run an Actian query.
+
+    With ``destination_table``, write its rows there (``write_mode`` ``append``,
+    ``truncate`` or ``empty``, the default, on the table or on its ``partition``),
+    creating the table if needed. Returns the number of rows written, or ``0`` without a
+    destination.
     """
     text = sql.strip().rstrip(";")
     write_mode = actions.check_write_mode(write_mode) or "empty"
@@ -363,10 +373,10 @@ def extract(
     connection_id: str | None = None,
     **_,
 ) -> str:
-    """Write a table to files: ``CSV``, ``PARQUET`` or
-    ``NEWLINE_DELIMITED_JSON``. A ``*`` in the URI is the file number, as
-    BigQuery writes it (``000000000000``...), one file per
-    ``EXTRACT_BATCH_ROWS`` rows; without one, all rows go in one file.
+    """Write a table to files: ``CSV``, ``PARQUET`` or ``NEWLINE_DELIMITED_JSON``.
+
+    A ``*`` in the URI is the file number, as BigQuery writes it (``000000000000``...),
+    one file per ``EXTRACT_BATCH_ROWS`` rows; without one, all rows go in one file.
     Returns the files written, as JSON.
     """
     import pandas as pd

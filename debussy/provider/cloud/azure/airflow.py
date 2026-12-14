@@ -1,11 +1,11 @@
-"""Azure Blob Storage and Data Lake Storage Gen2 on Airflow: the hooks of
-Debussy's own operators for ``wasbs://`` and ``abfss://`` URIs, with the
-Microsoft Azure provider (``debussy[airflow-azure]``), and the ADLS client of
-an Airflow connection for the local functions
-(``debussy.provider.cloud.azure.credentials``). The only module of
-``debussy.provider.cloud.azure`` that imports Airflow; see
-``debussy.provider.cloud.gcp.airflow`` for why the Airflow side of a cloud is a
-module of its own.
+"""Azure Blob Storage and Data Lake Storage Gen2 on Airflow.
+
+The hooks of Debussy's own operators for ``wasbs://`` and ``abfss://`` URIs, with the
+Microsoft Azure provider (``debussy[airflow-azure]``), and the ADLS client of an Airflow
+connection for the local functions (``debussy.provider.cloud.azure.credentials``). The
+only module of ``debussy.provider.cloud.azure`` that imports Airflow; see
+``debussy.provider.cloud.gcp.airflow`` for why the Airflow side of a cloud is a module
+of its own.
 """
 
 from urllib.parse import urlsplit
@@ -15,10 +15,11 @@ PROVIDER_PACKAGE = "apache-airflow-providers-microsoft-azure"
 
 
 def container_and_path(uri: str) -> tuple[str, str]:
-    """The container (or file system) and path of an Azure URI,
-    ``<scheme>://<container>@<account>.<host>/<path>``: ``wasbs://`` for Blob
-    Storage, ``abfss://`` for Data Lake Storage Gen2. The account comes from
-    the Airflow connection.
+    """The container (or file system) and path of an Azure URI.
+
+    The URI is ``<scheme>://<container>@<account>.<host>/<path>``: ``wasbs://`` for Blob
+    Storage, ``abfss://`` for Data Lake Storage Gen2. The account comes from the Airflow
+    connection.
     """
     parts = urlsplit(uri)
     if parts.scheme not in ("wasb", "wasbs", "abfs", "abfss"):
@@ -72,8 +73,9 @@ def adls_upload(local_path: str, uri: str, conn_id: str | None) -> None:
 
 
 def service_client(conn_id: str):
-    """The ``DataLakeServiceClient`` of the Airflow connection ``conn_id``
-    (``AzureDataLakeStorageV2Hook``): the storage account is the
+    """The ``DataLakeServiceClient`` of the Airflow connection ``conn_id``.
+
+    It comes from ``AzureDataLakeStorageV2Hook``: the storage account is the
     connection's.
     """
     return _adls_hook(conn_id).get_conn()

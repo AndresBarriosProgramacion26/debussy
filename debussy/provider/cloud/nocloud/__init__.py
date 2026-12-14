@@ -1,5 +1,7 @@
-"""No cloud: a local folder stands in for cloud storage and a DuckDB file
-for the warehouse, so pipelines run on a laptop or in CI without any cloud.
+"""No cloud: a local folder and a DuckDB file stand in for the cloud.
+
+The folder stands in for cloud storage and the file for the warehouse, so pipelines run
+on a laptop or in CI without any cloud.
 
 Two settings, both environment variables (``debussy run --storage-root`` and
 ``--warehouse`` set them):
@@ -81,23 +83,26 @@ def warehouse_path() -> Path | None:
 
 
 def default_warehouse_path() -> Path:
-    """The DuckDB file used when ``DEBUSSY__NOCLOUD__WAREHOUSE`` is not set:
-    ``data/warehouse.duckdb`` in the local home.
+    """The DuckDB file used when ``DEBUSSY__NOCLOUD__WAREHOUSE`` is not set.
+
+    It is ``data/warehouse.duckdb`` in the local home.
     """
     return local_data() / "warehouse.duckdb"
 
 
 def default_storage_root() -> Path:
-    """The storage root of a local run with no warehouse configured
-    (``debussy.provider.routing.warehouse.use_local_defaults``) and of
-    ``debussy run --local``: ``data/storage`` in the local home.
+    """The storage root of a local run with no warehouse configured.
+
+    See ``debussy.provider.routing.warehouse.use_local_defaults``. It is also the root
+    of ``debussy run --local``: ``data/storage`` in the local home.
     """
     return local_storage()
 
 
 def local_uri(uri: str) -> str:
-    """``uri`` mapped to the storage root, when one is set and ``uri`` has a
-    scheme: ``<scheme>://<bucket>/<path>`` -> ``<root>/<bucket>/<path>``.
+    """``uri`` mapped to the storage root, when one is set and ``uri`` has a scheme.
+
+    ``<scheme>://<bucket>/<path>`` -> ``<root>/<bucket>/<path>``.
     """
     root = storage_root()
     scheme, separator, rest = uri.partition("://")

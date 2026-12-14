@@ -1,5 +1,7 @@
-"""The buckets and schemas an environment names: whether they exist, and
-creating the missing ones (``debussy env check`` and ``debussy env create``).
+"""The buckets and schemas an environment names.
+
+It tells whether they exist, and creates the missing ones (``debussy env check`` and
+``debussy env create``).
 
 The environment's buckets (landing, raw vault, reverse ETL, and the Spark
 buckets when set) and the warehouse schemas of its layers (raw, trusted,
@@ -64,9 +66,10 @@ OK, MISSING, UNKNOWN = "ok", "missing", "unknown"
 
 @dataclass
 class Resource:
-    """A bucket or schema, the environment keys that name it, and how to
-    check and create it. ``state`` is ``ok``, ``missing`` or ``unknown`` (it
-    could not be checked: ``error`` says why).
+    """A bucket or schema, with the environment keys that name it.
+
+    It also has how to check and create it. ``state`` is ``ok``, ``missing`` or
+    ``unknown`` (it could not be checked: ``error`` says why).
     """
 
     kind: str
@@ -241,8 +244,9 @@ def _bucket_module(uri: str):
 
 
 def _expiry(environment, folder: str, suffix: str, keys: list[str]) -> list[Resource]:
-    """A lifecycle rule that deletes ``<folder>/...<suffix>`` files after
-    ``CREDENTIALS_EXPIRY_DAYS``; none for a local folder.
+    """A lifecycle rule that deletes ``<folder>/...<suffix>`` files.
+
+    It deletes them after ``CREDENTIALS_EXPIRY_DAYS``; none for a local folder.
     """
     if _is_local(folder):
         return []
@@ -271,8 +275,9 @@ def _expiry(environment, folder: str, suffix: str, keys: list[str]) -> list[Reso
 
 
 def spark_resources(environment: ConfigEnvironment) -> list[Resource]:
-    """The Spark job files, the staged credentials' folder and its lifecycle
-    rule, when the environment has a Spark engine.
+    """The Spark job files, the staged credentials' folder and its lifecycle rule.
+
+    They are there when the environment has a Spark engine.
     """
     if environment.engines.get("spark") is None:
         return []
@@ -300,8 +305,9 @@ def spark_resources(environment: ConfigEnvironment) -> list[Resource]:
 
 
 def environment_resources(environment: ConfigEnvironment) -> list[Resource]:
-    """The buckets, the Spark engine's files and the schemas of the
-    environment, not yet checked, in the order they are created.
+    """The buckets, the Spark engine's files and the schemas of the environment.
+
+    They are not yet checked, in the order they are created.
     """
     return (
         bucket_resources(environment)

@@ -234,8 +234,9 @@ def query(**params) -> str:
 
 
 def extract(**params) -> str:
-    """``warehouse.extract`` on BigQuery: an extract job. Returns the job
-    id.
+    """``warehouse.extract`` on BigQuery: an extract job.
+
+    Returns the job id.
     """
     return _run(warehouse.EXTRACT, params)
 

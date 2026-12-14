@@ -1,5 +1,6 @@
-"""The warehouse actions on DuckDB: a database file that stands in for a
-cloud warehouse, so pipelines run on a laptop or in CI.
+"""The warehouse actions on DuckDB.
+
+A database file stands in for a cloud warehouse, so pipelines run on a laptop or in CI.
 
 This module is the one ``WAREHOUSES`` names (``debussy.provider.cloud.nocloud``):
 one function per ``warehouse.*`` action
@@ -45,9 +46,10 @@ QUALIFIED_SCHEMAS = False
 
 
 def schema_exists(catalog: str, schema: str, connection_id=None, location=None) -> bool:
-    """Whether the schema exists in the DuckDB file. ``catalog`` is ignored:
-    the file is the catalog. A missing file has no schemas (and is not
-    created).
+    """Whether the schema exists in the DuckDB file.
+
+    ``catalog`` is ignored: the file is the catalog. A missing file has no schemas (and
+    is not created).
     """
     if not (warehouse_path() or default_warehouse_path()).exists():
         return False

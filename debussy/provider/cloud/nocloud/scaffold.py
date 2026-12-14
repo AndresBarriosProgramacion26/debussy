@@ -1,5 +1,6 @@
-"""The no-cloud part of a new environment file (``debussy init``): buckets
-are folders in the local home and the warehouse is a DuckDB file
+"""The no-cloud part of a new environment file (``debussy init``).
+
+Buckets are folders in the local home and the warehouse is a DuckDB file
 (``debussy.core.config.environment.scaffold``).
 """
 

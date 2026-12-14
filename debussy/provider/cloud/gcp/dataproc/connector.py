@@ -1,5 +1,6 @@
-"""Cloud Storage for Spark jobs that run outside Dataproc (the ``local``
-runner, ``debussy.provider.cloud.nocloud.spark``).
+"""Cloud Storage for Spark jobs that run outside Dataproc.
+
+It is for the ``local`` runner (``debussy.provider.cloud.nocloud.spark``).
 
 Dataproc ships the Cloud Storage connector; the PySpark of ``pip`` does not,
 so a job on a laptop cannot read or write ``gs://`` without it. When a local
@@ -50,8 +51,9 @@ def connector_jar() -> str:
 
 
 def hadoop_properties(connection_id: str | None) -> dict[str, str]:
-    """The Spark properties that register the connector, with the
-    credentials and project of ``connection_id``.
+    """The Spark properties that register the connector.
+
+    They have the credentials and project of ``connection_id``.
     """
     settings = gcp_settings(connection_id)
     properties = {
@@ -73,8 +75,10 @@ def hadoop_properties(connection_id: str | None) -> dict[str, str]:
 
 
 def local_config(connection_id: str | None, hosts: tuple[str, ...] = ()) -> dict:
-    """What a local Spark job needs for ``gs://``: ``jar_file_uris`` and
-    ``properties``. ``hosts``, the job's buckets, are not needed.
+    """What a local Spark job needs for ``gs://``.
+
+    It is ``jar_file_uris`` and ``properties``. ``hosts``, the job's buckets, are not
+    needed.
     """
     return {
         "jar_file_uris": [connector_jar()],

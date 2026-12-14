@@ -65,9 +65,10 @@ def credential(settings: AzureSettings):
 
 
 def service_client(account: str, conn_id: str | None):
-    """A ``DataLakeServiceClient`` of the storage account ``account`` with the
-    credentials of ``conn_id``: its Airflow connection inside an Airflow task
-    (whose account wins), else ``azure_settings``.
+    """A ``DataLakeServiceClient`` of the storage account ``account``.
+
+    It uses the credentials of ``conn_id``: its Airflow connection inside an Airflow
+    task (whose account wins), else ``azure_settings``.
     """
     if os.environ.get("AIRFLOW_CTX_DAG_ID"):
         from debussy.provider.cloud.azure import airflow

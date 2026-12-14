@@ -1,5 +1,6 @@
-"""The Spark runners: which provider runs the ``spark.*`` actions
-(``debussy.core.contracts.actions.spark``) where.
+"""The Spark runners: which provider runs the ``spark.*`` actions where.
+
+The actions are in ``debussy.core.contracts.actions.spark``.
 
 Each provider package declares its runners in ``SPARK_RUNNERS``: runner name
 -> ``{"module": ..., "runtime": bool, ...}``. The module has a function per

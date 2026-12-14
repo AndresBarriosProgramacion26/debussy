@@ -77,8 +77,10 @@ def credentials(settings: GcpSettings) -> tuple[Any, str | None]:
 
 
 def connection_credentials(gcp_conn_id: str | None) -> tuple[Any, str | None]:
-    """The credentials and project of ``gcp_conn_id``: its Airflow connection
-    when this runs inside an Airflow task, else ``gcp_settings``.
+    """The credentials and project of ``gcp_conn_id``.
+
+    They come from its Airflow connection when this runs inside an Airflow task, else
+    ``gcp_settings``.
     """
     if os.environ.get("AIRFLOW_CTX_DAG_ID"):
         # Airflow exports the task's context as AIRFLOW_CTX_* variables. The

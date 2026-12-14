@@ -1,5 +1,6 @@
-"""BigQuery actions: jobs and tables. Each returns plain data (ids) for later
-tasks.
+"""BigQuery actions: jobs and tables.
+
+Each returns plain data (ids) for later tasks.
 """
 
 import logging
@@ -42,6 +43,7 @@ def insert_job(
     **_,
 ) -> str:
     """Run a BigQuery job (query, load, extract or copy) and wait for it.
+
     Returns the job id. ``configuration`` is the REST job configuration.
     """
     client = bigquery_client(gcp_conn_id, project_id, location)
@@ -74,8 +76,10 @@ def create_table(
     location: str | None = None,
     **_,
 ) -> str:
-    """Create a table. An existing table is kept (``if_exists`` ``log``,
-    ``ignore`` or ``skip``) or is an error (``fail``). Returns its id.
+    """Create a table.
+
+    An existing table is kept (``if_exists`` ``log``, ``ignore`` or ``skip``) or is an
+    error (``fail``). Returns its id.
     """
     from google.api_core.exceptions import Conflict
 
@@ -103,8 +107,9 @@ def update_table(
     location: str | None = None,
     **_,
 ) -> str:
-    """Update the fields of a table that ``table_resource`` sets (or
-    ``fields``). Returns its id.
+    """Update the fields of a table that ``table_resource`` sets (or ``fields``).
+
+    Returns its id.
     """
     client = bigquery_client(gcp_conn_id, project_id, location)
     table, resource = _table(

@@ -30,8 +30,9 @@ def _local_uri(uri: str) -> str:
 
 
 def _file_system(uri: str) -> ModuleType | None:
-    """The module of ``uri``'s scheme, or ``None`` for a local path. An
-    unknown scheme is an error.
+    """The module of ``uri``'s scheme, or ``None`` for a local path.
+
+    An unknown scheme is an error.
     """
     if "://" not in uri or uri.startswith("file://"):
         return None
@@ -55,8 +56,9 @@ def _local_path(uri: str) -> Path:
 def replace_directory(
     uri: str, file_name: str, data: bytes, conn_id: str | None = None
 ) -> str:
-    """Replace the files under the directory ``uri`` with one file,
-    ``file_name``, holding ``data``. Returns the file's URI or path.
+    """Replace the files under the directory ``uri`` with one file.
+
+    The file is ``file_name``, holding ``data``. Returns the file's URI or path.
     ``conn_id`` selects the provider's credentials, for cloud storage.
     """
     uri = _local_uri(uri.strip().rstrip("/"))
@@ -72,8 +74,9 @@ def replace_directory(
 
 
 def delete_directory(uri: str, conn_id: str | None = None) -> None:
-    """Delete the files under the directory ``uri``. A missing directory is
-    not an error.
+    """Delete the files under the directory ``uri``.
+
+    A missing directory is not an error.
     """
     uri = _local_uri(uri.strip().rstrip("/"))
     if system := _file_system(uri):
@@ -85,8 +88,9 @@ def delete_directory(uri: str, conn_id: str | None = None) -> None:
 
 
 def read_file(uri: str, conn_id: str | None = None) -> bytes:
-    """The bytes of the file at ``uri``. ``conn_id`` selects the provider's
-    credentials, for cloud storage.
+    """The bytes of the file at ``uri``.
+
+    ``conn_id`` selects the provider's credentials, for cloud storage.
     """
     uri = _local_uri(uri.strip())
     if system := _file_system(uri):
@@ -95,10 +99,11 @@ def read_file(uri: str, conn_id: str | None = None) -> bytes:
 
 
 def list_files(pattern: str, conn_id: str | None = None) -> list[str]:
-    """The files matching ``pattern``, sorted: a path or URI whose file name
-    may hold ``*`` (``part-*.parquet``). A pattern without ``*`` lists the
-    file itself, if it exists. ``conn_id`` selects the provider's credentials,
-    for cloud storage.
+    """The files matching ``pattern``, sorted.
+
+    A pattern is a path or URI whose file name may hold ``*`` (``part-*.parquet``). A
+    pattern without ``*`` lists the file itself, if it exists. ``conn_id`` selects the
+    provider's credentials, for cloud storage.
     """
     pattern = _local_uri(pattern.strip())
     if system := _file_system(pattern):
@@ -108,9 +113,9 @@ def list_files(pattern: str, conn_id: str | None = None) -> list[str]:
 
 
 def download_file(uri: str, local_path: str, conn_id: str | None = None) -> None:
-    """Copy the file at ``uri`` to ``local_path``, without holding it in
-    memory. ``conn_id`` selects the provider's credentials, for cloud
-    storage.
+    """Copy the file at ``uri`` to ``local_path``, without holding it in memory.
+
+    ``conn_id`` selects the provider's credentials, for cloud storage.
     """
     uri = _local_uri(uri.strip())
     if system := _file_system(uri):
@@ -120,8 +125,9 @@ def download_file(uri: str, local_path: str, conn_id: str | None = None) -> None
 
 
 def write_file(uri: str, data: bytes, conn_id: str | None = None) -> str:
-    """Write ``data`` to the file at ``uri``, creating its folders. Returns
-    the file's URI or path.
+    """Write ``data`` to the file at ``uri``, creating its folders.
+
+    Returns the file's URI or path.
     """
     uri = _local_uri(uri.strip())
     if system := _file_system(uri):
@@ -139,8 +145,9 @@ def copy_file(
     destination_connection_id: str | None = None,
     storage_conn_id: str | None = None,
 ) -> str:
-    """Copy the file at ``source_uri`` to ``destination_uri``. Returns where
-    it went.
+    """Copy the file at ``source_uri`` to ``destination_uri``.
+
+    Returns where it went.
 
     * ``local``: ``destination_uri`` is a file path.
     * a type a provider declares in ``STORAGE_DESTINATIONS``: its function
@@ -174,8 +181,9 @@ def copy_file(
 
 
 def local_destination_types() -> frozenset[str]:
-    """The ``storage.to_storage`` destination types that run locally:
-    ``local`` and the ones a provider declares with a function.
+    """The ``storage.to_storage`` destination types that run locally.
+
+    They are ``local`` and the ones a provider declares with a function.
     """
     destinations = declared("STORAGE_DESTINATIONS")
     return frozenset(
@@ -184,7 +192,9 @@ def local_destination_types() -> frozenset[str]:
 
 
 def glob_regex(glob: str) -> re.Pattern:
-    """A file name glob as a regex: ``*`` does not cross ``/``, as in Cloud
-    Storage's ``match_glob``. For the providers' ``list_objects``.
+    """A file name glob as a regex.
+
+    ``*`` does not cross ``/``, as in Cloud Storage's ``match_glob``. For the providers'
+    ``list_objects``.
     """
     return re.compile("[^/]*".join(re.escape(part) for part in glob.split("*")))

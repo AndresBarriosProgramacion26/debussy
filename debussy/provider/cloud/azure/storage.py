@@ -1,5 +1,6 @@
-"""Azure Data Lake Storage Gen2: read, write, list and copy files, replace
-the files under a folder, and the containers of ``debussy env``
+"""Azure Data Lake Storage Gen2: read, write, list and copy files.
+
+It also replaces the files under a folder, and has the containers of ``debussy env``
 (``debussy.provider.routing``). URIs are
 ``abfss://<container>@<account>.dfs.core.windows.net/<path>``; a "bucket" is
 ``<container>@<account>.dfs.core.windows.net``.
@@ -38,8 +39,9 @@ def download(uri: str, conn_id: str | None = None) -> bytes:
 
 
 def download_to_file(uri: str, local_path: str, conn_id: str | None = None) -> None:
-    """Download the file at ``uri`` to ``local_path``, without holding it in
-    memory.
+    """Download the file at ``uri`` to ``local_path``.
+
+    It does so without holding it in memory.
     """
     log.info("Downloading %s", uri)
     with open(local_path, "wb") as file:
@@ -47,8 +49,9 @@ def download_to_file(uri: str, local_path: str, conn_id: str | None = None) -> N
 
 
 def list_objects(pattern: str, conn_id: str | None = None) -> list[str]:
-    """The URIs of the files matching ``<folder>/<glob>`` (``*`` in the file
-    name), sorted.
+    """The URIs of the files matching ``<folder>/<glob>``, sorted.
+
+    ``*`` is in the file name.
     """
     file_system, glob = _file_system(pattern, conn_id)
     folder = glob.rsplit("/", 1)[0] if "/" in glob else None
@@ -72,6 +75,7 @@ def replace_prefix(
     uri: str, file_name: str, data: bytes, conn_id: str | None = None
 ) -> str:
     """Delete the folder ``uri`` and write ``data`` as ``<folder>/<file_name>``.
+
     Returns the new file's URI.
     """
     uri = uri.strip().rstrip("/")
@@ -92,8 +96,10 @@ def delete_prefix(uri: str, conn_id: str | None = None) -> None:
 
 
 def upload(uri: str, data: bytes, conn_id: str | None = None) -> str:
-    """Write ``data`` to the file at ``uri``. A URI ending in ``/`` creates
-    the folder instead (``debussy env create``'s folder markers).
+    """Write ``data`` to the file at ``uri``.
+
+    A URI ending in ``/`` creates the folder instead (``debussy env create``'s folder
+    markers).
     """
     file_system, path = _file_system(uri, conn_id)
     if path.endswith("/"):
@@ -120,8 +126,9 @@ def create_bucket(
     location: str | None = None,
     project: str | None = None,
 ) -> str:
-    """Create the container in its storage account (``debussy env create``);
-    the account sets the location. Returns its URI.
+    """Create the container in its storage account (``debussy env create``).
+
+    The account sets the location. Returns its URI.
     """
     _container(bucket, connection_id).create_file_system()
     log.info("Created container abfss://%s", bucket)
@@ -142,11 +149,12 @@ def copy_to(
     destination_connection_id: str | None,
     storage_conn_id: str | None,
 ) -> str:
-    """``storage.to_storage`` to ADLS Gen2 (``adls``): ``destination_uri`` is
-    an ``abfss://`` folder, and the file keeps its name. The file is read
-    with ``storage_conn_id`` (the source's connection) and written with
-    ``destination_connection_id``. With a storage root set, both URIs are
-    files under it.
+    """``storage.to_storage`` to ADLS Gen2 (``adls``).
+
+    ``destination_uri`` is an ``abfss://`` folder, and the file keeps its name. The file
+    is read with ``storage_conn_id`` (the source's connection) and written with
+    ``destination_connection_id``. With a storage root set, both URIs are files under
+    it.
     """
     from debussy.provider import local
     from debussy.provider.routing.storage import read_file, write_file

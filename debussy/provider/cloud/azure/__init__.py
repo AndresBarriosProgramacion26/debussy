@@ -1,5 +1,6 @@
-"""Microsoft Azure, with the ADLS Gen2 and identity libraries
-(``pip install "debussy[azure]"``).
+"""Microsoft Azure, with the ADLS Gen2 and identity libraries.
+
+Install them with ``pip install "debussy[azure]"``.
 
 * ``uris``: bucket values (``<container>/<path>``) as
   ``abfss://<container>@<account>.dfs.core.windows.net/<path>``, with the

@@ -103,15 +103,18 @@ def airflow_modules() -> tuple[str, ...]:
 
 
 def local():
-    """The local provider's package (``LOCAL_PROVIDER``): ``storage_root()``,
-    ``local_uri()``, the default DuckDB and storage paths.
+    """The local provider's package (``LOCAL_PROVIDER``).
+
+    It has ``storage_root()``, ``local_uri()``, the default DuckDB and storage paths.
     """
     return import_module(LOCAL_PROVIDER)
 
 
 def missing_extra(error: BaseException) -> str | None:
-    """For a ``ModuleNotFoundError`` of a client library a provider declares in
-    ``EXTRAS``, a message naming the extra to install; else ``None``.
+    """A message naming the extra to install for a missing client library.
+
+    It is for a ``ModuleNotFoundError`` of a client library a provider declares in
+    ``EXTRAS``; else ``None``.
     """
     if not isinstance(error, ModuleNotFoundError) or not error.name:
         return None

@@ -12,7 +12,9 @@ if TYPE_CHECKING:
 
 
 class TableReference:
-    """NOTE: might exist an implementation for this in the google.cloud.bigquery sdk, i could not find it
+    """The REST ``TableReference`` of BigQuery.
+
+    NOTE: might exist an implementation for this in the google.cloud.bigquery sdk, i could not find it
     https://cloud.google.com/bigquery/docs/reference/rest/v2/TableReference
     {
        "projectId": string,
@@ -40,7 +42,9 @@ class TableReference:
 
 
 class BigQueryTimePartitioning:
-    """NOTE: might exist an implementation for this in the google.cloud.bigquery sdk, i could not find it
+    """The REST ``timePartitioning`` of a BigQuery table.
+
+    NOTE: might exist an implementation for this in the google.cloud.bigquery sdk, i could not find it
     https://cloud.google.com/bigquery/docs/reference/rest/v2/tables#timepartitioning
     {
        "type": string,
@@ -108,8 +112,9 @@ class BigQueryJobMixin:
         print_header: bool | None = True,
         compression: str | None = None,
     ):
-        """Only CSV takes ``field_delimiter`` and ``print_header``; ``None``
-        leaves an option out.
+        """Only CSV takes ``field_delimiter`` and ``print_header``.
+
+        ``None`` leaves an option out.
 
         https://cloud.google.com/bigquery/docs/reference/rest/v2/Job#jobconfigurationextract
         {

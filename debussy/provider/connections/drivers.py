@@ -30,8 +30,10 @@ log = logging.getLogger(__name__)
 
 
 class DriverUnavailable(Exception):
-    """A driver cannot be used on this machine: its package, its native
-    library or its runtime is missing. The message says what to install.
+    """A driver cannot be used on this machine.
+
+    Its package, its native library or its runtime is missing. The message says what to
+    install.
     """
 
 
@@ -72,8 +74,9 @@ def connect(
     settings: dict,
     database: str | None = None,
 ):
-    """A DB-API connection with the driver the connection names, else the
-    first one that works here (see the module's docstring).
+    """A DB-API connection with the driver the connection names.
+
+    Else it is the first one that works here (see the module's docstring).
     """
     named = chosen(label, drivers, settings)
     if named is not None:

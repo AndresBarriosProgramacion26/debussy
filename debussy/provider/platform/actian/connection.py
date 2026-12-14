@@ -1,5 +1,6 @@
-"""Connections to Actian databases (Ingres, Actian X, Vector, the Actian Data
-Platform) as DB-API connections, over ODBC or JDBC.
+"""Connections to Actian databases as DB-API connections, over ODBC or JDBC.
+
+The databases are Ingres, Actian X, Vector and the Actian Data Platform.
 
 The connection is a JSON object (``debussy.provider.connections``), as for
 every source:
@@ -87,8 +88,9 @@ def odbc_driver_name(settings: dict) -> str:
 
 
 def odbc_string(settings: dict, database: str | None = None) -> str:
-    """The ODBC connection string of ``settings``: a direct connection to
-    ``host``'s Ingres Net port, with no vnode.
+    """The ODBC connection string of ``settings``.
+
+    It is a direct connection to ``host``'s Ingres Net port, with no vnode.
     """
     name = odbc_driver_name(settings)
     host = _required(settings, "host")
@@ -116,9 +118,10 @@ def jdbc_url(settings: dict, database: str | None = None) -> str:
 
 
 def jdbc_jar(settings: dict) -> str:
-    """The ``iijdbc`` jar: the connection's ``jar``, else
-    ``DEBUSSY__ACTIAN__JDBC_JAR``, else the release ``IIJDBC_VERSION``
-    downloaded on first use.
+    """The ``iijdbc`` jar.
+
+    It is the connection's ``jar``, else ``DEBUSSY__ACTIAN__JDBC_JAR``, else the release
+    ``IIJDBC_VERSION`` downloaded on first use.
     """
     own = settings.get("jar") or os.environ.get(JDBC_JAR_VARIABLE)
     if own:
@@ -176,8 +179,9 @@ def _jdbc_available(settings: dict) -> None:
 
 
 def _jdbc_connect(settings: dict, database: str | None):
-    """A DB-API connection over JDBC, with JPype's ``dbapi2``. The JVM starts
-    once per process, with the ``iijdbc`` jar on its classpath.
+    """A DB-API connection over JDBC, with JPype's ``dbapi2``.
+
+    The JVM starts once per process, with the ``iijdbc`` jar on its classpath.
     """
     import jpype
     import jpype.dbapi2
@@ -208,15 +212,18 @@ def driver_of(settings: dict) -> str | None:
 
 
 def connect(settings: dict, database: str | None = None):
-    """A DB-API connection to the database of ``settings``, with its
-    ``driver``, else ODBC when it is installed here, else JDBC.
+    """A DB-API connection to the database of ``settings``.
+
+    It uses its ``driver``, else ODBC when it is installed here, else JDBC.
     """
     return connect_with("Actian", DRIVERS, settings, database)
 
 
 def read_query(settings: dict, database: str | None, query: str):
-    """The result of ``query`` as a DataFrame with Arrow types, as the pandas
-    engine reads the other sources (``debussy.engine.pandas.rdbms``).
+    """The result of ``query`` as a DataFrame with Arrow types.
+
+    It is read as the pandas engine reads the other sources
+    (``debussy.engine.pandas.rdbms``).
 
     The session is read-only (``SET SESSION READ ONLY``), so a statement that
     writes fails. ``read_only: false`` in the connection turns that off, with a
