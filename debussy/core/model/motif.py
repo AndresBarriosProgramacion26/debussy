@@ -1,3 +1,8 @@
+"""The motif model: the contract of a motif and its base class.
+
+A motif builds a group of tasks inside a phrase.
+"""
+
 from abc import ABC
 from collections.abc import Callable
 from typing import Protocol, TypeVar
@@ -11,17 +16,25 @@ ConfigCompositionType = TypeVar("ConfigCompositionType", bound=ConfigComposition
 
 
 class PMotif(Protocol):
+    """What a motif offers: building its tasks inside a phrase."""
+
     name: str
     workflow_service: PWorkflowService
 
     @property
     def config(self) -> ConfigCompositionType:
+        """The configuration of the composition."""
         pass
 
     def play(self, *args, **kwargs) -> PMotifGroup:
+        """Build the motif: the same as ``build``.
+
+        The two names do the same.
+        """
         pass
 
     def build(self, dag, phrase_group) -> PMotifGroup:
+        """Build the motif's tasks in ``phrase_group`` and return the motif's group."""
         pass
 
 
@@ -47,15 +60,24 @@ class MotifBase(PMotif, ABC):
         config: ConfigComposition,
         name=None,
     ) -> None:
+        """Set the name, which defaults to the class name.
+
+        ``config`` and ``workflow_service`` are injected.
+        """
         self.workflow_service = workflow_service
         self._config = config
         self.name = name or self.__class__.__name__
 
     @property
     def config(self) -> ConfigCompositionType:
+        """The configuration of the composition."""
         return self._config
 
     def play(self, *args, **kwargs):
+        """Alias of ``build``.
+
+        The two names do the same; ``build`` has the code.
+        """
         return self.build(*args, **kwargs)
 
     def _build(
@@ -71,6 +93,12 @@ class MotifBase(PMotif, ABC):
         return motif_group
 
     def build(self, workflow_dag, phrase_group) -> PMotifGroup:
+        """Build the tasks of ``tasks()`` in ``phrase_group``.
+
+        Returns the motif's group. Raises ``NotImplementedError`` when the motif defines
+        neither ``tasks()`` nor its own ``build()``. The tasks go in a group named after
+        the motif only when ``group_tasks`` is true.
+        """
         tasks = getattr(self, "tasks", None)
         if tasks is None:
             raise NotImplementedError(
