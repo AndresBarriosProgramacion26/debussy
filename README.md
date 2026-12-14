@@ -347,7 +347,7 @@ We welcome all community contributions!
 
 To keep the community open and welcoming, Debussy adheres to a [code of conduct](CODE_OF_CONDUCT.md) adapted from the Contributor Covenant.
 
-Please read the [contributing guidelines](CONTRIBUTING.md) before opening an issue or a pull request. They cover issue reporting and pull requests, and point to the wiki's [Contributing Guide](https://github.com/debussy-labs/debussy/wiki/Contributing-Guide) for the development setup and coding standards.
+Please read the [contributing guidelines](CONTRIBUTING.md) before opening an issue or a pull request. They cover issue reporting and pull requests, and point to the wiki's [Contributing Guide](https://github.com/debussy-labs/debussy/wiki/Contributing-Guide) for the development setup and coding standards. [docs/testing.md](docs/testing.md) says what CI runs and how to test a branch by hand.
 
 ## Security
 
@@ -357,7 +357,7 @@ Please report vulnerabilities privately, not in public issues: see the [security
 
 Release notes are maintained in [`CHANGELOG.md`](CHANGELOG.md), in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format. Upgrading from 1.x? Start with its **Breaking changes** section and the [migration guide](docs/migration.md).
 
-- **2.0.0 (unreleased):** package renamed from `debussy_concert` to `debussy` (import `debussy`, environment variable prefix `DEBUSSY__`), Python 3.11.5+ and Airflow 3.4+, Airflow code moved to `debussy.orchestrator.airflow`, and Airflow/Google Cloud/dbt/MySQL/SFTP dependencies split into extras. `airflow_easy_setup` and per-pipeline setup files are replaced by `load_dags`.
+- **2.0.0 (unreleased):** package renamed from `debussy_concert` to `debussy` (import `debussy`, environment variable prefix `DEBUSSY__`), Python 3.11.5+ and Airflow 3.4+, Airflow code moved to `debussy.orchestrator.airflow`, and Airflow/Google Cloud/dbt/MySQL/SFTP dependencies split into extras. `airflow_easy_setup` and per-pipeline setup files are replaced by `load_dags`. The local orchestrator and the `debussy` command run pipelines without Airflow; the environment file describes a data platform on Google Cloud, AWS or Azure, or none; the warehouse is BigQuery, DuckDB or Actian; ingestion and reverse ETL run with pandas or Spark; `debussy migrate` rewrites 1.x files.
 - **1.2.0:** packaging fixes, `airflow_easy_setup` and Dataproc Serverless support.
 - **1.1.0:** Dataproc Serverless support and a BigQuery load-with-schema fix.
 - **1.0.0:** improved folder structure and dependencies.

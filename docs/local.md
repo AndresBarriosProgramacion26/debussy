@@ -95,7 +95,7 @@ debussy run pipelines/sales.yaml --resume .debussy/local/runs/sales/<run id>.jso
 
 ## Google Cloud
 
-The warehouse actions on BigQuery (`warehouse.create_table`, `update_table`, `load`, `query`, `extract`, see [The warehouse](#the-warehouse)) and the Spark actions on Dataproc (the `dataproc` and `dataproc_serverless` runners, see [RDBMS ingestion with Spark](#rdbms-ingestion-with-spark)) run with the Google Cloud client libraries (`debussy.provider.cloud.gcp`), from the `gcp` extra. On Airflow, `gcp_conn_id` names an Airflow connection; set `"use_legacy_sql": false` in its extra, since the Google provider's BigQuery operators read that setting from the connection and warn while it is missing (Debussy's queries use GoogleSQL either way):
+The warehouse actions on BigQuery (`warehouse.create_table`, `update_table`, `load`, `query`, `extract`, see [The warehouse](#the-warehouse)) and the Spark actions on Dataproc (the `dataproc` and `dataproc_serverless` runners, see [RDBMS ingestion with Spark](#rdbms-ingestion-with-spark)) run with the Google Cloud client libraries (`debussy.provider.cloud.gcp`), from the `gcp` extra. On Airflow, the platform's `connection_id` names an Airflow connection (the Google provider's `gcp_conn_id`); set `"use_legacy_sql": false` in its extra, since the Google provider's BigQuery operators read that setting from the connection and warn while it is missing (Debussy's queries use GoogleSQL either way):
 
 ```bash
 export AIRFLOW_CONN_GOOGLE_CLOUD_DEBUSSY='{"conn_type": "google_cloud_platform", "extra": {"project": "my-project", "key_path": "/keys/debussy.json", "use_legacy_sql": false}}'
@@ -228,7 +228,7 @@ engine:
 
 `engine` keys with `type: spark` (`engine: spark` alone takes the defaults): `runner` (overrides the environment's), `options`, `packages` (Maven coordinates, such as the JDBC driver `org.postgresql:postgresql:42.4.0`), `jar_file_uris`, `properties` (Spark settings) and `main_file_uri` (another job file). Motifs emit the neutral actions `spark.start`, `spark.submit` and `spark.stop` (`debussy.core.contracts.actions.spark`); each provider declares its runners (`SPARK_RUNNERS`, `debussy.provider.routing.spark` explains how to add one, such as EMR or Databricks). On Airflow the Dataproc runners use the Google provider's operators, and the local runner runs in the task.
 
-**The JDBC driver.** Spark needs the database's JDBC driver: add its Maven coordinate to `engine.packages`. Debussy adds none, so the pipeline picks the version. A job without it fails with a message saying so.
+**The JDBC driver.** Spark needs the database's JDBC driver: add its Maven coordinate to `engine.packages`. Debussy adds none, so the pipeline picks the version. A job without it fails with a message saying so. Spark downloads `packages` from Maven Central with Ivy, into `~/.ivy2.5.2`; where Maven Central refuses the machine or is slow (CI runners, a proxy), set `DEFAULT_ARTIFACT_REPOSITORY` to a mirror, such as Google's `https://maven-central.storage-download.googleapis.com/maven2/`, which Spark reads in its place. The JARs that Debussy downloads itself (`iijdbc`, the Cloud Storage connector) come from Maven Central and are checked against a SHA-256.
 
 | Database | `group:artifact` (add `:<version>`) |
 | --- | --- |
@@ -326,4 +326,5 @@ debussy run pipeline.yaml --storage-root .debussy/lake --warehouse .debussy/ware
 `debussy validate` names the tasks the local orchestrator cannot run. Today these are:
 
 - `dbt.run` (dbt transformation pipelines).
+- Reverse ETL to Azure Blob Storage (`destination_type: azure_blob`).
 - The BigQuery ingestion examples, whose source is a BigQuery query, need BigQuery.
