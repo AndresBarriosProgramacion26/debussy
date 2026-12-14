@@ -14,7 +14,7 @@ Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md). To repor
 ```bash
 git clone https://github.com/debussy-labs/debussy.git
 cd debussy
-uv venv --python 3.13 .venv
+uv venv --python 3.14 .venv
 source .venv/bin/activate
 uv pip install -e ".[gcp,nocloud]" --group dev
 pytest

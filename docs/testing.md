@@ -81,8 +81,8 @@ cd "$REPO"
 Two virtual environments, one for local runs and one for Airflow, created once (`--clear` starts over):
 
 ```bash
-uv venv --python 3.13 --prompt debussy --clear "$VENV_LOCAL"
-uv venv --python 3.13 --prompt debussy-airflow --clear "$VENV_AIRFLOW"
+uv venv --python 3.14 --prompt debussy --clear "$VENV_LOCAL"
+uv venv --python 3.14 --prompt debussy-airflow --clear "$VENV_AIRFLOW"
 ```
 
 Then, for every branch: install it in both (extras can change between branches), copy the examples, and start from a fresh source and an empty warehouse. `rsync --delete` makes `pipelines/examples` mirror the repository, so keep your own pipelines in `pipelines/tests`.
