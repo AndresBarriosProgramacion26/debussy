@@ -221,6 +221,23 @@ python tests/e2e/matrix.py --rerun-failed
 
 - CI is green on the release commit, and `uv build` produces a wheel with the Spark job files (`debussy/engine/spark/*.py`).
 - The end-to-end script passes for every warehouse you can reach.
+- The built wheel installs and runs in a clean virtual environment, outside the repository. From the repository root:
+
+  ```bash
+  rm -rf dist && uv build
+  R="$PWD"
+  cd "$(mktemp -d)"
+  uv venv -q --python 3.11
+  uv pip install -q --python .venv/bin/python "debussy[nocloud] @ file://$(ls "$R"/dist/debussy-*.whl)"
+  .venv/bin/debussy -v
+  cp -r "$R/examples" examples
+  python3 -c "import sqlite3,sys; sqlite3.connect(sys.argv[1]).executescript(open(sys.argv[2]).read())" sakila.db examples/data_ingestion/sqlite_sakila_ingestion/sakila.sql
+  export SQLITE_SAKILA_CONNECTION="{\"path\": \"$PWD/sakila.db\"}"
+  cd examples
+  ../.venv/bin/debussy run data_ingestion/sqlite_sakila_ingestion/composition.yaml --local --env environment.yaml --logical-date 2006-02-15 --data-interval-end 2006-02-16
+  ```
+
+  `debussy -v` prints the version being released, and the run ends with `success (8 success)`.
 - Every flow (ingestion, reverse ETL) runs against every supported database: MySQL, PostgreSQL, SQL Server, SQLite and Ingres, locally and on Airflow.
 - The Spark runners that need a cloud (`dataproc`, `dataproc_serverless`) run once for real, with a source the cluster can reach.
 - The DAGs build: `airflow dags list-import-errors` is empty.
