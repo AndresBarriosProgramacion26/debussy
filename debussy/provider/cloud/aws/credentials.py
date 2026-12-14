@@ -61,9 +61,10 @@ def aws_settings(conn_id: str | None) -> AwsSettings:
 
 
 def session(conn_id: str | None):
-    """A boto3 session for ``conn_id`` and the endpoint URL to use with it
-    (``None`` for AWS itself): its Airflow connection when this runs inside
-    an Airflow task, else ``aws_settings``.
+    """A boto3 session for ``conn_id`` and the endpoint URL to use with it.
+
+    The endpoint URL is ``None`` for AWS itself. The session comes from its Airflow
+    connection when this runs inside an Airflow task, else ``aws_settings``.
     """
     if os.environ.get("AIRFLOW_CTX_DAG_ID"):
         # Inside an Airflow task (it exports AIRFLOW_CTX_* variables): the

@@ -87,8 +87,9 @@ def _uris(params: dict) -> list[str]:
 
 
 def _hosts(params: dict, scheme: str) -> set[str]:
-    """The hosts of the job's ``scheme://`` URIs (after ``@`` when there is
-    one): ``<account>.dfs.core.windows.net`` for ``abfss://``.
+    """The hosts of the job's ``scheme://`` URIs (after ``@`` when there is one).
+
+    For example ``<account>.dfs.core.windows.net`` for ``abfss://``.
     """
     return {
         uri.partition("://")[2].split("/", 1)[0].rpartition("@")[2]
@@ -98,11 +99,12 @@ def _hosts(params: dict, scheme: str) -> set[str]:
 
 
 def with_storage(params: dict) -> dict:
-    """``params`` with what Spark needs for the storage schemes the job
-    names, when no storage root stands in for them: the providers'
-    ``SPARK_STORAGE`` JARs, packages and properties (``spark_config.properties``
-    win), and the variables of the ``spark-submit`` process (``environment``,
-    such as credentials, kept off its command line).
+    """``params`` with what Spark needs for the storage schemes the job names.
+
+    It applies when no storage root stands in for them: the providers' ``SPARK_STORAGE``
+    JARs, packages and properties (``spark_config.properties`` win), and the variables
+    of the ``spark-submit`` process (``environment``, such as credentials, kept off its
+    command line).
     """
     if storage_root() is not None:
         return params
@@ -135,8 +137,9 @@ def with_storage(params: dict) -> dict:
 
 
 def error_text(stderr: str, lines: int = 20) -> str:
-    """The part of spark-submit's ``stderr`` that explains a failure: the
-    last Python traceback, else the last ``lines`` lines that are not Spark's
+    """The part of spark-submit's ``stderr`` that explains a failure.
+
+    It is the last Python traceback, else the last ``lines`` lines that are not Spark's
     own INFO logs.
     """
     text = stderr.strip()

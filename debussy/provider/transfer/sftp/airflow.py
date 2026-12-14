@@ -1,8 +1,8 @@
-"""SFTP on Airflow: the hooks of Debussy's own operators for SFTP paths, with
-the SFTP provider (``debussy[airflow-sftp]``). The only module of
+"""SFTP on Airflow: the hooks of Debussy's own operators for SFTP paths.
+
+It uses the SFTP provider (``debussy[airflow-sftp]``). The only module of
 ``debussy.provider.transfer.sftp`` that imports Airflow; see
-``debussy.provider.cloud.gcp.airflow`` for why the Airflow side is a module of its
-own.
+``debussy.provider.cloud.gcp.airflow`` for why the Airflow side is a module of its own.
 """
 
 import os

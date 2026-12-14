@@ -58,9 +58,11 @@ def implementation(name: str) -> ModuleType:
 
 
 def configured_warehouse() -> str | None:
-    """The configured warehouse: the one a provider setting picks (the
-    providers' ``WAREHOUSE_VARIABLES``, such as ``debussy run --warehouse``
-    setting the DuckDB file), else the environment's, else ``None``.
+    """The configured warehouse.
+
+    It is the one a provider setting picks (the providers' ``WAREHOUSE_VARIABLES``, such
+    as ``debussy run --warehouse`` setting the DuckDB file), else the environment's,
+    else ``None``.
     """
     for variable, name in declared("WAREHOUSE_VARIABLES").items():
         if os.environ.get(variable):
@@ -81,8 +83,9 @@ def not_configured_message() -> str:
 
 
 def local_warehouse() -> str:
-    """The warehouse of a local run: the configured one, else DuckDB, with a
-    warning (once per process).
+    """The warehouse of a local run: the configured one, else DuckDB.
+
+    The DuckDB fallback comes with a warning (once per process).
     """
     name = configured_warehouse()
     if name is not None:
@@ -92,10 +95,10 @@ def local_warehouse() -> str:
 
 
 def use_local_defaults() -> None:
-    """When no warehouse is configured, warn (once per process) that a local
-    run uses the DuckDB file and, if no storage root is set, the local
-    storage folder (``debussy.provider.local()``), and set
-    that folder.
+    """When no warehouse is configured, warn that a local run uses the DuckDB file.
+
+    The warning is once per process. If no storage root is set, it also says the run
+    uses the local storage folder (``debussy.provider.local()``), and sets that folder.
     """
     global _warned
     if configured_warehouse() is not None:
@@ -120,9 +123,10 @@ def use_local_defaults() -> None:
 
 
 def airflow_warehouse() -> str:
-    """The warehouse of an Airflow DAG: the configured one. Without one the
-    DAG fails to build, since a DuckDB file on a worker's disk would lose the
-    data.
+    """The warehouse of an Airflow DAG: the configured one.
+
+    Without one the DAG fails to build, since a DuckDB file on a worker's disk would
+    lose the data.
     """
     name = configured_warehouse()
     if name is None:

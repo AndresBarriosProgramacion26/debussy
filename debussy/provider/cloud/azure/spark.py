@@ -1,5 +1,6 @@
-"""Azure Data Lake Storage Gen2 for Spark jobs that run outside Azure (the
-``local`` runner, ``debussy.provider.cloud.nocloud.spark``).
+"""Azure Data Lake Storage Gen2 for Spark jobs that run outside Azure.
+
+It is for the ``local`` runner (``debussy.provider.cloud.nocloud.spark``).
 
 The PySpark of ``pip`` cannot read ``abfss://`` without Hadoop's ABFS
 connector. When a local job names ``abfss://`` URIs and no storage root
@@ -21,8 +22,9 @@ from debussy.provider.cloud.azure.credentials import azure_settings
 
 
 def secret_properties(account: str, connection_id: str | None) -> dict[str, str]:
-    """The ABFS properties of the credentials of ``connection_id`` for the
-    storage account ``account``.
+    """The ABFS properties of the credentials of ``connection_id``.
+
+    They are for the storage account ``account``.
     """
     settings = azure_settings(connection_id)
     host = f"{account}.dfs.core.windows.net"
@@ -56,9 +58,10 @@ def secret_properties(account: str, connection_id: str | None) -> dict[str, str]
 
 
 def local_config(connection_id: str | None, hosts: tuple[str, ...] = ()) -> dict:
-    """What a local Spark job needs for ``abfss://``: ``packages`` and
-    ``secret_properties`` for the storage account of each host in ``hosts``
-    (``<account>.dfs.core.windows.net``).
+    """What a local Spark job needs for ``abfss://``.
+
+    It is ``packages`` and ``secret_properties`` for the storage account of each host in
+    ``hosts`` (``<account>.dfs.core.windows.net``).
     """
     secrets: dict[str, str] = {}
     for host in hosts:

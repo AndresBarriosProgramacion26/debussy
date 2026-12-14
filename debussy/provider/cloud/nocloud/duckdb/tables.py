@@ -1,6 +1,7 @@
-"""The ``warehouse.create_table`` and ``warehouse.update_table`` actions on
-DuckDB: tables keep their columns and time partitioning (in
-``METADATA_TABLE``), and external tables are views over Parquet files.
+"""The ``warehouse.create_table`` and ``warehouse.update_table`` actions on DuckDB.
+
+Tables keep their columns and time partitioning (in ``METADATA_TABLE``), and external
+tables are views over Parquet files.
 """
 
 import logging
@@ -126,9 +127,10 @@ def create_table(
     if_exists: str = "log",
     **_,
 ) -> str:
-    """Create a table, or an external table (a view over Parquet files). An
-    existing table is kept, or is an error with ``if_exists="fail"``.
-    Returns ``<dataset>.<table>``.
+    """Create a table, or an external table (a view over Parquet files).
+
+    An existing table is kept, or is an error with ``if_exists="fail"``. Returns
+    ``<dataset>.<table>``.
     """
     dataset_id, table_id = split(table)
     columns = without_none(columns or [])
@@ -149,8 +151,10 @@ def create_table(
 def update_table(
     table: str, columns: list | None = None, partitioning: dict | None = None, **_
 ) -> str:
-    """Add the new columns and keep the partitioning. Descriptions and policy
-    tags have no DuckDB equivalent. Returns ``<dataset>.<table>``.
+    """Add the new columns and keep the partitioning.
+
+    Descriptions and policy tags have no DuckDB equivalent. Returns
+    ``<dataset>.<table>``.
     """
     dataset_id, table_id = split(table)
     with connect() as connection:

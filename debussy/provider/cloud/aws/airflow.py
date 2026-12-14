@@ -1,10 +1,11 @@
-"""Amazon S3 on Airflow: the hooks of Debussy's own operators for ``s3://``
-URIs, with the Amazon provider (``debussy[airflow-aws]``), and the boto3
-session of an Airflow connection for the local functions
-(``debussy.provider.cloud.aws.credentials``). The only module of
+"""Amazon S3 on Airflow.
+
+The hooks of Debussy's own operators for ``s3://`` URIs, with the Amazon provider
+(``debussy[airflow-aws]``), and the boto3 session of an Airflow connection for the local
+functions (``debussy.provider.cloud.aws.credentials``). The only module of
 ``debussy.provider.cloud.aws`` that imports Airflow; see
-``debussy.provider.cloud.gcp.airflow`` for why the Airflow side of a cloud is a
-module of its own.
+``debussy.provider.cloud.gcp.airflow`` for why the Airflow side of a cloud is a module
+of its own.
 """
 
 #: The package with the Amazon provider's hooks.
@@ -35,8 +36,9 @@ def s3_read(uri: str, conn_id: str | None) -> bytes:
 
 
 def s3_list(pattern: str, conn_id: str | None) -> list[str]:
-    """The URIs of the objects matching ``s3://<bucket>/<glob>`` (``*`` does
-    not cross ``/``), sorted.
+    """The URIs of the objects matching ``s3://<bucket>/<glob>``, sorted.
+
+    ``*`` does not cross ``/``.
     """
     from debussy.provider.routing.storage import glob_regex
 
@@ -54,8 +56,9 @@ def _prefix(uri: str) -> tuple[str, str]:
 def s3_replace_directory(
     uri: str, file_name: str, data: bytes, conn_id: str | None
 ) -> str:
-    """Delete the objects under ``s3://<bucket>/<prefix>/`` and write ``data``
-    as ``<prefix>/<file_name>``. Returns the new object's URI.
+    """Delete the objects under ``s3://<bucket>/<prefix>/`` and write ``data``.
+
+    The data is written as ``<prefix>/<file_name>``. Returns the new object's URI.
     """
     bucket, prefix = _prefix(uri)
     hook = _hook(conn_id)
@@ -80,10 +83,11 @@ def s3_delete_directory(uri: str, conn_id: str | None) -> None:
 
 
 def session(conn_id: str):
-    """The boto3 session of the Airflow connection ``conn_id`` and its
-    endpoint URL: with the Amazon provider's ``AwsBaseHook``, else from the
-    connection's login, password and ``region_name``/``endpoint_url``
-    extras (or boto3's default chain when it has none).
+    """The boto3 session of the Airflow connection ``conn_id`` and its endpoint URL.
+
+    It uses the Amazon provider's ``AwsBaseHook``, else the connection's login, password
+    and ``region_name``/``endpoint_url`` extras (or boto3's default chain when it has
+    none).
     """
     try:
         from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook

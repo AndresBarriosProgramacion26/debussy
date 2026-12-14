@@ -31,8 +31,10 @@ CREDENTIALS_FOLDER = "debussy/credentials"
 
 
 def folder_uri(staging_bucket: str, dag_id: str, run_id: str, movement: str) -> str:
-    """The folder of a movement's staged credentials. ``run_id`` may be a
-    template; ``:`` and ``+``, which some storages refuse, become ``-``.
+    """The folder of a movement's staged credentials.
+
+    ``run_id`` may be a template; ``:`` and ``+``, which some storages refuse, become
+    ``-``.
     """
     return (
         f"{staging_bucket.rstrip('/')}/{CREDENTIALS_FOLDER}/{dag_id}/"
@@ -45,9 +47,10 @@ RUN_ID_TEMPLATE = "{{ run_id | replace(':', '-') | replace('+', '-') }}"
 
 
 def job_settings(settings: dict, database: str | None = None) -> dict:
-    """``settings`` as a job reads them: a ``url`` split into ``host``,
-    ``port``, ``user``, ``password`` and ``database``, the database
-    defaulting to ``database``, and empty values left out.
+    """``settings`` as a job reads them.
+
+    A ``url`` is split into ``host``, ``port``, ``user``, ``password`` and ``database``,
+    the database defaulting to ``database``, and empty values are left out.
     """
     settings = dict(settings)
     url = settings.pop("url", None)
@@ -82,10 +85,11 @@ def stage(
     database: str | None = None,
     storage_conn_id: str | None = None,
 ) -> str:
-    """Resolve ``connection`` (a secret URI or a connection id) and write it
-    under ``folder_uri``, replacing the files of earlier tries. Returns the
-    file's URI. ``storage_conn_id`` writes the file and reads secrets kept in
-    Google Cloud.
+    """Resolve ``connection`` and write it under ``folder_uri``.
+
+    ``connection`` is a secret URI or a connection id. It replaces the files of earlier
+    tries. Returns the file's URI. ``storage_conn_id`` writes the file and reads secrets
+    kept in Google Cloud.
     """
     settings = resolve_connection(connection, storage_conn_id=storage_conn_id)
     name, data = credentials_file(settings, database)

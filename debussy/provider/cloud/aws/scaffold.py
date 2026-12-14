@@ -1,5 +1,6 @@
-"""The AWS part of a new environment file (``debussy init``): the region and
-connection, and buckets in S3
+"""The AWS part of a new environment file (``debussy init``).
+
+It has the region and connection, and buckets in S3
 (``debussy.core.config.environment.scaffold``).
 """
 

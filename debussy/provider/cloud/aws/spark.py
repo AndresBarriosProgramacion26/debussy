@@ -1,5 +1,6 @@
-"""Amazon S3 for Spark jobs that run outside AWS (the ``local`` runner,
-``debussy.provider.cloud.nocloud.spark``).
+"""Amazon S3 for Spark jobs that run outside AWS.
+
+It is for the ``local`` runner (``debussy.provider.cloud.nocloud.spark``).
 
 The PySpark of ``pip`` cannot read ``s3://`` without Hadoop's S3A connector.
 When a local job names ``s3://`` URIs and no storage root stands in for the
@@ -22,9 +23,10 @@ from debussy.provider.cloud.aws.credentials import session
 
 
 def local_config(connection_id: str | None, hosts: tuple[str, ...] = ()) -> dict:
-    """What a local Spark job needs for ``s3://``: ``packages``,
-    ``properties`` and ``environment``. ``hosts``, the job's buckets, are
-    not needed.
+    """What a local Spark job needs for ``s3://``.
+
+    It is ``packages``, ``properties`` and ``environment``. ``hosts``, the job's
+    buckets, are not needed.
     """
     found, endpoint_url = session(connection_id)
     properties = {

@@ -1,6 +1,7 @@
-"""The connection to the DuckDB warehouse file and the SQL helpers the
-warehouse actions share: the catalog the file is attached under, quoting,
-table names, and local paths for storage URIs.
+"""The connection to the DuckDB warehouse file, and the SQL helpers the actions share.
+
+The helpers are the catalog the file is attached under, quoting, table names, and local
+paths for storage URIs.
 
 A table ``<catalog>.<schema>.<table>`` is the DuckDB table
 ``<schema>.<table>`` of the file, attached under the environment's catalog.
@@ -35,9 +36,10 @@ RESERVED_CATALOGS = frozenset({"memory", "system", "temp", "main"})
 
 
 def attached_catalog() -> str:
-    """The name the warehouse file is attached under: the environment's
-    catalog, so a query can name a table ``<catalog>.<schema>.<table>`` as the
-    pipeline builds it (``{reverse_etl_table_uri}``).
+    """The name the warehouse file is attached under: the environment's catalog.
+
+    So a query can name a table ``<catalog>.<schema>.<table>`` as the pipeline builds it
+    (``{reverse_etl_table_uri}``).
     """
     name = os.environ.get(CATALOG_VARIABLE) or DEFAULT_CATALOG
     return DEFAULT_CATALOG if name.lower() in RESERVED_CATALOGS else name
@@ -106,8 +108,9 @@ def table_name(dataset_id: str, table_id: str) -> str:
 
 
 def split(table: str) -> tuple[str, str]:
-    """The schema and table of ``<catalog>.<schema>.<table>`` (or
-    ``<schema>.<table>``).
+    """The schema and table of ``<catalog>.<schema>.<table>``.
+
+    It also takes ``<schema>.<table>``.
     """
     parts = table.split(".")
     if len(parts) == 2:

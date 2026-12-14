@@ -1,5 +1,6 @@
-"""Actian: Ingres, Actian X, Vector and the Actian Data Platform, which share
-the Ingres protocol, SQL and drivers.
+"""Actian: Ingres, Actian X, Vector and the Actian Data Platform.
+
+They share the Ingres protocol, SQL and drivers.
 
 * A source of the RDBMS ingestion (``source.type: ingres``): the pandas
   engine reads it through ``debussy.provider.platform.actian.connection`` (ODBC or

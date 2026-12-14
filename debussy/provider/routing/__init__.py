@@ -1,6 +1,7 @@
-"""Which provider implements each contract: one router per contract
-(``debussy.core.contracts.actions``), reading the providers' declarations
-(``debussy.provider``), so they name no provider:
+"""Which provider implements each contract.
+
+There is one router per contract (``debussy.core.contracts.actions``), reading the
+providers' declarations (``debussy.provider``), so they name no provider:
 
 * ``warehouse``: ``warehouse.*`` actions (``WAREHOUSES``).
 * ``spark``: ``spark.*`` actions (``SPARK_RUNNERS``, ``SPARK_STORAGE``).
