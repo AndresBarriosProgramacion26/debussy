@@ -5,7 +5,9 @@ from debussy.core.config.composition import MovementParametersBase
 
 @dataclass(frozen=True)
 class DbtParameters:
-    """:param profiles_dir: If set, passed as the `--profiles-dir` argument to the `dbt` command
+    """The parameters of the ``dbt`` command that runs the transformation.
+
+    :param profiles_dir: If set, passed as the `--profiles-dir` argument to the `dbt` command
     :type profiles_dir: str
     :param target: If set, passed as the `--target` argument to the `dbt` command
     :type target: str
@@ -27,9 +29,13 @@ class DbtParameters:
     :type dbt_bin: str
     :param verbose: The operator will log verbosely to the Airflow logs
     :type verbose: bool
-    :param data: ???
+    :param data: If `True`, passes the `--data` flag to the `dbt` command. It was
+        a `dbt test` flag (data tests only) that dbt 1.0 removed; the command here
+        is `dbt run`.
     :type data: bool
-    :param schema: ???
+    :param schema: If `True`, passes the `--schema` flag to the `dbt` command. It
+        was a `dbt test` flag (schema tests only) that dbt 1.0 removed; the
+        command here is `dbt run`.
     :type schema: bool
     """
 

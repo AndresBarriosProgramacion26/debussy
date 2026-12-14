@@ -1,5 +1,6 @@
-"""The movement parameters of the data ingestion pipelines: one movement
-per table, with its partitioning and raw table definition.
+"""The movement parameters of the data ingestion pipelines.
+
+One movement per table, with its partitioning and raw table definition.
 """
 
 from dataclasses import dataclass
@@ -11,8 +12,10 @@ from debussy.core.deprecation import deprecated
 
 @dataclass(frozen=True)
 class BigQueryDataPartitioning:
-    """Where a window's files go in the raw vault (``storage_partition_schema``,
-    a folder under the movement's) and its partition of the raw table.
+    """Where a window's files go in the raw vault and its raw table partition.
+
+    The files go to ``storage_partition_schema``, a folder under the movement's. The
+    partition is the one of the raw table.
     """
 
     storage_partition_schema: str

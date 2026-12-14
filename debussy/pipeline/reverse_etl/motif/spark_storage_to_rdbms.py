@@ -16,18 +16,18 @@ STAGING_PREFIX_LENGTH = 40
 
 
 class SparkStorageToRdbmsMotif(MotifBase, PStorageToRdbmsMotif):
-    """Load the files the reverse ETL exported into a database table with the
-    Spark engine: the job ``debussy.engine.spark.storage_to_rdbms`` on the
-    environment's Spark runner (``debussy.core.contracts.actions.spark``)
-    writes them into a staging table in parallel, then ``rdbms.merge`` moves
-    its rows into the destination in one transaction and ``rdbms.drop_table``
-    drops it. The destination's credentials are staged as a temporary file
-    (``debussy.provider.connections.staged``).
+    """Load the files the reverse ETL exported into a database table with Spark.
 
-    Tasks: ``begin_<movement>``, ``spark_id``, ``stage_credentials``,
-    ``start_spark`` (runners that start a runtime), ``files_to_staging``,
-    ``merge_staging``, ``stop_spark``, ``drop_staging`` and
-    ``delete_credentials`` (the last three whatever the outcome).
+    It runs the job ``debussy.engine.spark.storage_to_rdbms`` on the environment's Spark
+    runner (``debussy.core.contracts.actions.spark``), which writes them into a staging
+    table in parallel, then ``rdbms.merge`` moves its rows into the destination in one
+    transaction and ``rdbms.drop_table`` drops it. The destination's credentials are
+    staged as a temporary file (``debussy.provider.connections.staged``).
+
+    Tasks: ``begin_<movement>``, ``spark_id``, ``stage_credentials``, ``start_spark``
+    (runners that start a runtime), ``files_to_staging``, ``merge_staging``,
+    ``stop_spark``, ``drop_staging`` and ``delete_credentials`` (the last three whatever
+    the outcome).
     """
 
     config: ConfigReverseEtl
@@ -74,8 +74,9 @@ class SparkStorageToRdbmsMotif(MotifBase, PStorageToRdbmsMotif):
 
     @property
     def job_name(self) -> str:
-        """The job's name, unique to the run: lower case letters, digits and
-        ``-``, at most 33 characters.
+        """The job's name, unique to the run.
+
+        It has lower case letters, digits and ``-``, at most 33 characters.
         """
 
         def short(value: str) -> str:

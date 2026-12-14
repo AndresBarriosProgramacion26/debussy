@@ -51,8 +51,9 @@ class WarehouseExtractMotif(MotifBase):
 
 
 def extract_motif(output_config, name: str, connection_id) -> WarehouseExtractMotif:
-    """The extract job that writes a movement's ``output_config`` (a
-    ``CsvFile`` or a ``ParquetFile``).
+    """The extract job that writes a movement's ``output_config``.
+
+    The output is a ``CsvFile`` or a ``ParquetFile``.
     """
     file_format = output_config.format.upper()
     if file_format == "CSV":
