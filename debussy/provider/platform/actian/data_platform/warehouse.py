@@ -35,6 +35,7 @@ import io
 import json
 import logging
 import os
+import re
 import secrets
 from urllib.parse import unquote
 
@@ -207,15 +208,37 @@ def hive_values(uri: str, prefix: str | None) -> dict[str, str]:
     return values
 
 
+#: A timestamp as a path may hold it, ``2006-02-15T00-00-00``: no space, no ``:``.
+_PATH_TIMESTAMP = re.compile(r"^(\d{4}-\d{2}-\d{2})[T_ ](\d{2})[-:](\d{2})[-:](\d{2})")
+
+
 def _constant(value: str, column_type: str) -> str:
     """A Hive partition value as a constant of its column's type.
 
-    A ``+HHMM`` offset becomes ``+HH:MM``, which Actian reads.
+    A timestamp written for a path (``2006-02-15T00-00-00``) becomes
+    ``2006-02-15 00:00:00``, and a ``+HHMM`` offset ``+HH:MM``, which Actian reads.
     """
-    import re
-
-    text = re.sub(r"([+-]\d{2})(\d{2})$", r"\1:\2", value)
+    text = _PATH_TIMESTAMP.sub(r"\1 \2:\3:\4", value)
+    text = re.sub(r"([+-]\d{2})(\d{2})$", r"\1:\2", text)
     return f"CAST({db.literal(text)} AS {column_type})"
+
+
+def _check_readable_path(uri: str) -> None:
+    """Refuse a path Actian's Hadoop-based reader cannot open.
+
+    Hadoop takes no ``:`` and no whitespace in the name of a folder or file; it
+    fails with ``Relative path in absolute URI``, deep in the warehouse. Write the
+    raw vault's partition folders without them (``data_partitioning.
+    storage_partition_schema``), for example ``%Y-%m-%dT%H-%M-%S``.
+    """
+    path = uri.split("://", 1)[-1]
+    if ":" in path or any(character.isspace() for character in path):
+        raise ValueError(
+            f"The Actian warehouse reads {uri} through Hadoop, which takes no ':' or "
+            "space in a path. Set data_partitioning.storage_partition_schema so the "
+            "folders have none, for example "
+            "_ts_window_start={{ data_interval_start.strftime('%Y-%m-%dT%H-%M-%S') }}"
+        )
 
 
 def load(
@@ -244,6 +267,7 @@ def load(
     if len(source_uris) != 1:
         raise ValueError("The Actian warehouse loads one source URI at a time")
     source_uri = source_uris[0]
+    _check_readable_path(source_uri)
     file_columns = [c for c in columns or [] if c]
     if not file_columns:
         raise ValueError(f"Loading {schema}.{name} needs the files' columns")

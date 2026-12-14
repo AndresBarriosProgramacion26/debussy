@@ -131,6 +131,33 @@ def test_hive_values():
     ) == ("CAST('2006-02-15 00:00:00+00:00' AS TIMESTAMP WITH TIME ZONE)")
 
 
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("2006-02-15T00-00-00", "2006-02-15 00:00:00"),
+        ("2006-02-15T13-05-09+0000", "2006-02-15 13:05:09+00:00"),
+        ("2006-02-15_13-05-09-0300", "2006-02-15 13:05:09-03:00"),
+        ("incr", "incr"),
+    ],
+)
+def test_a_timestamp_written_for_a_path_is_read_back(value, expected):
+    assert warehouse._constant(value, "T") == f"CAST('{expected}' AS T)"
+
+
+@pytest.mark.parametrize(
+    "uri",
+    [
+        "gs://v/a/_ts_window_start=2006-02-15 00:00:00/*.parquet",
+        "gs://v/a/_ts_window_start=2006-02-15T00:00:00/*.parquet",
+        "gs://v/a b/*.parquet",
+    ],
+)
+def test_load_refuses_a_path_hadoop_cannot_open(database, uri):
+    with pytest.raises(ValueError, match="takes no ':' or space"):
+        warehouse.load(TABLE, uri, columns=COLUMNS)
+    assert database.statements == []
+
+
 def test_create_table_creates_its_schema_and_keeps_the_partitioning(database):
     result = warehouse.create_table(
         TABLE, columns=COLUMNS, partitioning={"type": "DAY", "field": "last_update"}
@@ -189,7 +216,7 @@ def test_load_replaces_a_partition_through_an_external_table(database):
     database.tables["debussy_raw.debussy_partitioning"] = [("table_name", "VARCHAR")]
     database.partitioning = ("DAY", "_ts_window_start")
     prefix = "gs://vault/sqlite/sakila/film_actor"
-    uri = f"{prefix}/_load_flag=incr/_ts_window_start=2006-02-15 00:00:00/*.parquet"
+    uri = f"{prefix}/_load_flag=incr/_ts_window_start=2006-02-15T00-00-00/*.parquet"
     rows = warehouse.load(
         TABLE,
         [uri],
