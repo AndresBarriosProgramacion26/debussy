@@ -8,8 +8,9 @@ DESTINATION_TYPES = ("gcs", "s3", "azure_blob", "adls", "sftp", "local")
 
 
 def airflow_only(destination_type: str) -> bool:
-    """Whether no provider copies to ``destination_type`` on local runs yet
-    (``debussy.provider.routing.storage.local_destination_types``).
+    """Whether no provider copies to ``destination_type`` on local runs yet.
+
+    See ``debussy.provider.routing.storage.local_destination_types``.
     """
     from debussy.provider.routing.storage import local_destination_types
 
@@ -17,8 +18,9 @@ def airflow_only(destination_type: str) -> bool:
 
 
 class StorageToStorageMotif(MotifBase):
-    """Copy the exported file to its destination: the ``storage.to_storage``
-    action, with plain params.
+    """Copy the exported file to its destination.
+
+    It is the ``storage.to_storage`` action, with plain params.
 
     * ``gcs``: ``destination_uri`` is the object ``gs://<bucket>/<name>``. The
       copy runs with the credentials of ``destination_connection_id``, which

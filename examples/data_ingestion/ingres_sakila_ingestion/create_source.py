@@ -1,5 +1,6 @@
-"""Create the example's film_actor table in an Ingres database, with the
-connection of the pipeline (``INGRES_SAKILA_CONNECTION``, see README.md):
+"""Create the example's film_actor table in an Ingres database.
+
+It uses the connection of the pipeline (``INGRES_SAKILA_CONNECTION``, see README.md):
 
     python examples/data_ingestion/ingres_sakila_ingestion/create_source.py
 

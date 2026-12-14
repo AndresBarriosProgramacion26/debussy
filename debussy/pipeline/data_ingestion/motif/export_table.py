@@ -45,14 +45,15 @@ class ExportBigQueryQueryToGcsMotif(WarehouseQueryMotif):
 
 
 class SparkExportRdbmsTableToStorageMotif(MotifBase, PExportDataToStorageMotif):
-    """Extract a query to the raw vault with the Spark engine: the job
-    ``debussy.engine.spark.rdbms_to_storage`` on the environment's Spark
-    runner (``debussy.core.contracts.actions.spark``), with the source's credentials staged as a
-    temporary file (``debussy.provider.connections.staged``).
+    """Extract a query to the raw vault with the Spark engine.
 
-    Tasks: ``stage_credentials``, ``start_spark`` (runners that start a
-    runtime), ``jdbc_to_raw_vault``, ``stop_spark`` and ``delete_credentials``
-    (both whatever the job's outcome).
+    It runs the job ``debussy.engine.spark.rdbms_to_storage`` on the environment's Spark
+    runner (``debussy.core.contracts.actions.spark``), with the source's credentials
+    staged as a temporary file (``debussy.provider.connections.staged``).
+
+    Tasks: ``stage_credentials``, ``start_spark`` (runners that start a runtime),
+    ``jdbc_to_raw_vault``, ``stop_spark`` and ``delete_credentials`` (both whatever the
+    job's outcome).
     """
 
     config: ConfigRdbmsDataIngestion
@@ -81,8 +82,9 @@ class SparkExportRdbmsTableToStorageMotif(MotifBase, PExportDataToStorageMotif):
 
     @property
     def job_name(self) -> str:
-        """The job's name, unique to the run: lower case letters, digits and
-        ``-``, at most 33 characters.
+        """The job's name, unique to the run.
+
+        It has lower case letters, digits and ``-``, at most 33 characters.
         """
 
         def short(value: str) -> str:
@@ -221,9 +223,11 @@ RAW_VAULT_FILE_FORMAT = "parquet"
 
 
 class PandasExportRdbmsTableToStorageMotif(MotifBase, PExportDataToStorageMotif):
-    """Extract a query to a storage file with pandas: the ``rdbms.to_storage``
-    action (locally ``debussy.engine.pandas.rdbms.rdbms_to_storage``, on
-    Airflow ``RdbmsToStorageOperator``).
+    """Extract a query to a storage file with pandas.
+
+    It is the ``rdbms.to_storage`` action (locally
+    ``debussy.engine.pandas.rdbms.rdbms_to_storage``, on Airflow
+    ``RdbmsToStorageOperator``).
 
     ``file_format`` is the format of the file, passed to the action. It is
     ``parquet`` and not set from the YAML yet: the rest of the raw vault (the
@@ -281,9 +285,10 @@ class PandasExportRdbmsTableToStorageMotif(MotifBase, PExportDataToStorageMotif)
 
 
 def column_types(movement_parameters) -> dict[str, str]:
-    """The type of each column of the raw table, so the Parquet files carry the
-    types the table expects whatever the source returns (both engines cast
-    to them).
+    """The type of each column of the raw table.
+
+    The Parquet files carry the types the table expects whatever the source returns
+    (both engines cast to them).
     """
     table = movement_parameters.raw_table_definition
     if table is None or table.schema is None:

@@ -56,10 +56,11 @@ def destination_database(destination_type: str) -> str:
 
 
 class ReverseEtlWarehouseToRdbmsComposition(CompositionBase):
-    """Reverse ETL from the warehouse to a database (composition type
-    ``reverse_etl_warehouse_to_rdbms``). The movement's ``destination_type``
-    names the database: ``mysql``, ``postgresql``, ``sqlite`` or ``mssql`` (or
-    ``sqlserver``).
+    """Reverse ETL from the warehouse to a database.
+
+    The composition type is ``reverse_etl_warehouse_to_rdbms``. The movement's
+    ``destination_type`` names the database: ``mysql``, ``postgresql``, ``sqlite`` or
+    ``mssql`` (or ``sqlserver``).
     """
 
     config: ConfigReverseEtl

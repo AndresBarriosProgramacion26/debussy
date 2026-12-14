@@ -1,5 +1,6 @@
-"""The phrase and motif protocols of the data ingestion pipelines: what a
-movement expects of its phrases, and a phrase of its motifs.
+"""The phrase and motif protocols of the data ingestion pipelines.
+
+They are what a movement expects of its phrases, and a phrase of its motifs.
 """
 
 from typing import Protocol

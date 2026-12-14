@@ -76,9 +76,10 @@ class ConfigReverseEtl(ConfigComposition):
         return dict(self.spark_config or {})
 
     def spark_runner(self) -> str:
-        """The Spark runner: ``spark_config``'s ``runner``, else the
-        environment's ``engines.spark.runner``, else the provider's
-        default.
+        """The Spark runner of the reverse ETL.
+
+        It is ``spark_config``'s ``runner``, else the environment's
+        ``engines.spark.runner``, else the provider's default.
         """
         if self.spark_settings.get("runner"):
             return self.spark_settings["runner"]
