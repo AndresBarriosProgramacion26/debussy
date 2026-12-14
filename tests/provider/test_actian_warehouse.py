@@ -136,7 +136,7 @@ def test_create_table_creates_its_schema_and_keeps_the_partitioning(database):
         TABLE, columns=COLUMNS, partitioning={"type": "DAY", "field": "last_update"}
     )
     assert result == "debussy_raw.film_actor"
-    assert 'CREATE SCHEMA AUTHORIZATION "debussy_raw"' in database.statements
+    assert not any(s.startswith("CREATE SCHEMA") for s in database.statements)
     assert (
         'CREATE TABLE "debussy_raw"."film_actor" ("actor_id" BIGINT, '
         '"last_update" TIMESTAMP WITH TIME ZONE, "_hash_key" VARCHAR(4000))'
@@ -362,18 +362,22 @@ def test_the_owner_is_unknown_without_a_connection(monkeypatch):
 def test_create_table_uses_the_users_schema(user_database):
     result = warehouse.create_table(TABLE, columns=COLUMNS)
     assert result == "debussy.raw__film_actor"
-    assert 'CREATE SCHEMA AUTHORIZATION "debussy"' in user_database.statements
+    # No CREATE SCHEMA (a syntax error over JDBC): the first table makes the schema.
+    assert not any(s.startswith("CREATE SCHEMA") for s in user_database.statements)
+    assert any(
+        s.startswith('CREATE TABLE "debussy"."debussy_partitioning"')
+        for s in user_database.statements
+    )
     assert (
         'CREATE TABLE "debussy"."raw__film_actor" ("actor_id" BIGINT, '
         '"last_update" TIMESTAMP WITH TIME ZONE, "_hash_key" VARCHAR(4000))'
     ) in user_database.statements
-    assert not any(s.startswith('CREATE SCHEMA "') for s in user_database.statements)
 
 
 def test_the_users_schema_is_created_once(user_database):
     user_database.schemas.add("debussy")
     warehouse.create_table(TABLE, columns=COLUMNS)
-    assert not any(s.startswith("CREATE SCHEMA") for s in user_database.statements)
+    assert not any("debussy_partitioning" in s for s in user_database.statements)
 
 
 def test_the_schema_functions_work_on_the_users_schema(user_database):
@@ -381,6 +385,14 @@ def test_the_schema_functions_work_on_the_users_schema(user_database):
     user_database.schemas.add("debussy")
     assert warehouse.schema_exists("my-db", "debussy_raw") is True
     assert warehouse.create_schema("my-db", "debussy_trusted") == "debussy"
+    assert not any(s.startswith("CREATE") for s in user_database.statements)
+
+
+def test_create_schema_creates_the_first_table(user_database):
+    assert warehouse.create_schema("my-db", "debussy_raw") == "debussy"
+    created = [s for s in user_database.statements if s.startswith("CREATE")]
+    assert len(created) == 1
+    assert created[0].startswith('CREATE TABLE "debussy"."debussy_partitioning"')
 
 
 def test_load_stages_and_inserts_in_the_users_schema(user_database):

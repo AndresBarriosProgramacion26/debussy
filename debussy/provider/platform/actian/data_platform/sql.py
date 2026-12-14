@@ -8,9 +8,8 @@ the catalog is the database, which the connection already names. Actian folds
 names to lower case, so names are compared in lower case.
 
 An Actian schema belongs to a user: a user has one schema per database, named
-as the user, and ``CREATE SCHEMA AUTHORIZATION <user>`` creates no other. The
-layers' datasets (``debussy_raw``...) therefore cannot be schemas of their own.
-``locate`` keeps them in the connection user's schema, as a prefix of the table
+as the user, and creates it with the user's first table. The layers' datasets
+(``debussy_raw``...) therefore cannot be schemas of their own. ``locate`` keeps them in the connection user's schema, as a prefix of the table
 name, without the ``debussy_`` the examples give every dataset (the schema is the
 user's, and says it): ``debussy_raw.film_actor`` is ``"<user>"."raw__film_actor"``.
 """
@@ -223,13 +222,26 @@ def schema_exists(cursor, schema: str) -> bool:
 
 
 def ensure_schema(cursor, schema: str) -> None:
-    """Create the connection user's schema if it is missing.
+    """Make the connection user's schema exist, by creating its first table.
 
-    Actian creates it by itself with the user's first object, and refuses to
-    create it after that; ``schema`` must be the user, which Actian checks.
+    Actian creates the user's schema with the user's first object, and refuses
+    ``CREATE SCHEMA`` after that. Over JDBC ``CREATE SCHEMA`` is refused as a
+    syntax error even where the SQL editor takes it, so the first table is the
+    way: the one that keeps the time partitioning, which a table needs anyway.
     """
     if not schema_exists(cursor, schema):
-        cursor.execute(f"CREATE SCHEMA AUTHORIZATION {quote(schema)}")
+        ensure_partitioning_table(cursor, schema)
+
+
+def ensure_partitioning_table(cursor, schema: str) -> None:
+    """Create ``PARTITIONING_TABLE`` in ``schema`` if it is missing."""
+    if table_columns(cursor, schema, PARTITIONING_TABLE):
+        return
+    cursor.execute(
+        f"CREATE TABLE {table_name(schema, PARTITIONING_TABLE)} "
+        "(table_name VARCHAR(256) NOT NULL, "
+        "partition_type VARCHAR(8) NOT NULL, partition_field VARCHAR(256) NOT NULL)"
+    )
 
 
 def save_partitioning(cursor, schema: str, table: str, partitioning) -> None:
@@ -243,11 +255,7 @@ def save_partitioning(cursor, schema: str, table: str, partitioning) -> None:
     if kind not in actions.PARTITION_TYPES:
         raise ValueError(f"Unsupported partitioning type {kind}")
     metadata = table_name(schema, PARTITIONING_TABLE)
-    if not table_columns(cursor, schema, PARTITIONING_TABLE):
-        cursor.execute(
-            f"CREATE TABLE {metadata} (table_name VARCHAR(256) NOT NULL, "
-            "partition_type VARCHAR(8) NOT NULL, partition_field VARCHAR(256) NOT NULL)"
-        )
+    ensure_partitioning_table(cursor, schema)
     cursor.execute(f"DELETE FROM {metadata} WHERE table_name = ?", (table,))
     cursor.execute(
         f"INSERT INTO {metadata} VALUES (?, ?, ?)", (table, kind, partitioning["field"])
