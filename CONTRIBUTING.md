@@ -21,6 +21,8 @@ pytest
 ruff check . && ruff format --check .
 ```
 
+This one environment runs the test suite. To try a branch by hand, use one virtual environment per orchestrator instead: one for the `debussy` command (for example `.venvs/debussy`, with the extras of your platform) and one for Airflow (`.venvs/debussy-airflow`, with the `airflow-*` extra). Airflow brings many dependencies and pins some of them, so keeping it apart means a local run sees the same packages as a user without Airflow. [docs/testing.md](docs/testing.md#22-for-each-branch) has the commands.
+
 Debussy supports Python 3.11.5 and later. The floor is not 3.11.0 because the last `soupsieve` release for older 3.11 patches (2.10, reached through the `airflow-aws` extra) has known vulnerabilities (GHSA-7g44-g9rc-x53w, GHSA-6655-6qjp-jx7x, GHSA-mmhr-3c5m-f64f) and every fixed release needs 3.11.5+. The `airflow-aws` extra also requires `soupsieve>=4.0`. Keeping both lets a dependency audit run with no ignored findings; do not lower either without checking it.
 
 `uv.lock` pins every package for every extra, and the "Dependency audit" workflow checks it for known vulnerabilities with no ignored findings. When you change the dependencies in `pyproject.toml`, run `uv lock` and commit the result (CI fails if the lock is out of date). The "Test from uv.lock" jobs run the suite on the locked versions, on Python 3.11.5 and 3.14. They do not install the `spark` extra (the end-to-end job covers it, and its tests need Maven) or `airflow-mysql` (its client library needs the MySQL headers to build), but both stay in the lock and in the audit. The CI pins in `ci/requirements-ci-*.txt` are separate: they follow Airflow's constraints and come from `ci/compile.sh`.
