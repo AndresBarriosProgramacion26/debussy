@@ -191,7 +191,6 @@ ignore = [
 # Summaries that run over several lines (D205) or lack a final period (D415):
 # the packages below are still to rewrite (one-line summary, a blank line, then
 # the rest). Remove each glob when its package is done.
-"debussy/engine/**" = ["D205", "D415"]
 "debussy/pipeline/**" = ["D205", "D415"]
 "debussy/provider/**" = ["D205", "D415"]
 "examples/**" = ["D205", "D415"]

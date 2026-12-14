@@ -96,6 +96,7 @@ def rdbms_to_storage(
     file_format: str = DEFAULT_FILE_FORMAT,
 ) -> dict[str, Any]:
     """Extract ``query`` to one ``file_format`` file under ``output_uri``.
+
     Returns the number of rows and the file written.
     """
     file_name, serialize = file_writer(file_format)
@@ -111,15 +112,17 @@ def rdbms_to_storage(
 
 
 def prepare_frame(frame, column_types: dict[str, str] | None = None):
-    """The query result ``frame`` as it is written: with ``_hash_key``, then
-    with the columns of ``column_types`` cast.
+    """The query result ``frame`` as it is written.
+
+    It has ``_hash_key``, then the columns of ``column_types`` cast.
     """
     return cast_columns(with_hash_key(frame), column_types or {})
 
 
 def read_frame(source_type: str, settings: dict, database: str, query: str):
-    """The result of ``query`` on the source ``settings`` describe: with its
-    DB-API reader (``DBAPI_SOURCES``), else with SQLAlchemy.
+    """The result of ``query`` on the source ``settings`` describe.
+
+    It is read with its DB-API reader (``DBAPI_SOURCES``), else with SQLAlchemy.
     """
     reader = DBAPI_SOURCES.get(source_type.lower())
     if reader is not None:
@@ -172,8 +175,9 @@ READ_ONLY_SESSION = {
 
 
 def make_read_only(connection) -> bool:
-    """Make the SQLAlchemy ``connection``'s session read-only, when its
-    dialect can. Returns whether it did.
+    """Make the SQLAlchemy ``connection``'s session read-only, when its dialect can.
+
+    Returns whether it did.
     """
     statement = READ_ONLY_SESSION.get(connection.dialect.name)
     if statement is None:
@@ -188,8 +192,9 @@ def make_read_only(connection) -> bool:
 
 
 def read_query(url, query: str, read_only: bool = True):
-    """The result of ``query`` as a DataFrame with Arrow types, so integer
-    columns with nulls stay integers (in the hash key and in Parquet).
+    """The result of ``query`` as a DataFrame with Arrow types.
+
+    So integer columns with nulls stay integers (in the hash key and in Parquet).
 
     The session is read-only (``make_read_only``), so a statement that writes
     fails instead of changing the source. ``read_only=False`` (``read_only:
@@ -214,9 +219,10 @@ def read_query(url, query: str, read_only: bool = True):
 
 
 def _as_text(column):
-    """A column as text, written as Spark casts values to strings for the
-    common types: integers without a decimal point, booleans in lower case,
-    dates and timestamps in ISO format.
+    """A column as text, written as Spark casts values to strings.
+
+    It follows Spark for the common types: integers without a decimal point, booleans in
+    lower case, dates and timestamps in ISO format.
     """
     from pandas.api.types import is_bool_dtype
 
@@ -226,11 +232,11 @@ def _as_text(column):
 
 
 def with_hash_key(frame):
-    """``frame`` with ``_hash_key``: the MD5 hex digest of each row's non-null
-    values, as text, concatenated in column order, like
-    ``md5(concat_ws('', *columns))`` in the PySpark script. Floats in
-    scientific notation and fractional seconds may be written differently
-    from Spark.
+    """``frame`` with ``_hash_key``, the MD5 hex digest of each row.
+
+    It is the MD5 of each row's non-null values, as text, concatenated in column order,
+    like ``md5(concat_ws('', *columns))`` in the PySpark script. Floats in scientific
+    notation and fractional seconds may be written differently from Spark.
     """
     columns = [column for column in frame.columns if column != HASH_KEY_COLUMN]
     if columns:
@@ -249,8 +255,9 @@ def with_hash_key(frame):
 
 
 def _arrow_type(bigquery_type: str):
-    """The Arrow type a BigQuery column type is loaded from, or None to leave the
-    column as it is (nested, geographic and other types without a plain
+    """The Arrow type a BigQuery column type is loaded from, or None.
+
+    None leaves the column as it is (nested, geographic and other types without a plain
     Parquet counterpart).
     """
     import pyarrow as pa
@@ -270,8 +277,10 @@ def _arrow_type(bigquery_type: str):
 
 
 def cast_columns(frame, column_types: dict[str, str]):
-    """``frame`` with the columns of ``column_types`` cast to the Arrow types of
-    their BigQuery types. Columns that are not in ``frame`` are ignored.
+    """``frame`` with the columns of ``column_types`` cast to Arrow types.
+
+    The Arrow types are those of their BigQuery types. Columns that are not in ``frame``
+    are ignored.
     """
     import pandas as pd
     import pyarrow as pa

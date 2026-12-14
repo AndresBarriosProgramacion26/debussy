@@ -1,5 +1,6 @@
-"""Write Parquet files into a relational database table with Spark: the job
-the ``spark`` load engine of the reverse ETL to a database runs.
+"""Write Parquet files into a relational database table with Spark.
+
+It is the job the ``spark`` load engine of the reverse ETL to a database runs.
 
 It is a Spark job file: a Spark runner (``debussy.core.contracts.actions.spark``)
 runs it as the main file of a PySpark job, on whatever runs Spark (Dataproc,
@@ -70,9 +71,10 @@ def read_credentials(spark, credentials_uri: str) -> dict:
 
 
 def sqlite_target(credentials: dict, table: str) -> tuple[dict, str]:
-    """The credentials and table name to write ``table`` on SQLite: a
-    ``<schema>.<table>`` goes to the file ``<schema>.db`` next to the
-    database, as ``<table>``.
+    """The credentials and table name to write ``table`` on SQLite.
+
+    A ``<schema>.<table>`` goes to the file ``<schema>.db`` next to the database, as
+    ``<table>``.
     """
     schema, _, name = table.rpartition(".")
     if not schema:
@@ -83,10 +85,11 @@ def sqlite_target(credentials: dict, table: str) -> tuple[dict, str]:
 
 
 def create_sqlite_table(path: str, table: str, schema) -> None:
-    """Create the empty ``table`` in the SQLite file ``path`` with the columns
-    of the Spark ``schema``, replacing it. Spark 4 has no SQLite dialect: it
-    cannot tell a missing table from an error, so the job creates the staging
-    table itself and appends to it.
+    """Create the empty ``table`` in the SQLite file ``path``, replacing it.
+
+    Its columns are those of the Spark ``schema``. Spark 4 has no SQLite dialect: it
+    cannot tell a missing table from an error, so the job creates the staging table
+    itself and appends to it.
     """
     columns = ", ".join(
         f'"{field.name}" {SQLITE_TYPES.get(field.dataType.typeName(), "NUMERIC")}'
@@ -112,8 +115,9 @@ def load(
     write_partitions: int | None = None,
     batch_size: int | None = None,
 ) -> int:
-    """Read the Parquet files at ``input_uri`` and write them into
-    ``staging_table`` over JDBC, replacing it. Returns the number of rows.
+    """Read the Parquet files at ``input_uri`` and write them into ``staging_table``.
+
+    It writes over JDBC, replacing the table. Returns the number of rows.
     """
     frame = spark.read.parquet(input_uri)
     mode = "overwrite"
@@ -205,11 +209,12 @@ def main(argv: list[str]) -> None:
 
 
 class _Missing(dict):
-    """A mapping that fills the URL's placeholders from the credentials
-    (``debussy.engine.spark.jdbc``). ``{a|b|c}`` takes the first of the keys
-    ``a``, ``b``... that the credentials have; when none, a last part that is
-    not a key name is the default (``{jdbc_port|27839}``, ``{jdbc_options|}``).
-    A placeholder it cannot fill stays as it is.
+    """A mapping that fills the URL's placeholders from the credentials.
+
+    See ``debussy.engine.spark.jdbc``. ``{a|b|c}`` takes the first of the keys ``a``,
+    ``b``... that the credentials have; when none, a last part that is not a key name is
+    the default (``{jdbc_port|27839}``, ``{jdbc_options|}``). A placeholder it cannot
+    fill stays as it is.
     """
 
     def __missing__(self, key):
@@ -223,8 +228,9 @@ class _Missing(dict):
 
 
 def missing_driver(error: Exception, driver: str) -> Exception | None:
-    """A clear error when ``error`` says the JDBC ``driver`` is not on the
-    classpath, else None.
+    """A clear error when ``error`` says the JDBC ``driver`` is not on the classpath.
+
+    Else None.
     """
     text = str(error)
     if "ClassNotFoundException" in text or "No suitable driver" in text:
