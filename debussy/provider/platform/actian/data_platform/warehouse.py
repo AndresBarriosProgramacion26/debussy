@@ -24,8 +24,11 @@ provider has Actian operators).
   (CSV, Parquet or JSON lines) with the storage's credentials, sharded like
   BigQuery's (``<name>-000000000000.parquet``...) when the URI has a ``*``.
 
-The SQL of a query is Actian's dialect, and names tables
-``<schema>.<table>``.
+The SQL of a query is Actian's dialect. An Actian schema belongs to a user, so
+every table is in the connection user's schema and a dataset prefixes its tables'
+names (``debussy_raw.film_actor`` is ``"<user>"."raw__film_actor"``,
+see ``debussy.provider.platform.actian.data_platform.sql``): a query names them
+so.
 """
 
 import io
@@ -82,10 +85,13 @@ def schema_exists(catalog: str, schema: str, connection_id=None, location=None) 
 
     ``catalog`` is the database, which the connection names.
     """
+    schema = db.owner(connection_id) or schema
     return _run(connection_id, lambda cursor: db.schema_exists(cursor, schema))
 
 
 def create_schema(catalog: str, schema: str, connection_id=None, location=None) -> str:
+    """Create the connection user's schema, which holds every dataset's tables."""
+    schema = db.owner(connection_id) or schema
     _run(connection_id, lambda cursor: db.ensure_schema(cursor, schema))
     return schema
 
@@ -120,7 +126,7 @@ def create_table(
     An existing table is kept, or is an error with ``if_exists="fail"``. Returns
     ``<schema>.<table>``.
     """
-    schema, name = db.split(table)
+    schema, name = db.resolve(table, connection_id)
     columns = [c for c in columns or [] if c]
 
     def work(cursor):
@@ -163,7 +169,7 @@ def update_table(
 
     Returns ``<schema>.<table>``.
     """
-    schema, name = db.split(table)
+    schema, name = db.resolve(table, connection_id)
 
     def work(cursor):
         existing = {
@@ -232,7 +238,7 @@ def load(
         raise NotImplementedError("The Actian warehouse loads PARQUET files only")
     write_mode = actions.check_write_mode(write_mode) or "append"
     create_mode = actions.check_create_mode(create_mode) or "if_needed"
-    schema, name = db.split(table)
+    schema, name = db.resolve(table, connection_id)
     if isinstance(source_uris, str):
         source_uris = [source_uris]
     if len(source_uris) != 1:
@@ -312,7 +318,7 @@ def query(
         if destination_table is None:
             cursor.execute(text)
             return 0
-        schema, name = db.split(destination_table)
+        schema, name = db.resolve(destination_table, connection_id)
         target = table_name(schema, name)
         if not db.table_columns(cursor, schema, name):
             if create_mode == "never":
@@ -394,7 +400,7 @@ def extract(
         raise ValueError("The Actian warehouse extracts to one destination URI")
     destination = destination_uris[0]
     sharded = "*" in destination
-    schema, name = db.split(table)
+    schema, name = db.resolve(table, connection_id)
     storage_connection = os.environ.get(STORAGE_CONNECTION_VARIABLE)
 
     def work(cursor):

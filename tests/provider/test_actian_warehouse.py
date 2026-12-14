@@ -136,7 +136,7 @@ def test_create_table_creates_its_schema_and_keeps_the_partitioning(database):
         TABLE, columns=COLUMNS, partitioning={"type": "DAY", "field": "last_update"}
     )
     assert result == "debussy_raw.film_actor"
-    assert 'CREATE SCHEMA "debussy_raw"' in database.statements
+    assert 'CREATE SCHEMA AUTHORIZATION "debussy_raw"' in database.statements
     assert (
         'CREATE TABLE "debussy_raw"."film_actor" ("actor_id" BIGINT, '
         '"last_update" TIMESTAMP WITH TIME ZONE, "_hash_key" VARCHAR(4000))'
@@ -322,3 +322,91 @@ def test_truncate_without_a_partition_warns(database, caplog):
     database.tables["debussy_raw.film_actor"] = [("actor_id", "BIGINT")]
     warehouse.load(TABLE, "gs://v/*.parquet", columns=COLUMNS, write_mode="truncate")
     assert "truncate without a partition deletes every row" in caplog.text
+
+
+@pytest.fixture
+def user_database(database, monkeypatch):
+    """The connection names a user: every dataset's tables go in its schema."""
+    monkeypatch.setattr(db, "settings", lambda connection_id: {"user": "Debussy"})
+    return database
+
+
+def test_a_dataset_prefixes_the_table_in_the_users_schema():
+    assert db.locate("debussy_raw", "film_actor", "debussy") == (
+        "debussy",
+        "raw__film_actor",
+    )
+    # The examples' ``debussy_`` is dropped: the schema already says it. A bare
+    # ``debussy_`` is kept, and a name without it has nothing to drop.
+    assert db.locate("raw", "film_actor", "debussy") == db.locate(
+        "debussy_raw", "film_actor", "debussy"
+    )
+    assert db.locate("debussy_", "t", "debussy") == ("debussy", "debussy___t")
+    assert db.locate("debussy_raw", "t", "other_user") == ("other_user", "raw__t")
+    # A dataset named as the user needs no prefix; without a user, nothing changes.
+    assert db.locate("Debussy", "film_actor", "debussy") == ("Debussy", "film_actor")
+    assert db.locate("debussy_raw", "film_actor", None) == ("debussy_raw", "film_actor")
+
+
+def test_the_owner_is_the_connections_user_in_lower_case(user_database, monkeypatch):
+    assert db.owner("actian_warehouse") == "debussy"
+    monkeypatch.setattr(db, "settings", lambda connection_id: {})
+    assert db.owner("actian_warehouse") is None
+
+
+def test_the_owner_is_unknown_without_a_connection(monkeypatch):
+    monkeypatch.delenv(db.CONNECTION_VARIABLE, raising=False)
+    assert db.owner(None) is None
+
+
+def test_create_table_uses_the_users_schema(user_database):
+    result = warehouse.create_table(TABLE, columns=COLUMNS)
+    assert result == "debussy.raw__film_actor"
+    assert 'CREATE SCHEMA AUTHORIZATION "debussy"' in user_database.statements
+    assert (
+        'CREATE TABLE "debussy"."raw__film_actor" ("actor_id" BIGINT, '
+        '"last_update" TIMESTAMP WITH TIME ZONE, "_hash_key" VARCHAR(4000))'
+    ) in user_database.statements
+    assert not any(s.startswith('CREATE SCHEMA "') for s in user_database.statements)
+
+
+def test_the_users_schema_is_created_once(user_database):
+    user_database.schemas.add("debussy")
+    warehouse.create_table(TABLE, columns=COLUMNS)
+    assert not any(s.startswith("CREATE SCHEMA") for s in user_database.statements)
+
+
+def test_the_schema_functions_work_on_the_users_schema(user_database):
+    assert warehouse.schema_exists("my-db", "debussy_raw") is False
+    user_database.schemas.add("debussy")
+    assert warehouse.schema_exists("my-db", "debussy_raw") is True
+    assert warehouse.create_schema("my-db", "debussy_trusted") == "debussy"
+
+
+def test_load_stages_and_inserts_in_the_users_schema(user_database):
+    user_database.tables["debussy.raw__film_actor"] = [
+        ("actor_id", "BIGINT"),
+        ("last_update", "TIMESTAMP WITH TIME ZONE"),
+        ("_hash_key", "VARCHAR"),
+    ]
+    warehouse.load(TABLE, "gs://v/film_actor/*.parquet", columns=COLUMNS)
+    statements = [s for s in user_database.statements if not s.startswith("SELECT")]
+    assert statements[0].startswith('CREATE EXTERNAL TABLE "debussy"."debussy_load_')
+    assert statements[1].startswith('INSERT INTO "debussy"."raw__film_actor"')
+    assert statements[2].startswith('DROP TABLE "debussy"."debussy_load_')
+
+
+def test_query_and_extract_use_the_users_schema(user_database, tmp_path):
+    warehouse.query(
+        sql="SELECT 1 AS a",
+        destination_table="my-db.reverse_etl.films",
+        write_mode="empty",
+    )
+    assert (
+        'CREATE TABLE "debussy"."reverse_etl__films" AS SELECT * FROM (SELECT 1 AS a)'
+        " debussy_query WHERE 1 = 0"
+    ) in user_database.statements
+    user_database.extract_columns = ["a"]
+    user_database.extract_rows = [(1,)]
+    warehouse.extract("my-db.reverse_etl.films", str(tmp_path / "films.csv"))
+    assert 'SELECT * FROM "debussy"."reverse_etl__films"' in user_database.statements

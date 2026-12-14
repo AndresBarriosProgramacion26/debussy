@@ -3,10 +3,16 @@
 They are the connection, names, column types, catalog lookups and the time partitions
 Actian has no place for.
 
-A table ``<catalog>.<schema>.<table>`` is ``"<schema>"."<table>"`` of the
-connection's database: the catalog is the database, which the connection
-already names. Actian folds names to lower case, so names are compared in
-lower case.
+A table ``<catalog>.<schema>.<table>`` is a table of the connection's database:
+the catalog is the database, which the connection already names. Actian folds
+names to lower case, so names are compared in lower case.
+
+An Actian schema belongs to a user: a user has one schema per database, named
+as the user, and ``CREATE SCHEMA AUTHORIZATION <user>`` creates no other. The
+layers' datasets (``debussy_raw``...) therefore cannot be schemas of their own.
+``locate`` keeps them in the connection user's schema, as a prefix of the table
+name, without the ``debussy_`` the examples give every dataset (the schema is the
+user's, and says it): ``debussy_raw.film_actor`` is ``"<user>"."raw__film_actor"``.
 """
 
 import datetime as dt
@@ -29,6 +35,11 @@ CATALOG_VARIABLE = "DEBUSSY__CATALOG"
 STRING_LENGTH = 4000
 #: The table, in each schema, that keeps the time partitioning of its tables.
 PARTITIONING_TABLE = "debussy_partitioning"
+#: Between a dataset and a table name, in the name of a table of the user's schema.
+DATASET_SEPARATOR = "__"
+#: What the layers' datasets start with, by default (``debussy_raw``...): dropped
+#: from a table's name, since the user's schema is already Debussy's.
+DATASET_PREFIX = "debussy_"
 
 _TYPES = {
     "STRING": f"VARCHAR({STRING_LENGTH})",
@@ -126,6 +137,39 @@ def split(table: str) -> tuple[str, str]:
     return schema, name
 
 
+def owner(connection_id: str | None) -> str | None:
+    """The schema of the connection's user, where every table lives.
+
+    It is ``None`` when the connection names no user (a missing connection is
+    reported when it opens), and then ``locate`` leaves the names as they are.
+    """
+    try:
+        user = settings(connection_id).get("user")
+    except ValueError:
+        return None
+    return str(user).lower() if user else None
+
+
+def locate(schema: str, table: str, owner: str | None) -> tuple[str, str]:
+    """The schema and table, in Actian, of a dataset's table.
+
+    The user's schema holds every table, and the dataset prefixes the name, less
+    its ``debussy_`` (``debussy_raw``, ``film_actor`` -> ``<user>``,
+    ``raw__film_actor``). A dataset named as the user needs no prefix.
+    """
+    if not owner or schema.lower() == owner:
+        return schema, table
+    dataset = schema
+    if schema.lower().startswith(DATASET_PREFIX) and len(schema) > len(DATASET_PREFIX):
+        dataset = schema[len(DATASET_PREFIX) :]
+    return owner, f"{dataset}{DATASET_SEPARATOR}{table}"
+
+
+def resolve(table: str, connection_id: str | None) -> tuple[str, str]:
+    """``locate`` of ``<catalog>.<schema>.<table>`` (or ``<schema>.<table>``)."""
+    return locate(*split(table), owner(connection_id))
+
+
 def table_name(schema: str, table: str) -> str:
     return f"{quote(schema)}.{quote(table)}"
 
@@ -179,8 +223,13 @@ def schema_exists(cursor, schema: str) -> bool:
 
 
 def ensure_schema(cursor, schema: str) -> None:
+    """Create the connection user's schema if it is missing.
+
+    Actian creates it by itself with the user's first object, and refuses to
+    create it after that; ``schema`` must be the user, which Actian checks.
+    """
     if not schema_exists(cursor, schema):
-        cursor.execute(f"CREATE SCHEMA {quote(schema)}")
+        cursor.execute(f"CREATE SCHEMA AUTHORIZATION {quote(schema)}")
 
 
 def save_partitioning(cursor, schema: str, table: str, partitioning) -> None:
