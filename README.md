@@ -347,7 +347,7 @@ We welcome all community contributions!
 
 To keep the community open and welcoming, Debussy adheres to a [code of conduct](CODE_OF_CONDUCT.md) adapted from the Contributor Covenant.
 
-Please read the [contributing guidelines](CONTRIBUTING.md) before opening an issue or a pull request. They cover issue reporting and pull requests, and point to the wiki's [Contributing Guide](https://github.com/debussy-labs/debussy/wiki/Contributing-Guide) for the development setup and coding standards.
+Please read the [contributing guidelines](CONTRIBUTING.md) before opening an issue or a pull request. They cover issue reporting and pull requests, and point to the wiki's [Contributing Guide](https://github.com/debussy-labs/debussy/wiki/Contributing-Guide) for the development setup and coding standards. [docs/testing.md](docs/testing.md) says what CI runs and how to test a branch by hand.
 
 ## Security
 

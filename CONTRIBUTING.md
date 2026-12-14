@@ -25,7 +25,7 @@ Debussy supports Python 3.11.5 and later. The floor is not 3.11.0 because the la
 
 `uv.lock` pins every package for every extra, and the "Dependency audit" workflow checks it for known vulnerabilities with no ignored findings. When you change the dependencies in `pyproject.toml`, run `uv lock` and commit the result (CI fails if the lock is out of date). The "Test from uv.lock" jobs run the suite on the locked versions, on Python 3.11.5 and 3.14. They do not install the `spark` extra (the end-to-end job covers it, and its tests need Maven) or `airflow-mysql` (its client library needs the MySQL headers to build), but both stay in the lock and in the audit. The CI pins in `ci/requirements-ci-*.txt` are separate: they follow Airflow's constraints and come from `ci/compile.sh`.
 
-The [Contributing Guide](https://github.com/debussy-labs/debussy/wiki/Contributing-Guide) in the wiki has the full setup (Airflow and the CI pins), the test suites, where to add things, the code layout rules and how to run the examples.
+The [Contributing Guide](https://github.com/debussy-labs/debussy/wiki/Contributing-Guide) in the wiki has the full setup (Airflow and the CI pins), the test suites, where to add things, the code layout rules and how to run the examples. [docs/testing.md](docs/testing.md) lists what CI runs and how to test a branch by hand, locally and on Airflow.
 
 ## Pull requests
 

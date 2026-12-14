@@ -1,5 +1,6 @@
-"""Run the testing guide's flows for each combination of source, warehouse,
-engine and orchestrator, against real databases, and check the results.
+"""Run the flows of the testing guide (docs/testing.md) for each combination
+of source, warehouse, engine and orchestrator, against real databases, and
+check the results.
 
 Not a pytest module: run it from the repository with the Python of the venv
 where Debussy is installed (the guide's ``debussy`` venv)::
