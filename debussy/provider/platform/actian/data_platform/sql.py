@@ -383,8 +383,8 @@ def prepare_write(cursor, schema, table, partition, write_mode) -> None:
     where, _ = partition_filter(cursor, schema, table, partition)
     if write_mode == "truncate":
         if not where:
-            log.warning(
-                "truncate without a partition deletes every row of %s",
+            log.info(
+                "write_mode truncate without a partition: replacing every row of %s",
                 table_name(schema, table),
             )
         cursor.execute(f"DELETE FROM {table_name(schema, table)}{where}")

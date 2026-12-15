@@ -344,11 +344,11 @@ def test_external_tables_read_s3_through_s3a():
     assert warehouse.reference(uri) == uri
 
 
-def test_truncate_without_a_partition_warns(database, caplog):
-    caplog.set_level("WARNING")
+def test_truncate_without_a_partition_says_it_replaces_every_row(database, caplog):
+    caplog.set_level("INFO")
     database.tables["debussy_raw.film_actor"] = [("actor_id", "BIGINT")]
     warehouse.load(TABLE, "gs://v/*.parquet", columns=COLUMNS, write_mode="truncate")
-    assert "truncate without a partition deletes every row" in caplog.text
+    assert "replacing every row of" in caplog.text
 
 
 @pytest.fixture
