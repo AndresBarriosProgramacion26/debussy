@@ -21,7 +21,7 @@ Add `mysql`, `postgresql` or `mssql` for the database drivers of RDBMS ingestion
 debussy init environment.yaml
 debussy env check
 debussy env create
-debussy plan pipelines/sales.yaml [--json]
+debussy plan pipelines/sales.yaml [--format text|json|tree|mermaid|dot]
 debussy validate pipelines/sales.yaml
 debussy run pipelines/sales.yaml --logical-date 2026-11-26
 debussy run pipelines/sales.yaml --local
@@ -30,7 +30,7 @@ debussy migrate dags/ [--write] [--check] [--diff]
 
 - `init` writes a new environment file. It asks for the platform (`gcp`, `aws`, `azure`, or `none` for local paths and DuckDB), the project, the warehouse and where each layer lives, and, when pipelines use Spark, the Spark runner and its buckets; press Enter to take the default shown. `--set KEY=VALUE` answers a question ahead (`--set project=my-project`), `--no-input` asks nothing, and `--force` overwrites an existing file.
 - `env check` lists the buckets and warehouse schemas the environment names, and the Spark engine's job files, credentials folder and its expiry rule (each bucket once, with the keys that use it; a prefix inside a bucket is a folder and needs nothing) and says which exist. `env create` lists the missing ones, asks before creating them in the provider's project and region (`--yes` skips the question), and never changes or deletes what exists. A local path is a folder; on DuckDB a schema is created in the warehouse file. A resource that cannot be checked (no credentials, no permission) shows as `unknown` with the reason. Both exit with 1 while something is missing or unknown.
-- `plan` prints the tasks in the order they run, with their actions and dependencies.
+- `plan` prints the tasks in the order they run, with their actions and dependencies. `--format` picks another view: `json` (the plan as data, also `--json`), `tree` (the movements, phrases and motifs as a tree in the terminal, tasks numbered in run order; `after` shows only when a task does not simply follow the line above it), `mermaid` (a flowchart that GitHub, the wiki and VS Code draw: paste it in a ```` ```mermaid ```` block) or `dot` (for Graphviz: `debussy plan pipelines/sales.yaml --format dot | dot -Tsvg -o plan.svg`).
 - `validate` loads the pipeline and checks that every task can run locally. It reports the tasks that cannot, with the reason.
 - `run` validates, then runs the tasks. Run `debussy run --help` for every option.
 - `migrate` rewrites a Debussy 1.x project, or files of a 2.0 pre-release, for 2.0: pipeline YAML files (`composition_type` from their DAG file, `dag_parameters` to `pipeline`, Airflow 3 template names, `DEBUSSY__` variables, the movements key to `movements`, the engine keys (and `dataproc_config`) to `engine`, the source keys to `source`, the top-level `description` into `pipeline`), environment files in the flat layout, and the `airflow_easy_setup` DAG files, replaced by one `load_dags` file (`debussy_dags.py`). It edits the YAML as text, so comments stay. Without `--write` it changes nothing and prints what it would do, `--diff` adds a diff, and `--check` exits with 1 when something would change. It lists what is left by hand (custom code that imports `debussy_concert`, template names with no exact replacement). `--dags-folder` is the folder that `${DEBUSSY_CONCERT__DAGS_FOLDER}` stood for, by default the folder given. See the [migration guide](migration.md).
