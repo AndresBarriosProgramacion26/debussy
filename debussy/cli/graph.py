@@ -120,9 +120,21 @@ def _mermaid_text(text: str) -> str:
 
 
 def render_mermaid(data: dict) -> str:
-    """The plan as a Mermaid flowchart: groups are subgraphs, tasks are nodes."""
+    """The plan as a Mermaid flowchart, left to right like the DOT graph.
+
+    Groups are subgraphs, tasks are rounded nodes.
+    """
     root, numbers, tasks = _build(data)
-    lines = ["flowchart TD", f"  %% Pipeline {root.label}: {len(tasks)} tasks"]
+    lines = [
+        # Mermaid wraps labels at 200 pixels by default, splitting the task names.
+        "---",
+        "config:",
+        "  flowchart:",
+        "    wrappingWidth: 600",
+        "---",
+        "flowchart LR",
+        f"  %% Pipeline {root.label}: {len(tasks)} tasks",
+    ]
     counter = iter(range(1, 1_000_000))
 
     def walk(node: _Node, indent: str) -> None:
@@ -130,12 +142,12 @@ def render_mermaid(data: dict) -> str:
             if child.kind == "task":
                 label = _mermaid_text(f"{child.number}. {child.label}")
                 action = _mermaid_text(child.action)
-                lines.append(f'{indent}t{child.number}["{label}<br/><i>{action}</i>"]')
+                lines.append(f'{indent}t{child.number}("{label}<br/>{action}")')
             else:
                 label = _mermaid_text(f"{child.label} ({child.kind})")
                 lines.append(f'{indent}subgraph g{next(counter)}["{label}"]')
                 # Without it, Mermaid turns each nested level sideways.
-                lines.append(f"{indent}  direction TB")
+                lines.append(f"{indent}  direction LR")
                 walk(child, indent + "  ")
                 lines.append(f"{indent}end")
 

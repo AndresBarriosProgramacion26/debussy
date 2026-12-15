@@ -379,10 +379,17 @@ def test_plan_mermaid_draws_groups_as_subgraphs():
     code, out = run_cli("plan", DEMO, "--format", "mermaid")
     assert code == 0
     lines = out.splitlines()
-    assert lines[0] == "flowchart TD"
+    assert lines[:5] == [
+        "---",
+        "config:",
+        "  flowchart:",
+        "    wrappingWidth: 600",
+        "---",
+    ]
+    assert lines[5] == "flowchart LR"
     assert '  subgraph g1["Demo (movement)"]' in lines
-    assert "    direction TB" in lines
-    assert any(line.strip().startswith('t1["1. greet<br/><i>') for line in lines)
+    assert "    direction LR" in lines
+    assert any(line.strip().startswith('t1("1. greet<br/>') for line in lines)
     assert "  t1 --> t2" in lines
     assert sum(line.strip().startswith("subgraph") for line in lines) == sum(
         line.strip() == "end" for line in lines
