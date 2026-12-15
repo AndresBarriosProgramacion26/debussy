@@ -181,6 +181,35 @@ _TABLE_REFERENCE = re.compile(
 )
 
 
+#: Functions whose arguments hold a ``FROM`` that is not a table's:
+#: ``EXTRACT(YEAR FROM t.created)``, ``TRIM(BOTH ' ' FROM t.name)``.
+_FROM_FUNCTIONS = {"EXTRACT", "TRIM", "SUBSTRING", "SUBSTR", "OVERLAY"}
+
+
+def _is_column_after_from(sql: str, match: re.Match) -> bool:
+    """Whether ``FROM <name>`` in ``match`` is followed by a column, not a table.
+
+    That is the case in ``IS DISTINCT FROM t.col`` and inside the parentheses of
+    ``EXTRACT``, ``TRIM``, ``SUBSTRING``, ``SUBSTR`` and ``OVERLAY``. Parentheses
+    inside a string literal are not told apart, which only keeps a name as written.
+    """
+    if match["keyword"].upper() != "FROM":
+        return False
+    before = sql[: match.start()]
+    if re.search(r"\bDISTINCT\s*$", before, re.IGNORECASE):
+        return True
+    depth = 0
+    for position in range(len(before) - 1, -1, -1):
+        if before[position] == ")":
+            depth += 1
+        elif before[position] == "(":
+            if depth == 0:
+                function = re.search(r"(\w+)\s*$", before[:position])
+                return bool(function) and function[1].upper() in _FROM_FUNCTIONS
+            depth -= 1
+    return False
+
+
 def rewrite(sql: str, owner: str | None) -> str:
     """``sql`` with its tables named as Actian has them (``locate``).
 
@@ -196,7 +225,7 @@ def rewrite(sql: str, owner: str | None) -> str:
 
     def replace(match: re.Match) -> str:
         *_, schema, table = match["name"].split(".")
-        if schema.lower() == owner:
+        if schema.lower() == owner or _is_column_after_from(sql, match):
             return match[0]
         return (
             match["keyword"]

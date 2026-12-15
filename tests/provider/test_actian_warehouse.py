@@ -471,6 +471,12 @@ def test_query_and_extract_use_the_users_schema(user_database, tmp_path):
             "DELETE FROM debussy_temp.t; INSERT INTO debussy_temp.t SELECT 1",
             'DELETE FROM "debussy"."temp__t"; INSERT INTO "debussy"."temp__t" SELECT 1',
         ),
+        (
+            "SELECT EXTRACT(YEAR FROM fa.last_update), COUNT(*) "
+            "FROM debussy_raw.film_actor fa",
+            "SELECT EXTRACT(YEAR FROM fa.last_update), COUNT(*) "
+            'FROM "debussy"."raw__film_actor" fa',
+        ),
     ],
 )
 def test_a_query_names_the_datasets_tables_as_actian_has_them(sql, expected):
@@ -487,6 +493,11 @@ def test_a_query_names_the_datasets_tables_as_actian_has_them(sql, expected):
         "SELECT * FROM (SELECT 1 AS a) debussy_query",
         "SELECT * FROM s.f(1)",
         "SELECT * FROM a.b.c.d",
+        "SELECT EXTRACT(YEAR FROM fa.last_update) FROM film_actor fa",
+        "SELECT extract(year from fa.last_update) FROM film_actor fa",
+        "SELECT TRIM(BOTH ' ' FROM t.name) FROM t",
+        "SELECT SUBSTRING(t.name FROM t.start) FROM t",
+        "SELECT * FROM a, b WHERE a.x IS DISTINCT FROM b.y",
     ],
 )
 def test_a_query_keeps_columns_quoted_names_and_the_users_own_tables(sql):
