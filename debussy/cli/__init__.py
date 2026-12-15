@@ -51,6 +51,22 @@ from debussy.core.local import LOCAL_HOME_VARIABLE
 from debussy.provider.cloud import nocloud
 
 
+class _LineBreakHelpFormatter(argparse.HelpFormatter):
+    """Keep the line breaks and alignment of a help text.
+
+    A line wider than the terminal is still wrapped.
+    """
+
+    def _split_lines(self, text, width):
+        lines = []
+        for line in text.splitlines():
+            if len(line) <= width:
+                lines.append(line)
+            else:
+                lines.extend(super()._split_lines(line, width))
+        return lines
+
+
 def _add_pipeline_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "pipeline", help="pipeline YAML file, or file.py:name / module:name"
@@ -144,15 +160,23 @@ def make_parser() -> argparse.ArgumentParser:
                 "--yes", action="store_true", help="create without asking"
             )
 
-    plan = commands.add_parser("plan", help="print the tasks in the order they run")
+    plan = commands.add_parser(
+        "plan",
+        help="print the tasks in the order they run",
+        formatter_class=_LineBreakHelpFormatter,
+    )
     _add_pipeline_arguments(plan)
     plan.add_argument(
         "--format",
         choices=PLAN_FORMATS,
         default="text",
-        help="text: numbered tasks (default); json: the plan as data; tree: the "
-        "movements, phrases and tasks as a tree; mermaid or dot: a graph for "
-        "Mermaid (GitHub, VS Code) or Graphviz (dot -Tsvg)",
+        metavar="FORMAT",
+        help="how to print the plan:\n"
+        "  text     the tasks in run order, numbered (default)\n"
+        "  json     the plan as data\n"
+        "  tree     the movements, phrases and tasks as a tree\n"
+        "  mermaid  a graph for Mermaid (GitHub, VS Code)\n"
+        "  dot      a graph for Graphviz (dot -Tsvg)",
     )
     plan.add_argument(
         "--json",
