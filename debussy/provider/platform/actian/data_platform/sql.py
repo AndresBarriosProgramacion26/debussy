@@ -169,6 +169,44 @@ def resolve(table: str, connection_id: str | None) -> tuple[str, str]:
     return locate(*split(table), owner(connection_id))
 
 
+#: A table named after a keyword that takes one: ``FROM debussy_raw.film_actor``,
+#: ``JOIN my-db.debussy_raw.film_actor``... Only unquoted names, with a schema (and
+#: maybe a catalog), and not a function (``FROM s.f(...)``). A name in quotes is
+#: left as written, so SQL can still name a table of another user's schema.
+_TABLE_REFERENCE = re.compile(
+    r"\b(?P<keyword>FROM|JOIN|INTO|UPDATE|TABLE|USING)(?P<space>\s+)"
+    r"(?P<name>(?:[A-Za-z_][\w$-]*\.)?[A-Za-z_][\w$]*\.[A-Za-z_][\w$]*)"
+    r"(?![\w$.\"])(?!\s*\()",
+    re.IGNORECASE,
+)
+
+
+def rewrite(sql: str, owner: str | None) -> str:
+    """``sql`` with its tables named as Actian has them (``locate``).
+
+    SQL written for the layers' datasets (``FROM debussy_raw.film_actor``, or
+    ``${DEBUSSY__RAW_DATASET}.film_actor``, or ``{reverse_etl_table_uri}``)
+    then runs unchanged: the table after ``FROM``, ``JOIN``, ``INTO``,
+    ``UPDATE``, ``TABLE`` or ``USING`` becomes ``"<user>"."raw__film_actor"``.
+    A name in the user's own schema, a quoted name and one without a schema
+    are kept. Without an owner, nothing changes.
+    """
+    if not owner:
+        return sql
+
+    def replace(match: re.Match) -> str:
+        *_, schema, table = match["name"].split(".")
+        if schema.lower() == owner:
+            return match[0]
+        return (
+            match["keyword"]
+            + match["space"]
+            + table_name(*locate(schema, table, owner))
+        )
+
+    return _TABLE_REFERENCE.sub(replace, sql)
+
+
 def table_name(schema: str, table: str) -> str:
     return f"{quote(schema)}.{quote(table)}"
 

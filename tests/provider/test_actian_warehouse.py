@@ -449,3 +449,64 @@ def test_query_and_extract_use_the_users_schema(user_database, tmp_path):
     user_database.extract_rows = [(1,)]
     warehouse.extract("my-db.reverse_etl.films", str(tmp_path / "films.csv"))
     assert 'SELECT * FROM "debussy"."reverse_etl__films"' in user_database.statements
+
+
+@pytest.mark.parametrize(
+    ("sql", "expected"),
+    [
+        (
+            "SELECT actor_id FROM debussy_raw.film_actor GROUP BY actor_id",
+            'SELECT actor_id FROM "debussy"."raw__film_actor" GROUP BY actor_id',
+        ),
+        (
+            "select * from my-db.debussy_reverse_etl.films where x = 1",
+            'select * from "debussy"."reverse_etl__films" where x = 1',
+        ),
+        (
+            "SELECT a.x FROM debussy_raw.a a\n  JOIN debussy_trusted.b b ON a.id = b.id",
+            'SELECT a.x FROM "debussy"."raw__a" a\n  JOIN "debussy"."trusted__b" b '
+            "ON a.id = b.id",
+        ),
+        (
+            "DELETE FROM debussy_temp.t; INSERT INTO debussy_temp.t SELECT 1",
+            'DELETE FROM "debussy"."temp__t"; INSERT INTO "debussy"."temp__t" SELECT 1',
+        ),
+    ],
+)
+def test_a_query_names_the_datasets_tables_as_actian_has_them(sql, expected):
+    assert db.rewrite(sql, "debussy") == expected
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "SELECT a.actor_id, b.films FROM a JOIN b ON a.id = b.id",
+        'SELECT * FROM "other"."table"',
+        "SELECT * FROM debussy.raw__film_actor",
+        "SELECT * FROM Debussy.raw__film_actor",
+        "SELECT * FROM (SELECT 1 AS a) debussy_query",
+        "SELECT * FROM s.f(1)",
+        "SELECT * FROM a.b.c.d",
+    ],
+)
+def test_a_query_keeps_columns_quoted_names_and_the_users_own_tables(sql):
+    assert db.rewrite(sql, "debussy") == sql
+
+
+def test_a_query_is_unchanged_without_a_user():
+    sql = "SELECT * FROM debussy_raw.film_actor"
+    assert db.rewrite(sql, None) == sql
+
+
+def test_the_reverse_etl_query_reads_the_users_schema(user_database):
+    warehouse.query(
+        sql="SELECT actor_id, count(*) AS films FROM debussy_raw.film_actor "
+        "GROUP BY actor_id",
+        destination_table="my-db.debussy_reverse_etl.films",
+        write_mode="append",
+    )
+    assert (
+        'INSERT INTO "debussy"."reverse_etl__films" SELECT * FROM (SELECT actor_id, '
+        'count(*) AS films FROM "debussy"."raw__film_actor" GROUP BY actor_id) '
+        "debussy_query"
+    ) in user_database.statements

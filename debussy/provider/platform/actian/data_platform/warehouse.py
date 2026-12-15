@@ -27,8 +27,9 @@ provider has Actian operators).
 The SQL of a query is Actian's dialect. An Actian schema belongs to a user, so
 every table is in the connection user's schema and a dataset prefixes its tables'
 names (``debussy_raw.film_actor`` is ``"<user>"."raw__film_actor"``,
-see ``debussy.provider.platform.actian.data_platform.sql``): a query names them
-so.
+see ``debussy.provider.platform.actian.data_platform.sql``). A query names its
+tables as on any warehouse (``debussy_raw.film_actor``): the unquoted names after
+``FROM``, ``JOIN``... are rewritten to the user's schema.
 """
 
 import io
@@ -333,8 +334,12 @@ def query(
     ``truncate`` or ``empty``, the default, on the table or on its ``partition``),
     creating the table if needed. Returns the number of rows written, or ``0`` without a
     destination.
+
+    The tables the SQL names as ``<dataset>.<table>`` (or
+    ``<catalog>.<dataset>.<table>``) are read from the connection user's schema,
+    as ``sql.rewrite`` names them.
     """
-    text = sql.strip().rstrip(";")
+    text = db.rewrite(sql.strip().rstrip(";"), db.owner(connection_id))
     write_mode = actions.check_write_mode(write_mode) or "empty"
     create_mode = actions.check_create_mode(create_mode) or "if_needed"
 

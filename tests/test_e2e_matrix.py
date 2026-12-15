@@ -216,3 +216,22 @@ def test_a_changed_example_fails_its_cases(settings, tmp_path, monkeypatch):
     case = matrix.Case("reverse_etl", "duckdb", "pandas", "local")
     with pytest.raises(matrix.ExampleChanged, match="reverse_etl_query"):
         matrix.write_pipeline(case, settings)
+
+
+@pytest.mark.parametrize("source", matrix.SOURCES)
+@pytest.mark.parametrize("engine", matrix.ENGINES)
+def test_an_actian_ingestion_writes_folders_actian_can_read(source, engine, settings):
+    """Actian reads the raw vault through Hadoop, which takes no ``:`` or space
+    in a path: its cases write the timestamps as docs/local.md tells to."""
+    import yaml
+
+    case = matrix.Case("ingestion", "actian", engine, "local", source)
+    pipeline = yaml.safe_load(matrix.write_pipeline(case, settings).read_text())
+    (movement,) = pipeline["movements"]
+    folders = movement["data_partitioning"]["storage_partition_schema"]
+    assert "WINDOW_START" not in folders
+    assert matrix.DEFAULT_TIMESTAMP not in folders
+    assert "data_interval_start.strftime('%Y-%m-%dT%H-%M-%S')" in folders
+    assert "run_start.strftime('%Y-%m-%dT%H-%M-%S%z')" in folders
+    # The extraction query still compares the source's timestamps.
+    assert "_WINDOW_START}" in movement["extraction_query"]

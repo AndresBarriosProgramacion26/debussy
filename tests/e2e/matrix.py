@@ -383,6 +383,10 @@ def ingestion_pipeline(case: Case, settings: Settings) -> dict:
     for key, value in partitioning.items():
         if isinstance(value, str) and f"${{{old_prefix}_" in value:
             partitioning[key] = value.replace(f"${{{old_prefix}_", f"${{{prefix}_")
+    if case.warehouse == "actian":
+        partitioning["storage_partition_schema"] = path_safe_partitions(
+            partitioning["storage_partition_schema"], prefix, path
+        )
     movement["raw_table_definition"] = _replace(
         movement["raw_table_definition"],
         "${DEBUSSY__PIPELINE_FOLDER}",
@@ -391,6 +395,29 @@ def ingestion_pipeline(case: Case, settings: Settings) -> dict:
         "raw_table_definition",
     )
     return pipeline
+
+
+#: The timestamp format of the examples' raw vault folders, and the one the
+#: Actian warehouse can read (Hadoop takes no ``:`` or space in a path).
+DEFAULT_TIMESTAMP = "%Y-%m-%d %H:%M:%S"
+PATH_SAFE_TIMESTAMP = "%Y-%m-%dT%H-%M-%S"
+
+
+def path_safe_partitions(schema: str, prefix: str, example: Path) -> str:
+    """The raw vault folders of ``schema`` with timestamps Actian can read, as
+    docs/local.md ("The Actian warehouse") tells to write them."""
+    for bound in ("START", "END"):
+        schema = schema.replace(
+            f"${{{prefix}_WINDOW_{bound}}}",
+            f"data_interval_{bound.lower()}.strftime('{PATH_SAFE_TIMESTAMP}')",
+        )
+    return _replace(
+        schema,
+        DEFAULT_TIMESTAMP,
+        PATH_SAFE_TIMESTAMP,
+        example,
+        "storage_partition_schema",
+    )
 
 
 def destination_table(case: Case) -> str:
@@ -701,7 +728,8 @@ def _query(case: Case, settings: Settings, sql: str) -> list[tuple]:
     connection = actian.open_connection(environment.warehouse_connection_id)
     try:
         cursor = connection.cursor()
-        cursor.execute(sql.format(raw=raw))
+        owner = actian.owner(environment.warehouse_connection_id)
+        cursor.execute(actian.rewrite(sql.format(raw=raw), owner))
         return [tuple(row) for row in cursor.fetchall()]
     finally:
         connection.close()
