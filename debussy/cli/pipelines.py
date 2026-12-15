@@ -20,6 +20,7 @@ from debussy.cli.environment import (
     find_environment_file,
 )
 from debussy.cli.errors import EXIT_FAILED, EXIT_OK, CliError
+from debussy.cli.graph import RENDERERS, render_graph
 from debussy.core.config.loading import (
     YAML_SUFFIXES,
     import_object,
@@ -124,6 +125,9 @@ def parse_param(value: str) -> tuple[str, object]:
     return key, raw
 
 
+PLAN_FORMATS = ("text", "json", *RENDERERS)
+
+
 def render_plan(plan: Plan) -> str:
     """The tasks in run order, numbered.
 
@@ -166,7 +170,12 @@ def cmd_validate(args, out) -> int:
 
 def cmd_plan(args, out) -> int:
     plan = build_plan(args.pipeline, args.env)
-    if args.json:
+    if args.format in RENDERERS:
+        print(render_graph(plan, args.format), file=out)
+        if args.format == "tree":
+            _print_problems(plan, out)
+        return EXIT_OK
+    if args.format == "json":
         data = plan.to_dict()
         data["problems"] = [
             {"task_id": problem.task_id, "message": problem.message}
@@ -175,12 +184,16 @@ def cmd_plan(args, out) -> int:
         print(json.dumps(data, indent=2), file=out)
     else:
         print(render_plan(plan), file=out)
-        problems = validate_plan(plan)
-        if problems:
-            print(f"\nCannot run locally ({len(problems)} problem(s)):", file=out)
-            for problem in problems:
-                print(f"  {problem}", file=out)
+        _print_problems(plan, out)
     return EXIT_OK
+
+
+def _print_problems(plan: Plan, out) -> None:
+    problems = validate_plan(plan)
+    if problems:
+        print(f"\nCannot run locally ({len(problems)} problem(s)):", file=out)
+        for problem in problems:
+            print(f"  {problem}", file=out)
 
 
 def _summary_path(args, dag_id: str, run_id: str) -> Path:

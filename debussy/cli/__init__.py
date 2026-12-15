@@ -1,7 +1,7 @@
 """The ``debussy`` command: validate, plan and run pipelines locally.
 
     debussy validate pipelines/sales.yaml
-    debussy plan pipelines/sales.yaml [--json]
+    debussy plan pipelines/sales.yaml [--format text|json|tree|mermaid|dot]
     debussy run pipelines/sales.yaml --logical-date 2026-11-26 --param table=film
     debussy run pipelines/sales.yaml --resume .debussy/local/runs/sales/<run id>.json
     debussy run pipelines/sales.yaml --local
@@ -36,6 +36,7 @@ from debussy.cli.environment import (
 )
 from debussy.cli.errors import EXIT_FAILED, EXIT_OK, EXIT_USAGE, CliError
 from debussy.cli.pipelines import (
+    PLAN_FORMATS,
     build_plan,
     cmd_plan,
     cmd_run,
@@ -48,6 +49,22 @@ from debussy.cli.pipelines import (
 from debussy.core.deprecation import DebussyDeprecationWarning
 from debussy.core.local import LOCAL_HOME_VARIABLE
 from debussy.provider.cloud import nocloud
+
+
+class _LineBreakHelpFormatter(argparse.HelpFormatter):
+    """Keep the line breaks and alignment of a help text.
+
+    A line wider than the terminal is still wrapped.
+    """
+
+    def _split_lines(self, text, width):
+        lines = []
+        for line in text.splitlines():
+            if len(line) <= width:
+                lines.append(line)
+            else:
+                lines.extend(super()._split_lines(line, width))
+        return lines
 
 
 def _add_pipeline_arguments(parser: argparse.ArgumentParser) -> None:
@@ -143,9 +160,31 @@ def make_parser() -> argparse.ArgumentParser:
                 "--yes", action="store_true", help="create without asking"
             )
 
-    plan = commands.add_parser("plan", help="print the tasks in the order they run")
+    plan = commands.add_parser(
+        "plan",
+        help="print the tasks in the order they run",
+        formatter_class=_LineBreakHelpFormatter,
+    )
     _add_pipeline_arguments(plan)
-    plan.add_argument("--json", action="store_true", help="print the plan as JSON")
+    plan.add_argument(
+        "--format",
+        choices=PLAN_FORMATS,
+        default="text",
+        metavar="FORMAT",
+        help="how to print the plan:\n"
+        "  text     the tasks in run order, numbered (default)\n"
+        "  json     the plan as data\n"
+        "  tree     the movements, phrases and tasks as a tree\n"
+        "  mermaid  a graph for Mermaid (GitHub, VS Code)\n"
+        "  dot      a graph for Graphviz (dot -Tsvg)",
+    )
+    plan.add_argument(
+        "--json",
+        dest="format",
+        action="store_const",
+        const="json",
+        help="same as --format json",
+    )
 
     validate = commands.add_parser(
         "validate", help="check that the pipeline loads and can run locally"
