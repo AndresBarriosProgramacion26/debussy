@@ -326,6 +326,6 @@ debussy run pipeline.yaml --storage-root .debussy/lake --warehouse .debussy/ware
 
 `debussy validate` names the tasks the local orchestrator cannot run. Today these are:
 
-- `dbt.run` (dbt transformation pipelines).
+- `dbt.run` (dbt transformation pipelines). It needs Airflow and the `dbt` extra, which installs dbt-bigquery: the `sakila_transformation` example is written for BigQuery. dbt transformations on the Actian warehouse are not supported in 2.0; the dbt transformation and its alternatives will be reviewed in 2.x.
 - Reverse ETL to Azure Blob Storage (`destination_type: azure_blob`).
 - The BigQuery ingestion examples, whose source is a BigQuery query, need BigQuery.
