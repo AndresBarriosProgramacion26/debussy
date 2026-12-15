@@ -1,7 +1,7 @@
 """The ``debussy`` command: validate, plan and run pipelines locally.
 
     debussy validate pipelines/sales.yaml
-    debussy plan pipelines/sales.yaml [--json]
+    debussy plan pipelines/sales.yaml [--format text|json|tree|mermaid|dot]
     debussy run pipelines/sales.yaml --logical-date 2026-11-26 --param table=film
     debussy run pipelines/sales.yaml --resume .debussy/local/runs/sales/<run id>.json
     debussy run pipelines/sales.yaml --local
@@ -36,6 +36,7 @@ from debussy.cli.environment import (
 )
 from debussy.cli.errors import EXIT_FAILED, EXIT_OK, EXIT_USAGE, CliError
 from debussy.cli.pipelines import (
+    PLAN_FORMATS,
     build_plan,
     cmd_plan,
     cmd_run,
@@ -145,7 +146,21 @@ def make_parser() -> argparse.ArgumentParser:
 
     plan = commands.add_parser("plan", help="print the tasks in the order they run")
     _add_pipeline_arguments(plan)
-    plan.add_argument("--json", action="store_true", help="print the plan as JSON")
+    plan.add_argument(
+        "--format",
+        choices=PLAN_FORMATS,
+        default="text",
+        help="text: numbered tasks (default); json: the plan as data; tree: the "
+        "movements, phrases and tasks as a tree; mermaid or dot: a graph for "
+        "Mermaid (GitHub, VS Code) or Graphviz (dot -Tsvg)",
+    )
+    plan.add_argument(
+        "--json",
+        dest="format",
+        action="store_const",
+        const="json",
+        help="same as --format json",
+    )
 
     validate = commands.add_parser(
         "validate", help="check that the pipeline loads and can run locally"

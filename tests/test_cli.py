@@ -356,3 +356,69 @@ def test_explicit_paths_win_over_local(tmp_path, monkeypatch):
     assert code == 0, out
     assert nocloud.storage_root() == tmp_path / ".debussy/local/data/storage"
     assert nocloud.warehouse_path() == tmp_path / "dw.duckdb"
+
+
+def test_plan_tree_nests_the_groups_and_numbers_the_tasks():
+    code, out = run_cli("plan", DEMO, "--format", "tree")
+    assert code == 0
+    lines = out.splitlines()
+    assert lines[0] == "Pipeline demo: 3 tasks"
+    assert lines[1] == "└── Demo (movement)"
+    assert lines[2] == "    └── Hello (phrase)"
+    assert lines[3] == "        ├── Greet (motif)"
+    assert lines[4].startswith("        │   ├── 1. greet  [")
+    # A task that only follows the line above it shows no "after".
+    assert lines[5].startswith("        │   └── 2. shout  [")
+    assert "after" not in lines[5]
+    assert lines[6] == "        └── Stamp (motif)"
+    assert lines[7].startswith("            └── 3. path  [")
+    assert len(lines) == 8
+
+
+def test_plan_mermaid_draws_groups_as_subgraphs():
+    code, out = run_cli("plan", DEMO, "--format", "mermaid")
+    assert code == 0
+    lines = out.splitlines()
+    assert lines[0] == "flowchart TD"
+    assert '  subgraph g1["Demo (movement)"]' in lines
+    assert "    direction TB" in lines
+    assert any(line.strip().startswith('t1["1. greet<br/><i>') for line in lines)
+    assert "  t1 --> t2" in lines
+    assert sum(line.strip().startswith("subgraph") for line in lines) == sum(
+        line.strip() == "end" for line in lines
+    )
+
+
+def test_plan_dot_draws_groups_as_clusters():
+    code, out = run_cli("plan", DEMO, "--format", "dot")
+    assert code == 0
+    assert out.startswith('digraph "demo" {\n')
+    assert out.rstrip().endswith("}")
+    assert "subgraph cluster_1 {" in out
+    assert 'label="Demo (movement)";' in out
+    assert "t1 -> t2;" in out
+    assert out.count("{") == out.count("}")
+
+
+def test_plan_json_flag_is_the_json_format():
+    assert run_cli("plan", DEMO, "--json") == run_cli("plan", DEMO, "--format", "json")
+
+
+def test_graph_labels_escape_quotes():
+    from debussy.cli.graph import render_dot, render_mermaid
+
+    data = {
+        "dag_id": 'say "hi"',
+        "groups": {"M": {"kind": "movement", "parent": None}},
+        "tasks": [
+            {
+                "id": 'M.a"b',
+                "group": "M",
+                "action": "x",
+                "upstream": [],
+                "always_run": False,
+            }
+        ],
+    }
+    assert 'digraph "say \\"hi\\""' in render_dot(data)
+    assert "a#quot;b" in render_mermaid(data)
