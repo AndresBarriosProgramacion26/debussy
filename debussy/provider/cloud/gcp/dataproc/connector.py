@@ -61,6 +61,10 @@ def hadoop_properties(connection_id: str | None) -> dict[str, str]:
         "spark.hadoop.fs.AbstractFileSystem.gs.impl": (
             "com.google.cloud.hadoop.fs.gcs.GoogleHadoopFS"
         ),
+        # Parquet's vectored reads call the connector's vectored API, which was built
+        # against a newer Hadoop than the one of some PySpark releases and fails with
+        # NoSuchMethodError. Normal reads work with every pairing.
+        "spark.hadoop.parquet.hadoop.vectored.io.enabled": "false",
     }
     if settings.key_path:
         properties["spark.hadoop.fs.gs.auth.type"] = "SERVICE_ACCOUNT_JSON_KEYFILE"
