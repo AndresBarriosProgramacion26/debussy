@@ -244,3 +244,28 @@ def test_pandas_rdbms_ingestion_runs_as_an_operator(airflow_conf, monkeypatch):
     assert isinstance(task, RdbmsToStorageOperator)
     assert (task.source_type, task.database) == ("sqlite", "sakila")
     assert not any("dataproc" in t.task_id for t in dag.tasks)
+
+
+def test_a_split_pipeline_gives_one_dag_per_movement(airflow_conf, monkeypatch):
+    monkeypatch.setenv("DEBUSSY__PROJECT", "p")
+    examples = Path(__file__).resolve().parents[1] / "examples"
+    namespace = {}
+    dags = load_dags(
+        namespace,
+        pipelines_dir=examples / "data_ingestion/sqlite_sakila_ingestion",
+        environment_file=examples / "environment.yaml",
+        strict=True,
+    )
+    split = [
+        dag.dag_id
+        for dag in dags
+        if dag.dag_id.startswith("sqlite_sakila_ingestion_split")
+    ]
+    assert split == [
+        "sqlite_sakila_ingestion_split.film_actor",
+        "sqlite_sakila_ingestion_split.actor",
+    ]
+    assert all(namespace[dag_id].schedule == "@daily" for dag_id in split)
+    assert list(namespace[split[1]].task_group.children) == [
+        "DataIngestionMovement_actor"
+    ]

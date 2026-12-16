@@ -81,7 +81,9 @@ def build_workflow(
 ):
     """Build one pipeline with ``workflow_service`` and return its workflow.
 
-    The workflow is a DAG on Airflow. It rebinds the injected dependencies.
+    The workflow is a DAG on Airflow. A pipeline with
+    ``pipeline.split_by_movement: true`` returns a list, one workflow per
+    movement. It rebinds the injected dependencies.
     """
 
     def inject_fn(binder: inject.Binder):

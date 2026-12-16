@@ -1,0 +1,75 @@
+# The same RDBMS ingestion as composition.yaml, with two tables and
+# `split_by_movement: true`: Debussy builds one workflow per movement instead of
+# one for the whole pipeline. On Airflow that is one DAG per table,
+# sqlite_sakila_ingestion_split.film_actor and sqlite_sakila_ingestion_split.actor,
+# so each table runs, fails and is rerun on its own. Locally, `debussy run` runs
+# every movement in turn, or one with --movement (see README.md in this folder):
+#
+#   debussy run examples/data_ingestion/sqlite_sakila_ingestion/composition_split.yaml \
+#     --logical-date 2006-02-15 --data-interval-end 2006-02-16 --local
+composition_type: rdbms_ingestion
+os_env_prefix: SQLITE_SAKILA_SPLIT
+name: sqlite_sakila_ingestion_split
+source:
+  type: sqlite
+  name: sakila
+  # A JSON object such as {"path": "sakila.db"}, in an environment variable.
+  connection: env:SQLITE_SAKILA_CONNECTION
+pipeline:
+  id: sqlite_sakila_ingestion_split
+  description: SQLite ingestion for the sakila sample database, one DAG per table.
+  # One workflow per movement, with the id <pipeline id>.<movement name>. Every
+  # one gets the settings of this section.
+  split_by_movement: true
+  schedule: "@daily"
+  max_active_runs: 1
+  start_date:
+    year: 2006
+    month: 2
+    day: 15
+  end_date:
+    year: 2006
+    month: 2
+    day: 16
+  tags:
+    - framework:debussy
+    - project:example
+    - source:sqlite
+    - type:ingestion
+    - load:incremental
+    - tier:5
+  airflow:
+    catchup: true
+    default_args:
+      owner: debussy
+movements:
+  - name: film_actor
+    extraction_query: >
+      SELECT actor_id, film_id, last_update
+      FROM film_actor
+      WHERE last_update >= '{{ ${SQLITE_SAKILA_SPLIT_WINDOW_START} }}'
+        AND last_update <  '{{ ${SQLITE_SAKILA_SPLIT_WINDOW_END} }}'
+    extract_connection_id: google_cloud_debussy
+    raw_table_definition: ${DEBUSSY__PIPELINE_FOLDER}/table_schemas/sqlite_sakila_film_actor.yaml
+    data_partitioning:
+      storage_partition_schema: >-
+        _load_flag=incr/_ts_window_start={{ ${SQLITE_SAKILA_SPLIT_WINDOW_START}
+        }}/_ts_window_end={{ ${SQLITE_SAKILA_SPLIT_WINDOW_END}
+        }}/_ts_logical={{ logical_date.strftime('%Y-%m-%d %H:%M:%S%z')
+        }}/_ts_ingestion={{ run_start.strftime('%Y-%m-%d %H:%M:%S%z') }}
+      destination_partition: "{{ data_interval_start.strftime('%Y%m%d') }}"
+  - name: actor
+    extraction_query: >
+      SELECT actor_id, first_name, last_name, last_update
+      FROM actor
+      WHERE last_update >= '{{ ${SQLITE_SAKILA_SPLIT_WINDOW_START} }}'
+        AND last_update <  '{{ ${SQLITE_SAKILA_SPLIT_WINDOW_END} }}'
+    extract_connection_id: google_cloud_debussy
+    raw_table_definition: ${DEBUSSY__PIPELINE_FOLDER}/table_schemas/sqlite_sakila_actor.yaml
+    data_partitioning:
+      storage_partition_schema: >-
+        _load_flag=incr/_ts_window_start={{ ${SQLITE_SAKILA_SPLIT_WINDOW_START}
+        }}/_ts_window_end={{ ${SQLITE_SAKILA_SPLIT_WINDOW_END}
+        }}/_ts_logical={{ logical_date.strftime('%Y-%m-%d %H:%M:%S%z')
+        }}/_ts_ingestion={{ run_start.strftime('%Y-%m-%d %H:%M:%S%z') }}
+      destination_partition: "{{ data_interval_start.strftime('%Y%m%d') }}"

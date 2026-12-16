@@ -17,7 +17,7 @@ from debussy.pipeline.data_transformation.phrase import (
 
 class DbtTransformationComposition(CompositionBase):
     def auto_play(self):
-        return self.build(self.dbt_transformation_builder)
+        return self.play(self.dbt_transformation_builder)
 
     def dbt_transformation_builder(
         self, movement_parameters: DbtMovementParameters

@@ -40,7 +40,13 @@ def _load(example):
 )
 def test_local_plan_matches_the_airflow_snapshot(example_environment, example):
     config, composition_cls = _load(example)
-    plan = build_workflow(config, composition_cls, LocalWorkflowService())
+    built = build_workflow(config, composition_cls, LocalWorkflowService())
+    # A pipeline with split_by_movement gives one plan per movement.
+    for plan in built if isinstance(built, list) else [built]:
+        _assert_matches_snapshot(plan)
+
+
+def _assert_matches_snapshot(plan):
     snapshot = json.loads(
         (SNAPSHOTS_DIR / f"{plan.dag_id}.json").read_text(encoding="utf-8")
     )
