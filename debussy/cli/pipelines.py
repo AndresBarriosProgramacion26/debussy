@@ -64,8 +64,15 @@ def load_python_target(target: str):
     return import_object(target)
 
 
-def build_plan(target: str, environment_file: str | None) -> Plan:
-    """Load a pipeline and build its local plan."""
+def build_plans(
+    target: str, environment_file: str | None, movement: str | None = None
+) -> list[Plan]:
+    """Load a pipeline and build its local plans.
+
+    One plan, or one per movement for a pipeline with
+    ``pipeline.split_by_movement: true``. ``movement`` keeps only the plan of
+    that movement (its name, or the plan's id ``<pipeline id>.<movement>``).
+    """
     if _is_yaml(target):
         path = Path(target)
         if not path.is_file():
@@ -81,10 +88,39 @@ def build_plan(target: str, environment_file: str | None) -> Plan:
         config, composition_cls = load_yaml_pipeline(path, environment)
     else:
         config, composition_cls = python_pipeline(load_python_target(target))
-    plan = build_workflow(config, composition_cls, LocalWorkflowService())
-    if not isinstance(plan, Plan):
-        raise CliError(f"{target} did not build one pipeline")
-    return plan
+    built = build_workflow(config, composition_cls, LocalWorkflowService())
+    plans = built if isinstance(built, list) else [built]
+    if not plans or not all(isinstance(plan, Plan) for plan in plans):
+        raise CliError(f"{target} did not build a pipeline")
+    if movement is None:
+        return plans
+    if not config.pipeline.split_by_movement:
+        raise CliError(
+            f"--movement applies to a pipeline built per movement "
+            f"(pipeline.split_by_movement: true); {config.pipeline.id} is one "
+            "workflow"
+        )
+    chosen = [
+        plan
+        for plan in plans
+        if plan.dag_id in (movement, f"{config.pipeline.id}.{movement}")
+    ]
+    if not chosen:
+        names = ", ".join(
+            plan.dag_id.removeprefix(f"{config.pipeline.id}.") for plan in plans
+        )
+        raise CliError(f"No movement {movement!r} in {target}; its movements: {names}")
+    return chosen
+
+
+def build_plan(target: str, environment_file: str | None) -> Plan:
+    """Load a pipeline and build its local plan: a pipeline built as one workflow."""
+    plans = build_plans(target, environment_file)
+    if len(plans) != 1:
+        raise CliError(
+            f"{target} builds one workflow per movement; pick one with --movement"
+        )
+    return plans[0]
 
 
 def parse_datetime(value: str) -> datetime:
@@ -154,38 +190,50 @@ def render_plan(plan: Plan) -> str:
 
 
 def cmd_validate(args, out) -> int:
-    plan = build_plan(args.pipeline, args.env)
-    problems = validate_plan(plan)
-    if problems:
+    code = EXIT_OK
+    for plan in build_plans(args.pipeline, args.env, args.movement):
+        problems = validate_plan(plan)
+        if problems:
+            print(
+                f"{plan.dag_id}: {len(problems)} problem(s), it cannot run locally:",
+                file=out,
+            )
+            for problem in problems:
+                print(f"  {problem}", file=out)
+            code = EXIT_FAILED
+            continue
         print(
-            f"{plan.dag_id}: {len(problems)} problem(s), it cannot run locally:",
-            file=out,
+            f"{plan.dag_id}: valid, {len(plan.tasks)} tasks can run locally", file=out
         )
-        for problem in problems:
-            print(f"  {problem}", file=out)
-        return EXIT_FAILED
-    print(f"{plan.dag_id}: valid, {len(plan.tasks)} tasks can run locally", file=out)
-    return EXIT_OK
+    return code
 
 
 def cmd_plan(args, out) -> int:
-    plan = build_plan(args.pipeline, args.env)
-    if args.format in RENDERERS:
-        print(render_graph(plan, args.format), file=out)
-        if args.format == "tree":
-            _print_problems(plan, out)
-        return EXIT_OK
+    plans = build_plans(args.pipeline, args.env, args.movement)
     if args.format == "json":
-        data = plan.to_dict()
-        data["problems"] = [
-            {"task_id": problem.task_id, "message": problem.message}
-            for problem in validate_plan(plan)
-        ]
-        print(json.dumps(data, indent=2), file=out)
-    else:
-        print(render_plan(plan), file=out)
-        _print_problems(plan, out)
+        data = [_plan_json(plan) for plan in plans]
+        print(json.dumps(data[0] if len(data) == 1 else data, indent=2), file=out)
+        return EXIT_OK
+    for index, plan in enumerate(plans):
+        if index:
+            print(file=out)
+        if args.format in RENDERERS:
+            print(render_graph(plan, args.format), file=out)
+            if args.format == "tree":
+                _print_problems(plan, out)
+        else:
+            print(render_plan(plan), file=out)
+            _print_problems(plan, out)
     return EXIT_OK
+
+
+def _plan_json(plan: Plan) -> dict:
+    data = plan.to_dict()
+    data["problems"] = [
+        {"task_id": problem.task_id, "message": problem.message}
+        for problem in validate_plan(plan)
+    ]
+    return data
 
 
 def _print_problems(plan: Plan, out) -> None:
@@ -254,7 +302,7 @@ def cmd_run(args, out) -> int:
         os.environ[nocloud.STORAGE_ROOT_VARIABLE] = str(Path(storage_root).resolve())
     if warehouse:
         os.environ[nocloud.WAREHOUSE_VARIABLE] = str(Path(warehouse).resolve())
-    plan = build_plan(args.pipeline, args.env)
+    plans = build_plans(args.pipeline, args.env, args.movement)
     # Before any task writes a file: without a warehouse, the run uses DuckDB
     # and, unless one is set, the local storage folder.
     warehouses.use_local_defaults()
@@ -262,6 +310,24 @@ def cmd_run(args, out) -> int:
         previous = RunResult.read(args.resume) if args.resume else None
     except (OSError, ValueError, KeyError) as error:
         raise CliError(f"Cannot read the run summary {args.resume}: {error}") from None
+    if previous is not None and len(plans) > 1:
+        # A summary belongs to one movement's plan: resume that one.
+        plans = [plan for plan in plans if plan.dag_id == previous.dag_id] or plans
+    if len(plans) > 1 and (args.only or args.from_tasks or args.summary):
+        raise CliError(
+            "This pipeline builds one workflow per movement "
+            "(pipeline.split_by_movement: true): with --only, --from or --summary, "
+            "pick one with --movement NAME"
+        )
+    code = EXIT_OK
+    for plan in plans:
+        if _run_one(args, plan, previous, out) != EXIT_OK:
+            code = EXIT_FAILED
+    return code
+
+
+def _run_one(args, plan: Plan, previous, out) -> int:
+    """Run one plan: the whole pipeline, or one movement of a split one."""
     context = _run_context(args, plan, previous)
     selected = _selection(args, plan, previous)
     if selected is not None and not selected:

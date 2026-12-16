@@ -1,10 +1,12 @@
 """The composition model: the contract of a composition and its base class.
 
-A composition builds the workflow of one pipeline from its movements. ``build`` makes
-one workflow with all the movements; ``build_multi_dag`` makes one workflow for each
-movement. ``play`` and ``multi_play`` are their other names. Each concrete composition
-has an ``auto_play()`` that calls ``play`` with its own movement builder, and
-``build_workflow`` calls ``auto_play()``.
+A composition builds the workflow of one pipeline from its movements. ``play`` is the
+public verb: it plays the composition as its ``pipeline:`` section asks, as one
+workflow, or as one per movement when ``split_by_movement`` is true. ``multi_play``
+always gives one workflow per movement. ``build`` and ``build_multi_dag`` do the work
+and are what a subclass overrides. Each concrete composition has an ``auto_play()``
+that calls ``play`` with its own movement builder, and ``build_workflow`` calls
+``auto_play()``.
 """
 
 from collections.abc import Callable, Sequence
@@ -27,19 +29,19 @@ class PComposition(Protocol):
     config: ConfigComposition
     workflow_service: PWorkflowService
 
-    def play(self, *args, **kwargs) -> PWorkflowDag:
-        """Build the workflow of the pipeline: the same as ``build``.
+    def play(self, *args, **kwargs) -> PWorkflowDag | Sequence[PWorkflowDag]:
+        """Build the pipeline as its ``pipeline:`` section asks.
 
-        The two names do the same. ``play`` is what a composition's ``auto_play()``
-        calls.
+        ``build`` (one workflow), or ``multi_play`` (one per movement) when
+        ``pipeline.split_by_movement`` is true.
         """
         pass
 
     def multi_play(self, *args, **kwargs) -> Sequence[PWorkflowDag]:
         """Build one workflow for each movement: the same as ``build_multi_dag``.
 
-        The two names do the same. No pipeline of Debussy uses it yet: their
-        ``auto_play()`` calls ``play``.
+        The two names do the same. ``play`` calls it for a pipeline with
+        ``split_by_movement: true``.
         """
         pass
 
@@ -81,11 +83,15 @@ class CompositionBase(PComposition):
         self.workflow_service = workflow_service
 
     def play(self, *args, **kwargs):
-        """Alias of ``build``.
+        """Play the composition as its ``pipeline:`` section asks.
 
-        The two names do the same; ``build`` has the code. ``play`` is what
-        ``auto_play()`` calls.
+        One workflow (``build``), or one per movement (``multi_play``) when
+        ``pipeline.split_by_movement`` is true. ``play`` is the public name;
+        ``build`` and ``build_multi_dag`` do the work and are what a subclass
+        overrides.
         """
+        if self.config.pipeline.split_by_movement:
+            return self.multi_play(*args, **kwargs)
         return self.build(*args, **kwargs)
 
     def multi_play(self, *args, **kwargs):

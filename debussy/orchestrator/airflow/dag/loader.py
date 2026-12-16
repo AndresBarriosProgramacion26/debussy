@@ -44,12 +44,24 @@ def _resolve(path: str | Path, dags_folder: str) -> Path:
     return path if path.is_absolute() else Path(dags_folder) / path
 
 
+def _check_unique(dag_id: str, source: str, sources: dict[str, str]) -> None:
+    if dag_id in sources:
+        raise ValueError(
+            f"Duplicate dag id {dag_id!r}: defined in {sources[dag_id]} and {source}"
+        )
+    sources[dag_id] = source
+
+
 def build_dag(
     config: ConfigComposition,
     composition_cls: type,
     workflow_service: PWorkflowService | None = None,
-) -> DAG:
-    """Build the DAG of one pipeline. Rebinds the injected dependencies."""
+) -> DAG | list[DAG]:
+    """Build the DAG of one pipeline. Rebinds the injected dependencies.
+
+    A pipeline with ``pipeline.split_by_movement: true`` gives a list, one DAG per
+    movement.
+    """
     return build_workflow(config, composition_cls, workflow_service or AirflowService())
 
 
@@ -63,6 +75,9 @@ def load_dags(
     strict: bool = False,
 ) -> list[DAG]:
     """Build one DAG per pipeline and add each to ``namespace`` by its dag id.
+
+    A pipeline with ``pipeline.split_by_movement: true`` gives one DAG per movement,
+    ``<pipeline id>.<movement name>``.
 
     A pipeline that cannot be built is logged and skipped, so that one broken
     pipeline does not hide the DAGs of all the others: Airflow drops every DAG
@@ -114,22 +129,21 @@ def load_dags(
                         warning.filename,
                         warning.lineno,
                     )
-            dag_id = config.pipeline.id
-            if dag_id in sources:
-                raise ValueError(
-                    f"Duplicate dag id {dag_id!r}: "
-                    f"defined in {sources[dag_id]} and {source}"
-                )
-            sources[dag_id] = source
-            dag = build_dag(config, composition_cls, workflow_service)
+            _check_unique(config.pipeline.id, source, sources)
+            built = build_dag(config, composition_cls, workflow_service)
+            built = built if isinstance(built, list) else [built]
+            if config.pipeline.split_by_movement:
+                for dag in built:
+                    _check_unique(dag.dag_id, source, sources)
         except Exception:
             if strict:
                 raise
             log.exception("Debussy could not build the pipeline from %s", source)
             failed.append(source)
             continue
-        namespace[dag.dag_id] = dag
-        dags.append(dag)
+        for dag in built:
+            namespace[dag.dag_id] = dag
+            dags.append(dag)
     if failed:
         log.error(
             "Debussy skipped %d pipeline(s) that failed to build: %s",

@@ -38,6 +38,7 @@ from debussy.cli.errors import EXIT_FAILED, EXIT_OK, EXIT_USAGE, CliError
 from debussy.cli.pipelines import (
     PLAN_FORMATS,
     build_plan,
+    build_plans,
     cmd_plan,
     cmd_run,
     cmd_validate,
@@ -82,6 +83,12 @@ def _add_pipeline_arguments(parser: argparse.ArgumentParser) -> None:
         metavar="DIR",
         help="the folder ${DEBUSSY__DAGS_FOLDER} stands for in the YAML "
         "(default: $DEBUSSY__DAGS_FOLDER, else the current directory)",
+    )
+    parser.add_argument(
+        "--movement",
+        metavar="NAME",
+        help="for a pipeline built per movement (pipeline.split_by_movement), "
+        "only this movement's workflow (default: every movement, in order)",
     )
 
 
@@ -345,6 +352,7 @@ __all__ = [
     "EXIT_USAGE",
     "CliError",
     "build_plan",
+    "build_plans",
     "cmd_env",
     "cmd_init",
     "environment_file_given",

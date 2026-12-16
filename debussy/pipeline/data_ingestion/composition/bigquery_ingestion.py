@@ -25,9 +25,7 @@ class BigQueryIngestionComposition(DataIngestionBase):
         super().__init__()
 
     def auto_play(self):
-        builder_fn = self.bigquery_ingestion_movement_builder
-        dag = self.play(builder_fn)
-        return dag
+        return self.play(self.bigquery_ingestion_movement_builder)
 
     def bigquery_ingestion_movement_builder(
         self, movement_parameters: BigQueryDataIngestionMovementParameters

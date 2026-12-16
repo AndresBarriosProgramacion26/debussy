@@ -21,6 +21,11 @@ Key                 Airflow             Prefect                Dagster
 ==================  ==================  =====================  ======================
 
 Only Airflow exists today; the other columns say why each key is neutral.
+
+``split_by_movement: true`` builds one workflow per movement instead of one for
+the whole pipeline (one DAG per movement on Airflow, one plan per movement
+locally), each with the id ``<id>.<movement name>``. Each movement then runs,
+fails and is rerun on its own. Every workflow gets the same settings.
 Anything else goes under the orchestrator's name, such as
 ``pipeline.airflow.catchup`` or ``pipeline.airflow.default_args``.
 
@@ -48,6 +53,8 @@ NEUTRAL_KEYS = (
     "retries",
     "retry_delay",
 )
+#: Keys that shape how the pipeline is built, not passed to the orchestrator.
+LAYOUT_KEYS = ("split_by_movement",)
 #: The keys of ``dag_parameters:`` that have a neutral key (``dag_id`` is
 #: ``id``); the others become the Airflow settings.
 _DAG_PARAMETERS_NEUTRAL = (
@@ -102,6 +109,8 @@ class ConfigPipeline:
     #: Default attempts after a failed task, and seconds between them.
     retries: int | None = None
     retry_delay: float | None = None
+    #: Build one workflow per movement (``<id>.<movement name>``) instead of one.
+    split_by_movement: bool = False
     orchestrators: dict[str, dict[str, Any]] = field(default_factory=dict)
 
     def __post_init__(self):
@@ -110,6 +119,8 @@ class ConfigPipeline:
         object.__setattr__(self, "tags", tuple(self.tags or ()))
         object.__setattr__(self, "start_date", _datetime(self.start_date, "start_date"))
         object.__setattr__(self, "end_date", _datetime(self.end_date, "end_date"))
+        if not isinstance(self.split_by_movement, bool):
+            raise TypeError("pipeline.split_by_movement must be true or false")
         if isinstance(self.retry_delay, dt.timedelta):
             object.__setattr__(self, "retry_delay", self.retry_delay.total_seconds())
 
@@ -132,7 +143,7 @@ class ConfigPipeline:
         names = orchestrator_names()
         values, orchestrators = {}, {}
         for key, value in data.items():
-            if key in NEUTRAL_KEYS:
+            if key in NEUTRAL_KEYS or key in LAYOUT_KEYS:
                 values[key] = value
             elif key in names:
                 if not isinstance(value, dict):
@@ -141,7 +152,8 @@ class ConfigPipeline:
             else:
                 raise ValueError(
                     f"pipeline{where}: unknown key {key!r}. The keys every "
-                    f"orchestrator understands are {', '.join(NEUTRAL_KEYS)}; "
+                    f"orchestrator understands are "
+                    f"{', '.join(NEUTRAL_KEYS + LAYOUT_KEYS)}; "
                     "settings of one orchestrator go under its name "
                     f"({', '.join(names)}), such as pipeline.airflow.{key}"
                 )

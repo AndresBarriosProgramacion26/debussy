@@ -42,6 +42,31 @@ GCP it writes to Cloud Storage and loads into BigQuery, with the credentials
 described in `debussy.provider.cloud.gcp.credentials`. That needs the `gcp` extra as
 well.
 
+## One DAG per table
+
+`composition_split.yaml` ingests two tables, `film_actor` and `actor`, with
+`split_by_movement: true` in its `pipeline:` section. Debussy then builds one
+workflow per movement instead of one for the pipeline: on Airflow, the DAGs
+`sqlite_sakila_ingestion_split.film_actor` and
+`sqlite_sakila_ingestion_split.actor`. Each table runs, fails and is rerun on its
+own, and a clear or a backfill of one does not touch the other. Every DAG gets
+the settings of `pipeline:` (schedule, retries, tags...).
+
+Locally, `debussy run` runs each movement in turn, each with its own summary:
+
+```bash
+debussy run examples/data_ingestion/sqlite_sakila_ingestion/composition_split.yaml \
+  --logical-date 2006-02-15 --data-interval-end 2006-02-16 --local
+
+# Only one movement: its name, or the workflow id.
+debussy run examples/data_ingestion/sqlite_sakila_ingestion/composition_split.yaml \
+  --logical-date 2006-02-15 --data-interval-end 2006-02-16 --local --movement actor
+```
+
+`debussy plan` and `debussy validate` also show every movement, or the one
+`--movement` names. `--only`, `--from` and `--summary` need `--movement`, since
+task ids and summaries belong to one movement's workflow.
+
 ## The same pipeline with Spark
 
 `composition_spark.yaml` extracts with the Spark engine instead of pandas, on
