@@ -21,7 +21,7 @@ A record may also have a **Known gap** paragraph, when the code does not yet fol
 
 - A pull request that takes a decision of this kind adds a record, numbered after the last one, as `NNNN-short-title.md`, and adds it to the index below.
 - A **Proposed** record becomes **Accepted** by changing its Status line and adding the pull request to References; nothing else in it changes.
-- A decision that differs from an existing record is a **new** record. The old one's Status becomes "Superseded by [ADR-NNNN](...)", its text stays as it was, and the new one says which record it supersedes.
+- A decision that differs from an existing record is a **new** record. The old one's Status becomes "Superseded by ADR-NNNN", with a link to the new record, its text stays as it was, and the new one says which record it supersedes.
 
 ## Template
 
