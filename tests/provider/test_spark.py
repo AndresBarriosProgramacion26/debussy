@@ -371,6 +371,8 @@ def test_local_jobs_get_the_storage_connector_without_a_storage_root(monkeypatch
         "/keys/sa.json"
     )
     assert properties["spark.hadoop.fs.gs.project.id"] == "mine"  # the pipeline's wins
+    # Parquet's vectored reads break on connector/Hadoop pairings: off for local jobs.
+    assert properties["spark.hadoop.parquet.hadoop.vectored.io.enabled"] == "false"
 
 
 def test_local_jobs_use_adc_without_a_key_file(monkeypatch):
