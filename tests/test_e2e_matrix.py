@@ -52,7 +52,15 @@ def test_a_filter_adds_the_ingestion_a_reverse_etl_reads():
     assert [case.id for case in chosen][0] == (
         "e2e_local_pandas_ingestion_sqlite_actian"
     )
-    assert len(chosen) == 5
+    assert len(chosen) == 8
+    # Each reverse ETL reads the ingestion of its own engine and orchestrator.
+    spark = matrix.select(
+        matrix.all_cases(),
+        matrix.parse_filter("warehouse=actian,orchestrator=airflow,engine=spark"),
+    )
+    assert {(case.engine, case.orchestrator) for case in spark} == {
+        ("spark", "airflow")
+    }
     only_sources = matrix.select(
         matrix.all_cases(), matrix.parse_filter("source=ingres,engine=spark+pandas")
     )
@@ -187,7 +195,7 @@ def test_every_case_runs_its_example(settings):
     assert pipeline["name"] == pipeline["pipeline"]["id"] == case.id
     assert pipeline["engine"] == example["engine"]
     (movement,) = pipeline["movements"]
-    assert "sqlite_sakila_e2e_pandas_local " in movement["reverse_etl_query"]
+    assert "sqlite_sakila_e2e_spark_airflow " in movement["reverse_etl_query"]
     assert f"{case.id}_films_per_actor" in movement["extraction_query_from_temp"]
     assert (
         movement["destination_uri"]
@@ -216,3 +224,44 @@ def test_a_changed_example_fails_its_cases(settings, tmp_path, monkeypatch):
     case = matrix.Case("reverse_etl", "duckdb", "pandas", "local")
     with pytest.raises(matrix.ExampleChanged, match="reverse_etl_query"):
         matrix.write_pipeline(case, settings)
+
+
+@pytest.mark.parametrize("source", matrix.SOURCES)
+@pytest.mark.parametrize("engine", matrix.ENGINES)
+def test_an_actian_ingestion_writes_folders_actian_can_read(source, engine, settings):
+    """Actian reads the raw vault through Hadoop, which takes no ``:`` or space
+    in a path: its cases write the timestamps as docs/local.md tells to."""
+    import yaml
+
+    case = matrix.Case("ingestion", "actian", engine, "local", source)
+    pipeline = yaml.safe_load(matrix.write_pipeline(case, settings).read_text())
+    (movement,) = pipeline["movements"]
+    folders = movement["data_partitioning"]["storage_partition_schema"]
+    assert "WINDOW_START" not in folders
+    assert matrix.DEFAULT_TIMESTAMP not in folders
+    assert "data_interval_start.strftime('%Y-%m-%dT%H-%M-%S')" in folders
+    assert "run_start.strftime('%Y-%m-%dT%H-%M-%S%z')" in folders
+    # The extraction query still compares the source's timestamps.
+    assert "_WINDOW_START}" in movement["extraction_query"]
+
+
+def test_spark_cases_need_a_spark_engine_in_the_environment(tmp_path, monkeypatch):
+    """A Spark case on an environment without engines.spark is skipped with
+    the reason, instead of failing when the orchestrator builds it."""
+    env = tmp_path / "env.yaml"
+    env.write_text("warehouse: {type: actian, connection_id: x, catalog: db}\n")
+    config = tmp_path / "e2e.toml"
+    config.write_text(
+        f'home = "{tmp_path}/home"\nvenv_local = "{tmp_path}/venv"\n'
+        f'[warehouses.actian]\nenv = "{env}"\n'
+    )
+    settings = matrix.Settings.load(config)
+    monkeypatch.setattr(matrix.shutil, "which", lambda name: "/usr/bin/java")
+    spark = matrix.Case("reverse_etl", "actian", "spark", "local")
+    pandas = matrix.Case("reverse_etl", "actian", "pandas", "local")
+    assert "has no engines.spark" in matrix.skip_reason(spark, settings)
+    assert matrix.skip_reason(pandas, settings) is None
+    env.write_text(
+        env.read_text() + "engines: {spark: {runner: local, staging_bucket: b}}\n"
+    )
+    assert matrix.skip_reason(spark, settings) is None

@@ -19,8 +19,9 @@ A case is one flow on one combination:
   so cases never overwrite each other's results.
 * ``reverse_etl``: warehouse -> storage -> SQLite, with the ``pandas`` or
   ``spark`` load engine, on either orchestrator. It reads the raw table of the
-  SQLite, pandas, local ingestion case of the same warehouse, which runs first
-  when selected (``--only`` adds it).
+  SQLite ingestion case of the same warehouse, engine and orchestrator, which
+  runs first (``--only`` adds it): a filter such as ``engine=spark`` runs no
+  case of another engine or orchestrator.
 
 Each case writes its pipeline YAML under ``<home>/pipelines/tests/e2e/<case>/``
 (the guide's Airflow loader reads it from there), runs it, then checks:
@@ -49,6 +50,9 @@ default ``~/.debussy-e2e.toml``)::
     env = "~/Documents/Workspace/debussy/.debussy/env-actian.yaml"
     connection_variables = ["DEBUSSY__CONNECTION__ACTIAN_WAREHOUSE"]
     airflow_connections = ["GOOGLE_CLOUD_DEBUSSY"]
+
+The Spark cases need ``engines.spark`` (with its ``staging_bucket``) in the
+warehouse's environment file; without it, ``--list`` shows them skipped.
 
 A source or warehouse missing from the file is skipped, so the warehouses
 that cost money run only when listed. SQLite needs no settings: the script
@@ -157,7 +161,7 @@ def dependency(case: Case) -> Case | None:
     """The ingestion a reverse ETL case reads from."""
     if case.flow != "reverse_etl":
         return None
-    return Case("ingestion", case.warehouse, "pandas", "local", "sqlite")
+    return Case("ingestion", case.warehouse, case.engine, case.orchestrator, "sqlite")
 
 
 def parse_filter(text: str | None) -> dict[str, set[str]]:
@@ -249,6 +253,16 @@ class Settings:
         return str(venv / "bin" / name)
 
 
+def _has_spark_engine(env_file: Path) -> bool:
+    """Whether the environment declares ``engines.spark``, which every Spark
+    case needs (its staging bucket holds the job's credentials)."""
+    import yaml
+
+    environment = yaml.safe_load(env_file.read_text()) or {}
+    engines = environment.get("engines") or {}
+    return isinstance(engines, dict) and "spark" in engines
+
+
 def skip_reason(case: Case, settings: Settings) -> str | None:
     """Why ``case`` cannot run here, or ``None``."""
     if case.source not in settings.sources:
@@ -271,8 +285,15 @@ def skip_reason(case: Case, settings: Settings) -> str | None:
     missing = [name for name in variables if name not in os.environ]
     if missing:
         return f"not set: {', '.join(missing)}"
-    if case.warehouse != "duckdb" and not settings.env_file(case.warehouse).exists():
-        return f"no environment file {settings.env_file(case.warehouse)}"
+    if case.warehouse != "duckdb":
+        env_file = settings.env_file(case.warehouse)
+        if not env_file.exists():
+            return f"no environment file {env_file}"
+        if case.engine == "spark" and not _has_spark_engine(env_file):
+            return (
+                f"{env_file} has no engines.spark (staging_bucket): "
+                "the Spark cases need it (docs/local.md, the Spark engine)"
+            )
     if case.engine == "spark" and shutil.which("java") is None:
         return "no java on PATH (the Spark engine needs Java 17 or 21)"
     return None
@@ -383,6 +404,10 @@ def ingestion_pipeline(case: Case, settings: Settings) -> dict:
     for key, value in partitioning.items():
         if isinstance(value, str) and f"${{{old_prefix}_" in value:
             partitioning[key] = value.replace(f"${{{old_prefix}_", f"${{{prefix}_")
+    if case.warehouse == "actian":
+        partitioning["storage_partition_schema"] = path_safe_partitions(
+            partitioning["storage_partition_schema"], prefix, path
+        )
     movement["raw_table_definition"] = _replace(
         movement["raw_table_definition"],
         "${DEBUSSY__PIPELINE_FOLDER}",
@@ -391,6 +416,29 @@ def ingestion_pipeline(case: Case, settings: Settings) -> dict:
         "raw_table_definition",
     )
     return pipeline
+
+
+#: The timestamp format of the examples' raw vault folders, and the one the
+#: Actian warehouse can read (Hadoop takes no ``:`` or space in a path).
+DEFAULT_TIMESTAMP = "%Y-%m-%d %H:%M:%S"
+PATH_SAFE_TIMESTAMP = "%Y-%m-%dT%H-%M-%S"
+
+
+def path_safe_partitions(schema: str, prefix: str, example: Path) -> str:
+    """The raw vault folders of ``schema`` with timestamps Actian can read, as
+    docs/local.md ("The Actian warehouse") tells to write them."""
+    for bound in ("START", "END"):
+        schema = schema.replace(
+            f"${{{prefix}_WINDOW_{bound}}}",
+            f"data_interval_{bound.lower()}.strftime('{PATH_SAFE_TIMESTAMP}')",
+        )
+    return _replace(
+        schema,
+        DEFAULT_TIMESTAMP,
+        PATH_SAFE_TIMESTAMP,
+        example,
+        "storage_partition_schema",
+    )
 
 
 def destination_table(case: Case) -> str:
@@ -701,7 +749,8 @@ def _query(case: Case, settings: Settings, sql: str) -> list[tuple]:
     connection = actian.open_connection(environment.warehouse_connection_id)
     try:
         cursor = connection.cursor()
-        cursor.execute(sql.format(raw=raw))
+        owner = actian.owner(environment.warehouse_connection_id)
+        cursor.execute(actian.rewrite(sql.format(raw=raw), owner))
         return [tuple(row) for row in cursor.fetchall()]
     finally:
         connection.close()

@@ -24,14 +24,19 @@ provider has Actian operators).
   (CSV, Parquet or JSON lines) with the storage's credentials, sharded like
   BigQuery's (``<name>-000000000000.parquet``...) when the URI has a ``*``.
 
-The SQL of a query is Actian's dialect, and names tables
-``<schema>.<table>``.
+The SQL of a query is Actian's dialect. An Actian schema belongs to a user, so
+every table is in the connection user's schema and a dataset prefixes its tables'
+names (``debussy_raw.film_actor`` is ``"<user>"."raw__film_actor"``,
+see ``debussy.provider.platform.actian.data_platform.sql``). A query names its
+tables as on any warehouse (``debussy_raw.film_actor``): the unquoted names after
+``FROM``, ``JOIN``... are rewritten to the user's schema.
 """
 
 import io
 import json
 import logging
 import os
+import re
 import secrets
 from urllib.parse import unquote
 
@@ -82,10 +87,13 @@ def schema_exists(catalog: str, schema: str, connection_id=None, location=None) 
 
     ``catalog`` is the database, which the connection names.
     """
+    schema = db.owner(connection_id) or schema
     return _run(connection_id, lambda cursor: db.schema_exists(cursor, schema))
 
 
 def create_schema(catalog: str, schema: str, connection_id=None, location=None) -> str:
+    """Create the connection user's schema, which holds every dataset's tables."""
+    schema = db.owner(connection_id) or schema
     _run(connection_id, lambda cursor: db.ensure_schema(cursor, schema))
     return schema
 
@@ -120,7 +128,7 @@ def create_table(
     An existing table is kept, or is an error with ``if_exists="fail"``. Returns
     ``<schema>.<table>``.
     """
-    schema, name = db.split(table)
+    schema, name = db.resolve(table, connection_id)
     columns = [c for c in columns or [] if c]
 
     def work(cursor):
@@ -163,7 +171,7 @@ def update_table(
 
     Returns ``<schema>.<table>``.
     """
-    schema, name = db.split(table)
+    schema, name = db.resolve(table, connection_id)
 
     def work(cursor):
         existing = {
@@ -201,15 +209,37 @@ def hive_values(uri: str, prefix: str | None) -> dict[str, str]:
     return values
 
 
+#: A timestamp as a path may hold it, ``2006-02-15T00-00-00``: no space, no ``:``.
+_PATH_TIMESTAMP = re.compile(r"^(\d{4}-\d{2}-\d{2})[T_ ](\d{2})[-:](\d{2})[-:](\d{2})")
+
+
 def _constant(value: str, column_type: str) -> str:
     """A Hive partition value as a constant of its column's type.
 
-    A ``+HHMM`` offset becomes ``+HH:MM``, which Actian reads.
+    A timestamp written for a path (``2006-02-15T00-00-00``) becomes
+    ``2006-02-15 00:00:00``, and a ``+HHMM`` offset ``+HH:MM``, which Actian reads.
     """
-    import re
-
-    text = re.sub(r"([+-]\d{2})(\d{2})$", r"\1:\2", value)
+    text = _PATH_TIMESTAMP.sub(r"\1 \2:\3:\4", value)
+    text = re.sub(r"([+-]\d{2})(\d{2})$", r"\1:\2", text)
     return f"CAST({db.literal(text)} AS {column_type})"
+
+
+def _check_readable_path(uri: str) -> None:
+    """Refuse a path Actian's Hadoop-based reader cannot open.
+
+    Hadoop takes no ``:`` and no whitespace in the name of a folder or file; it
+    fails with ``Relative path in absolute URI``, deep in the warehouse. Write the
+    raw vault's partition folders without them (``data_partitioning.
+    storage_partition_schema``), for example ``%Y-%m-%dT%H-%M-%S``.
+    """
+    path = uri.split("://", 1)[-1]
+    if ":" in path or any(character.isspace() for character in path):
+        raise ValueError(
+            f"The Actian warehouse reads {uri} through Hadoop, which takes no ':' or "
+            "space in a path. Set data_partitioning.storage_partition_schema so the "
+            "folders have none, for example "
+            "_ts_window_start={{ data_interval_start.strftime('%Y-%m-%dT%H-%M-%S') }}"
+        )
 
 
 def load(
@@ -232,12 +262,13 @@ def load(
         raise NotImplementedError("The Actian warehouse loads PARQUET files only")
     write_mode = actions.check_write_mode(write_mode) or "append"
     create_mode = actions.check_create_mode(create_mode) or "if_needed"
-    schema, name = db.split(table)
+    schema, name = db.resolve(table, connection_id)
     if isinstance(source_uris, str):
         source_uris = [source_uris]
     if len(source_uris) != 1:
         raise ValueError("The Actian warehouse loads one source URI at a time")
     source_uri = source_uris[0]
+    _check_readable_path(source_uri)
     file_columns = [c for c in columns or [] if c]
     if not file_columns:
         raise ValueError(f"Loading {schema}.{name} needs the files' columns")
@@ -303,8 +334,12 @@ def query(
     ``truncate`` or ``empty``, the default, on the table or on its ``partition``),
     creating the table if needed. Returns the number of rows written, or ``0`` without a
     destination.
+
+    The tables the SQL names as ``<dataset>.<table>`` (or
+    ``<catalog>.<dataset>.<table>``) are read from the connection user's schema,
+    as ``sql.rewrite`` names them.
     """
-    text = sql.strip().rstrip(";")
+    text = db.rewrite(sql.strip().rstrip(";"), db.owner(connection_id))
     write_mode = actions.check_write_mode(write_mode) or "empty"
     create_mode = actions.check_create_mode(create_mode) or "if_needed"
 
@@ -312,7 +347,7 @@ def query(
         if destination_table is None:
             cursor.execute(text)
             return 0
-        schema, name = db.split(destination_table)
+        schema, name = db.resolve(destination_table, connection_id)
         target = table_name(schema, name)
         if not db.table_columns(cursor, schema, name):
             if create_mode == "never":
@@ -394,7 +429,7 @@ def extract(
         raise ValueError("The Actian warehouse extracts to one destination URI")
     destination = destination_uris[0]
     sharded = "*" in destination
-    schema, name = db.split(table)
+    schema, name = db.resolve(table, connection_id)
     storage_connection = os.environ.get(STORAGE_CONNECTION_VARIABLE)
 
     def work(cursor):
