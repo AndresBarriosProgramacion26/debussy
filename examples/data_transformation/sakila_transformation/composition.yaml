@@ -3,7 +3,7 @@ name: sakila_transformation
 pipeline:
     id: sakila_transformation
     description: Sakila transformation example using Dbt
-    schedule: '*/30 * * * *' # At every minute.
+    schedule: '*/30 * * * *' # Every 30 minutes.
     start_date: !!timestamp 2022-01-01 00:00:00
     tags:
       - framework:debussy

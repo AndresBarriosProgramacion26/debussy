@@ -4,15 +4,33 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "debussy"
-description = "Opinionated data architecture and engineering framework for building data pipelines"
+description = "Low-code framework to compose portable data pipelines (ingestion, transformation, reverse ETL), independent of orchestrator, engine and cloud"
 authors = [{ name = "Lawrence Fernandes", email = "github@lawrencestfs.com" }]
 license = "Apache-2.0"
 license-files = ["LICENSE"]
-keywords = ["Debussy Framework", "debussy"]
+keywords = [
+    "debussy",
+    "data-engineering",
+    "data-pipelines",
+    "data-architecture",
+    "etl",
+    "elt",
+    "reverse-etl",
+    "airflow",
+    "spark",
+    "dbt",
+    "bigquery",
+    "duckdb",
+    "actian",
+    "low-code",
+]
 classifiers = [
     "Operating System :: OS Independent",
-    "Topic :: Utilities",
+    "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Topic :: Database",
+    "Topic :: Scientific/Engineering :: Information Analysis",
     "Topic :: Software Development :: Libraries :: Python Modules",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
@@ -28,6 +46,8 @@ dynamic = ["version", "dependencies", "readme"]
 
 [project.urls]
 Homepage = "https://github.com/debussy-labs/debussy"
+Documentation = "https://github.com/debussy-labs/debussy/wiki"
+Issues = "https://github.com/debussy-labs/debussy/issues"
 Changelog = "https://github.com/debussy-labs/debussy/blob/main/CHANGELOG.md"
 
 [project.scripts]
