@@ -150,11 +150,25 @@ def test_spark_uses_the_jdbc_driver_of_the_source(monkeypatch):
     )
     assert "com.microsoft.sqlserver.jdbc.SQLServerDriver" in rendered
     assert (
-        "jdbc:sqlserver://{host}:{jdbc_port|port};databaseName=sakila{jdbc_options|}"
+        "jdbc:sqlserver://{host}:{jdbc_port|port};databaseName={database}{jdbc_options|}"
         in rendered
     )
     with pytest.raises(ValueError, match="no JDBC driver for 'nosuchdb'"):
         plan_with(monkeypatch, source_type="nosuchdb", **spark)
+
+
+def test_spark_url_takes_the_database_from_the_credentials_not_the_source_name(
+    monkeypatch,
+):
+    spark = {"extraction_engine": "spark", "spark_config": {"runner": "local"}}
+    plan = plan_with(
+        monkeypatch, source_type="postgresql", source_name="renamed_source", **spark
+    )
+    rendered = json.dumps(
+        [task.spec.params for task in plan.tasks.values()], default=str
+    )
+    assert "/{database}{jdbc_options|}" in rendered
+    assert "/renamed_source{jdbc_options" not in rendered
 
 
 # ---------------------------------------------------------------------------
