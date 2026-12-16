@@ -66,11 +66,15 @@ class RdbmsIngestionComposition(DataIngestionBase):
         )
 
     def jdbc(self) -> tuple[str, str]:
-        """The JDBC driver and URL of the source, for the Spark engine."""
+        """The JDBC driver and URL of the source, for the Spark engine.
+
+        The URL keeps its ``{host}``, ``{database}``... placeholders: the job fills them
+        from the staged credentials, whose ``database`` is the connection's and, when
+        it has none, the source's name.
+        """
         from debussy.engine.spark.jdbc import jdbc
 
-        driver, url = jdbc(self.config.source_type.lower(), ", or use engine: pandas")
-        return driver, url.replace("{database}", self.config.source_name)
+        return jdbc(self.config.source_type.lower(), ", or use engine: pandas")
 
     def spark_export_rdbms_table_to_storage(
         self, movement_parameters: RdbmsDataIngestionMovementParameters
