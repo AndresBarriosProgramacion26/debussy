@@ -1,7 +1,9 @@
 # Reverse ETL from the Actian warehouse to SQLite: the films per actor of the
 # raw table that examples/data_ingestion/sqlite_sakila_ingestion loads into an
 # Actian environment, back to a SQLite file. The SQL is Actian's dialect, and
-# names tables <schema>.<table>. See README.md in this folder:
+# names tables <dataset>.<table>: the warehouse reads them from the connection
+# user's schema ("<user>"."raw__sqlite_sakila_film_actor"). See README.md in
+# this folder:
 #
 #   debussy run examples/reverse_etl/actian_to_sqlite/composition.yaml \
 #     --env my-actian-environment.yaml --logical-date 2022-01-01
