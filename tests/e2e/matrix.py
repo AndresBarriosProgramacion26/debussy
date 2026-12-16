@@ -50,6 +50,9 @@ default ``~/.debussy-e2e.toml``)::
     connection_variables = ["DEBUSSY__CONNECTION__ACTIAN_WAREHOUSE"]
     airflow_connections = ["GOOGLE_CLOUD_DEBUSSY"]
 
+The Spark cases need ``engines.spark`` (with its ``staging_bucket``) in the
+warehouse's environment file; without it, ``--list`` shows them skipped.
+
 A source or warehouse missing from the file is skipped, so the warehouses
 that cost money run only when listed. SQLite needs no settings: the script
 keeps its own copy of ``sakila.db`` and the reverse ETL destination under
@@ -249,6 +252,16 @@ class Settings:
         return str(venv / "bin" / name)
 
 
+def _has_spark_engine(env_file: Path) -> bool:
+    """Whether the environment declares ``engines.spark``, which every Spark
+    case needs (its staging bucket holds the job's credentials)."""
+    import yaml
+
+    environment = yaml.safe_load(env_file.read_text()) or {}
+    engines = environment.get("engines") or {}
+    return isinstance(engines, dict) and "spark" in engines
+
+
 def skip_reason(case: Case, settings: Settings) -> str | None:
     """Why ``case`` cannot run here, or ``None``."""
     if case.source not in settings.sources:
@@ -271,8 +284,15 @@ def skip_reason(case: Case, settings: Settings) -> str | None:
     missing = [name for name in variables if name not in os.environ]
     if missing:
         return f"not set: {', '.join(missing)}"
-    if case.warehouse != "duckdb" and not settings.env_file(case.warehouse).exists():
-        return f"no environment file {settings.env_file(case.warehouse)}"
+    if case.warehouse != "duckdb":
+        env_file = settings.env_file(case.warehouse)
+        if not env_file.exists():
+            return f"no environment file {env_file}"
+        if case.engine == "spark" and not _has_spark_engine(env_file):
+            return (
+                f"{env_file} has no engines.spark (staging_bucket): "
+                "the Spark cases need it (docs/local.md, the Spark engine)"
+            )
     if case.engine == "spark" and shutil.which("java") is None:
         return "no java on PATH (the Spark engine needs Java 17 or 21)"
     return None

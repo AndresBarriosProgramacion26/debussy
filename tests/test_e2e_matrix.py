@@ -235,3 +235,25 @@ def test_an_actian_ingestion_writes_folders_actian_can_read(source, engine, sett
     assert "run_start.strftime('%Y-%m-%dT%H-%M-%S%z')" in folders
     # The extraction query still compares the source's timestamps.
     assert "_WINDOW_START}" in movement["extraction_query"]
+
+
+def test_spark_cases_need_a_spark_engine_in_the_environment(tmp_path, monkeypatch):
+    """A Spark case on an environment without engines.spark is skipped with
+    the reason, instead of failing when the orchestrator builds it."""
+    env = tmp_path / "env.yaml"
+    env.write_text("warehouse: {type: actian, connection_id: x, catalog: db}\n")
+    config = tmp_path / "e2e.toml"
+    config.write_text(
+        f'home = "{tmp_path}/home"\nvenv_local = "{tmp_path}/venv"\n'
+        f'[warehouses.actian]\nenv = "{env}"\n'
+    )
+    settings = matrix.Settings.load(config)
+    monkeypatch.setattr(matrix.shutil, "which", lambda name: "/usr/bin/java")
+    spark = matrix.Case("reverse_etl", "actian", "spark", "local")
+    pandas = matrix.Case("reverse_etl", "actian", "pandas", "local")
+    assert "has no engines.spark" in matrix.skip_reason(spark, settings)
+    assert matrix.skip_reason(pandas, settings) is None
+    env.write_text(
+        env.read_text() + "engines: {spark: {runner: local, staging_bucket: b}}\n"
+    )
+    assert matrix.skip_reason(spark, settings) is None
