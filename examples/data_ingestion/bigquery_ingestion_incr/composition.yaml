@@ -6,7 +6,7 @@ source:
 pipeline:
   id: bigquery_ingestion_incr
   description: BigQuery incremental ingestion. Overwriting logical partitions and versioning on storage
-  schedule: "*/30 * * * *" # At every minute.
+  schedule: "*/30 * * * *" # Every 30 minutes.
   start_date:
     year: 2022
     month: 1

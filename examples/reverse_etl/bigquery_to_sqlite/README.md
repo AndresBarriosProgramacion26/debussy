@@ -9,8 +9,9 @@ pipeline sends the number of films per actor back to SQLite, in the table
 
 The pipeline (`reverse_etl_warehouse_to_rdbms`, `destination_type: sqlite`):
 
-1. Appends the query result to the `reverse_etl` dataset (partitioned by
-   `execution_date`).
+1. Writes the query result to the `reverse_etl` dataset (partitioned by
+   `execution_date`), replacing the run date's partition, so a rerun does not
+   duplicate rows.
 2. Copies the run's rows to a table in the `temp` dataset and exports it to
    Parquet files in the `reverse_etl_bucket`.
 3. Loads the files into `reverse_etl.films_per_actor` (`storage.to_rdbms`).
