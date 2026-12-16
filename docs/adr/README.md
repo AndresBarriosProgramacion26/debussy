@@ -1,0 +1,80 @@
+# Architecture Decision Records
+
+These records explain why Debussy is built the way it is: each one is a decision that shapes the architecture, the public interface or the way the project works, with the context that led to it and its consequences. Bug fixes and one-off choices stay in the [CHANGELOG](../../CHANGELOG.md) and the pull requests. [docs/architecture.md](../architecture.md) shows the resulting structure in diagrams.
+
+The records from 0002 to 0033 were written in December 2026 from the history of the 2.0 line (decision notes, plans and pull requests), with their original dates, and checked against the code of 2.0.0rc2 in an architecture review.
+
+## Format
+
+Each record follows a lightweight [Michael Nygard](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions) template:
+
+- **Status**: Proposed, Accepted, Superseded by ADR-NNNN, or Deprecated.
+- **Date**: when the decision was taken, not when it was written down.
+- **Context**: the problem and the forces at play.
+- **Decision**: what was decided, in the active voice.
+- **Consequences**: what gets easier, what gets harder, what is left open.
+- **References**: pull requests, docs, wiki pages.
+
+A record may also have a **Known gap** paragraph, when the code does not yet follow the decision; it names the follow-up and goes away when that is done.
+
+## Lifecycle
+
+- A pull request that takes a decision of this kind adds a record, numbered after the last one, as `NNNN-short-title.md`, and adds it to the index below.
+- A **Proposed** record becomes **Accepted** by changing its Status line and adding the pull request to References; nothing else in it changes.
+- A decision that differs from an existing record is a **new** record. The old one's Status becomes "Superseded by [ADR-NNNN](...)", its text stays as it was, and the new one says which record it supersedes.
+
+## Template
+
+```markdown
+# ADR-NNNN: Title in sentence case
+
+- **Status**: Proposed
+- **Date**: YYYY-MM-DD
+
+**Context.** ...
+
+**Decision.** ...
+
+**Consequences.** ...
+
+**References.** ...
+```
+
+## Index
+
+| # | Title | Status | Date |
+|---|---|---|---|
+| [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Accepted | 2026-12-16 |
+| [0002](0002-freeze-1-x-and-start-a-2-0.md) | Freeze 1.x and start a 2.0 line for Airflow 3 | Accepted | 2026-11-27 |
+| [0003](0003-one-package-named-debussy-without-1-x-shims.md) | One package named `debussy`, without 1.x shims | Accepted | 2026-11-27 |
+| [0004](0004-characterization-tests-before-refactoring.md) | Characterization tests before refactoring | Accepted | 2026-11-27 (Phase 0) |
+| [0005](0005-pre-releases-per-phase-published-from-tags.md) | Pre-releases per phase, published from tags | Accepted | 2026-11-28 |
+| [0006](0006-a-semantic-model-composition-movement-phrase-motif.md) | A semantic model: composition, movement, phrase, motif | Accepted | 1.x; restated in Phase 4 (#81) |
+| [0007](0007-yaml-first-python-second-one-load-dags.md) | YAML first, Python second, one `load_dags` | Accepted | Phase 1 (2026-11) |
+| [0008](0008-motifs-emit-named-actions-orchestrators-implement-them.md) | Motifs emit named actions; orchestrators implement them | Accepted | 2026-12-04 (pattern started in Phase 2) |
+| [0009](0009-provider-operators-first-on-airflow-framework-code-as.md) | Provider operators first on Airflow, framework code as fallback | Accepted | 2026-12-04 |
+| [0010](0010-a-local-orchestrator-and-a-cli-without-a.md) | A local orchestrator and a CLI, without a scheduler | Accepted | Phase 3 (2026-11/12) |
+| [0011](0011-core-names-no-provider-declarations-and-guard-tests.md) | Core names no provider: declarations and guard tests | Accepted | 2026-12-07/08 |
+| [0012](0012-a-neutral-warehouse-contract.md) | A neutral warehouse contract | Accepted | 2026-12-07 |
+| [0013](0013-install-only-what-you-use-extras-per-cloud.md) | Install only what you use: extras per cloud and engine | Accepted | Phase 2 (2026-11) |
+| [0014](0014-an-opinionated-layer-model-tracer.md) | An opinionated layer model: TRACER | Accepted | 2026-12-07 |
+| [0015](0015-the-environment-file-is-the-platform.md) | The environment file is the platform | Accepted | 2026-12-12 |
+| [0016](0016-secrets-never-in-files-credentials-staged-per-run.md) | Secrets never in files; credentials staged per run | Accepted | 2026-12-08 |
+| [0017](0017-spark-as-an-engine-with-pluggable-runners.md) | Spark as an engine with pluggable runners | Accepted | 2026-12-08 |
+| [0018](0018-pandas-is-the-in-process-default-engine-without.md) | pandas is the in-process default engine, without settings | Accepted | 2026-12-09 |
+| [0019](0019-code-layout-rules-enforced-by-a-test.md) | Code layout rules enforced by a test | Accepted | 2026-12-08/09 |
+| [0020](0020-neutral-yaml-keys-old-keys-deprecated-until-3.md) | Neutral YAML keys; old keys deprecated until 3.0 | Accepted | 2026-12-09/10 |
+| [0021](0021-debussy-migrate-upgrades-1-x-projects-with-text.md) | `debussy migrate` upgrades 1.x projects with text edits | Accepted | 2026-12-09/10 |
+| [0022](0022-backend-neutral-reverse-etl-idempotent-per-run-date.md) | Backend-neutral reverse ETL, idempotent per run date | Accepted | 2026-12-03 (neutrality), 2026-12-12 (idempotency) |
+| [0023](0023-database-drivers-with-an-ordered-fallback.md) | Database drivers with an ordered fallback | Accepted | 2026-12-11 |
+| [0024](0024-actian-as-a-first-class-source-and-warehouse.md) | Actian as a first-class source and warehouse | Accepted | 2026-12-11 |
+| [0025](0025-examples-are-a-tested-contract-the-end-to.md) | Examples are a tested contract; the end-to-end matrix | Accepted | 2026-12-11/12 |
+| [0026](0026-safe-by-default-read-only-extraction-checked-downloads.md) | Safe by default: read-only extraction, checked downloads, locked dependencies | Accepted | 2026-12-10 to 2026-12-14 |
+| [0027](0027-documentation-versioned-docs-in-the-repo-reference-in.md) | Documentation: versioned docs in the repo, reference in the wiki | Accepted | 2026-12-07 (README stays short), 2026-12-16 (overhaul) |
+| [0028](0028-dbt-stays-1-x-and-airflow-only-in.md) | dbt stays 1.x and Airflow-only in 2.0; transformation engines in 2.1 | Proposed | 2026-12-14 |
+| [0029](0029-more-orchestrators-prefect-then-dagster-then-kestra.md) | More orchestrators: Prefect, then Dagster, then Kestra | Proposed | 2026-12-03 |
+| [0030](0030-new-databases-through-a-registry-in-2-1.md) | New databases through a registry, in 2.1 | Proposed | 2026-12-10 |
+| [0031](0031-dependency-injection-through-a-process-wide-inject-container.md) | Dependency injection through a process-wide `inject` container | Proposed | 2026-12-16 (mechanism inherited from 1.x) |
+| [0032](0032-environment-values-are-exported-as-debussy-variables.md) | Environment values are exported as `DEBUSSY__*` variables | Proposed | 2026-12-16 (behavior since #77) |
+| [0033](0033-column-types-use-the-bigquery-standard-sql-names.md) | Column types use the BigQuery Standard SQL names | Proposed | 2026-12-16 (behavior since #76) |
+| [0034](0034-play-is-the-model-s-public-verb-one.md) | `play` is the model's public verb; one workflow per movement on request | Accepted | 2026-12-16 |
