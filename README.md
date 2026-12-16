@@ -142,6 +142,15 @@ The [User's Guide](https://github.com/debussy-labs/debussy/wiki/User's-Guide) co
 
 The [roadmap](https://github.com/debussy-labs/debussy/issues?q=is%3Aopen+label%3Afeature) and the [integrations page](https://github.com/debussy-labs/debussy/wiki/Integrations) have the details.
 
+**Tested against real services:** BigQuery and Cloud Storage, the Actian warehouse, and MySQL, PostgreSQL and SQL Server as sources and as reverse ETL destinations. CI runs SQLite, DuckDB and local Spark end to end, locally and on Airflow, on every pull request. S3 and ADLS have run only against fake clients in CI, and Ingres not yet against a real instance ([#124](https://github.com/debussy-labs/debussy/issues/124)).
+
+**Not there yet:**
+
+- dbt runs only on Airflow, with BigQuery; `debussy run` support is coming, and dbt on Actian is not supported.
+- Reverse ETL into a table without a primary key appends: rerunning a date inserts its rows again. Give the destination table a primary key.
+- The DuckDB warehouse reads only local paths, so it suits runs with no cloud.
+- Linux and macOS only; on Windows, use WSL 2.
+
 ## Installation
 
 ```bash
@@ -164,6 +173,8 @@ Debussy needs Python 3.11.5+; the Airflow extras need Airflow 3.4+ (Python 3.14 
 | [Examples](https://github.com/debussy-labs/debussy/tree/main/examples) | Every pipeline type, ready to adapt |
 | [Architecture and decisions](https://github.com/debussy-labs/debussy/blob/main/docs/architecture.md) | How Debussy is built, in diagrams, and the [decision records](https://github.com/debussy-labs/debussy/tree/main/docs/adr) that explain why |
 | [Upgrading from 1.x](https://github.com/debussy-labs/debussy/blob/main/docs/migration.md) | `debussy migrate` and the breaking changes |
+| [What you can rely on](https://github.com/debussy-labs/debussy/blob/main/docs/contract.md) | The public keys, commands, exit codes and names, versioning and deprecations |
+| [Glossary](https://github.com/debussy-labs/debussy/blob/main/GLOSSARY.md) | The words Debussy uses |
 | [Changelog](https://github.com/debussy-labs/debussy/blob/main/CHANGELOG.md) | What changed in each release |
 
 > **Status:** Debussy 2.0 is in release candidates; `pip install debussy` installs the latest one. The 1.x line (`debussy_concert`, Airflow 2) is frozen on the `1.x` branch.
@@ -174,6 +185,7 @@ Questions and ideas are welcome on [Discord](https://discord.gg/FpNX79pY) and in
 
 - Start with [CONTRIBUTING.md](https://github.com/debussy-labs/debussy/blob/main/CONTRIBUTING.md) and the issues labeled [good first issue](https://github.com/debussy-labs/debussy/labels/good%20first%20issue) or [help wanted](https://github.com/debussy-labs/debussy/labels/help%20wanted).
 - The [Contributing Guide](https://github.com/debussy-labs/debussy/wiki/Contributing-Guide) has the dev setup, the tests and where each piece of code lives.
+- [CODING_STANDARDS.md](https://github.com/debussy-labs/debussy/blob/main/CODING_STANDARDS.md) has the rules reviews check.
 - Everyone follows the [code of conduct](https://github.com/debussy-labs/debussy/blob/main/CODE_OF_CONDUCT.md). Report vulnerabilities privately, as the [security policy](https://github.com/debussy-labs/debussy/blob/main/SECURITY.md) says.
 
 If Debussy helps you, a ⭐ helps others find it.

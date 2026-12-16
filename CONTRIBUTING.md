@@ -17,8 +17,7 @@ cd debussy
 uv venv --python 3.14 .venv
 source .venv/bin/activate
 uv pip install -e ".[gcp,nocloud]" --group dev
-pytest
-ruff check . && ruff format --check .
+make check    # uv lock --check, ruff check, ruff format --check, pytest
 ```
 
 This one environment runs the test suite. To try a branch by hand, use one virtual environment per orchestrator instead: one for the `debussy` command (for example `.venvs/debussy`, with the extras of your platform) and one for Airflow (`.venvs/debussy-airflow`, with the `airflow-*` extra). Airflow brings many dependencies and pins some of them, so keeping it apart means a local run sees the same packages as a user without Airflow. [docs/testing.md](docs/testing.md#22-for-each-branch) has the commands.
@@ -27,11 +26,15 @@ Debussy supports Python 3.11.5 and later. The floor is not 3.11.0 because the la
 
 `uv.lock` pins every package for every extra, and the "Dependency audit" workflow checks it for known vulnerabilities with no ignored findings. When you change the dependencies in `pyproject.toml`, run `uv lock` and commit the result (CI fails if the lock is out of date). The "Test from uv.lock" jobs run the suite on the locked versions, on Python 3.11.5 and 3.14. They do not install the `spark` extra (the end-to-end job covers it, and its tests need Maven) or `airflow-mysql` (its client library needs the MySQL headers to build), but both stay in the lock and in the audit. The CI pins in `ci/requirements-ci-*.txt` are separate: they follow Airflow's constraints and come from `ci/compile.sh`.
 
-The [Contributing Guide](https://github.com/debussy-labs/debussy/wiki/Contributing-Guide) in the wiki has the full setup (Airflow and the CI pins), the test suites, where to add things, the code layout rules and how to run the examples. [docs/testing.md](docs/testing.md) lists what CI runs and how to test a branch by hand, locally and on Airflow.
+The [Contributing Guide](https://github.com/debussy-labs/debussy/wiki/Contributing-Guide) in the wiki has the full setup (Airflow and the CI pins), the test suites, where to add things and how to run the examples. [docs/testing.md](docs/testing.md) lists what CI runs and how to test a branch by hand, locally and on Airflow.
+
+## Standards and words
+
+[CODING_STANDARDS.md](CODING_STANDARDS.md) has the rules reviews check: package layout, what the core may name, secrets, deprecations, tests and style. [GLOSSARY.md](GLOSSARY.md) defines the project's words, and [docs/contract.md](docs/contract.md) lists what users rely on: a change there keeps the old name working with a warning until 3.0. Decisions are recorded in [docs/adr/](docs/adr/README.md).
 
 ## Pull requests
 
-- Keep each pull request to one focused change, with tests.
+- Fill in the pull request template. Keep each pull request to one focused change, with tests.
 - Code, comments, commit messages and documentation are in English.
 - Add an entry to `CHANGELOG.md` under "Unreleased" ([Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format). A breaking change goes in "Breaking changes", with its migration step, and in `docs/migration.md` when users must act.
 - A change to a generated DAG must be intended: regenerate the snapshots with `DEBUSSY_UPDATE_SNAPSHOTS=1 pytest tests/characterization` and explain the diff.
