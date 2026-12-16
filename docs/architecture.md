@@ -147,7 +147,7 @@ classDiagram
   note for PWorkflowService "Bound once per pipeline by build_workflow ([ADR-0031](adr/0031-dependency-injection-through-a-process-wide-inject-container.md))"
 ```
 
-`PTaskMotif` is a protocol of its own (`core/contracts/tasks/spec.py`), not a subtype of `PMotif`; `MotifBase.build` calls `tasks()` and hands the specs to the workflow service. On a composition, `play` builds what `pipeline.split_by_movement` asks: one workflow (`build`), or one per movement (`multi_play`, an alias of `build_multi_dag`, ids `<pipeline id>.<movement name>`). On movements, phrases and motifs, `play` is still an alias of `build` ([ADR-0034](adr/0034-play-is-the-model-s-public-verb-one.md)).
+`PTaskMotif` is a protocol of its own (`core/contracts/tasks/spec.py`), not a subtype of `PMotif`; `MotifBase.build` calls `tasks()` and hands the specs to the workflow service. On a composition, `play` builds what `pipeline.split_by_movement` asks: one workflow (`build`), or one per movement (`multi_play`, an alias of `build_multi_dag`, ids `<pipeline id>.<movement name>`). On movements, phrases and motifs, `play` is still an alias of `build` ([ADR-0034](adr/0034-play-is-the-models-public-verb-one-workflow-per-movement-on-request.md)).
 
 ## 3. Environment configuration
 
@@ -239,7 +239,7 @@ The Clean layer's key is `trusted_dataset` and the Enhanced layer's key is `refi
 
 ## 4. Running a pipeline locally
 
-The same model produces a local `Plan` or an Airflow DAG; only the workflow service and the action registry change ([ADR-0008](adr/0008-motifs-emit-named-actions-orchestrators-implement-them.md), [ADR-0010](adr/0010-a-local-orchestrator-and-a-cli-without-a.md)).
+The same model produces a local `Plan` or an Airflow DAG; only the workflow service and the action registry change ([ADR-0008](adr/0008-motifs-emit-named-actions-orchestrators-implement-them.md), [ADR-0010](adr/0010-a-local-orchestrator-and-a-cli-without-a-scheduler.md)).
 
 ```mermaid
 sequenceDiagram
@@ -296,7 +296,7 @@ sequenceDiagram
   LD-->>DAG: DAGs added to globals()
 ```
 
-When an action is a Python callable instead of a name, `build_task` wraps it in a `PythonOperator`. [ADR-0009](adr/0009-provider-operators-first-on-airflow-framework-code-as.md) explains when the fallback operator is used.
+When an action is a Python callable instead of a name, `build_task` wraps it in a `PythonOperator`. [ADR-0009](adr/0009-provider-operators-first-on-airflow-framework-code-as-fallback.md) explains when the fallback operator is used.
 
 ## 6. Provider registry
 
