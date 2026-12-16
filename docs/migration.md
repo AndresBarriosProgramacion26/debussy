@@ -30,23 +30,7 @@ pip uninstall debussy_concert debussy-airflow airflow-dbt
 pip install "debussy[airflow-gcp,dbt]"      # add airflow-mysql or airflow-sftp for reverse ETL
 ```
 
-| Extra | Needed for |
-| --- | --- |
-| `airflow` | the Airflow orchestrator (`debussy.orchestrator.airflow`) |
-| `airflow-gcp` | BigQuery, Dataproc and Cloud Storage motifs on Airflow (the Airflow Google provider; includes `airflow` and `gcp`). With `airflow` and `gcp` alone, they run their local functions inside the task, with a warning (no deferrable mode, job links or OpenLineage) |
-| `gcp` | the Google Cloud client libraries, for GCP pipelines run locally |
-| `dbt` | dbt transformation pipelines |
-| `airflow-mysql` | reverse ETL to MySQL on Airflow (the Airflow MySQL provider; includes `airflow` and `mysql`) |
-| `mysql` | MySQL sources ingested with pandas, and reverse ETL to MySQL run locally |
-| `airflow-postgresql` | reverse ETL to PostgreSQL on Airflow |
-| `postgresql` | PostgreSQL sources ingested with pandas, and reverse ETL to PostgreSQL run locally |
-| `airflow-mssql` | reverse ETL to SQL Server on Airflow |
-| `mssql` | SQL Server sources ingested with pandas, and reverse ETL to SQL Server run locally |
-| `nocloud` | running with no cloud (DuckDB as the warehouse) |
-| `airflow-aws` | reverse ETL to S3 on Airflow (the Airflow Amazon provider) |
-| `airflow-azure` | reverse ETL to Azure Blob Storage or Data Lake Storage Gen2 on Airflow (the Airflow Microsoft Azure provider) |
-| `airflow-sftp` | reverse ETL to SFTP on Airflow (the Airflow SFTP provider; includes `airflow` and `sftp`) |
-| `sftp` | reverse ETL to SFTP run locally |
+The [User's Guide](https://github.com/debussy-labs/debussy/wiki/User's-Guide#installation) lists every extra. The ones a 1.x project usually needs: `airflow-gcp` (Airflow with the Google provider, for the BigQuery, Dataproc and Cloud Storage motifs), `dbt`, and `airflow-mysql` or `airflow-sftp` for reverse ETL. Without the Google provider (`airflow` and `gcp` alone), the cloud motifs run their local functions inside the task, with a warning (no deferrable mode, job links or OpenLineage).
 
 `debussy-airflow` and `airflow-dbt` are no longer dependencies: their operators and hooks now live in `debussy.orchestrator.airflow`.
 

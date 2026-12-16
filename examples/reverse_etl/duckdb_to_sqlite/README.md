@@ -8,8 +8,9 @@ SQLite, in the table `reverse_etl.films_per_actor`.
 
 The pipeline (`reverse_etl_warehouse_to_rdbms`, `destination_type: sqlite`):
 
-1. Appends the query result to the reverse ETL schema, partitioned by
-   `execution_date`.
+1. Writes the query result to the reverse ETL schema, partitioned by
+   `execution_date`, replacing the run date's partition, so a rerun does not
+   duplicate rows.
 2. Copies the run's rows to the temp schema and exports them to a Parquet file
    in the `reverse_etl_bucket`.
 3. Loads the Parquet file into `reverse_etl.films_per_actor`

@@ -10,8 +10,9 @@ pipeline sends the number of films per actor back to SQLite, in the table
 
 The pipeline (`reverse_etl_warehouse_to_rdbms`, `destination_type: sqlite`):
 
-1. Appends the query result to the reverse ETL schema, partitioned by
-   `execution_date`. The SQL is Actian's dialect (`CURRENT_TIMESTAMP`), and
+1. Writes the query result to the reverse ETL schema, partitioned by
+   `execution_date`, replacing the run date's partition, so a rerun does not
+   duplicate rows. The SQL is Actian's dialect (`CURRENT_TIMESTAMP`), and
    names tables `<dataset>.<table>`: the warehouse reads them from the
    connection user's schema, where `debussy_raw.sqlite_sakila_film_actor` is
    `"<user>"."raw__sqlite_sakila_film_actor"` (see "The Actian warehouse" in

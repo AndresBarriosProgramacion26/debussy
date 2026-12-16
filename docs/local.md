@@ -137,7 +137,7 @@ Other clouds of a multi-cloud company go under `providers`, by a name you choose
 Motifs describe their tables, loads, queries and extracts as warehouse actions (`warehouse.create_table`, `warehouse.update_table`, `warehouse.load`, `warehouse.query`, `warehouse.extract`) with neutral params (`debussy.core.contracts.actions.warehouse`). The warehouse they run on is the environment's `warehouse` (`warehouse: {type: duckdb}` in the environment YAML, or `ConfigEnvironment(warehouse=Warehouse(type=...))` in Python):
 
 ```yaml
-warehouse: bigquery   # or duckdb, actian
+warehouse: {type: bigquery}   # or duckdb, actian
 ```
 
 Without one, a local run uses DuckDB, with the file `.debussy/local/data/warehouse.duckdb` and, unless `--storage-root` is set, the storage folder `.debussy/local/data/storage`, and logs a warning: *No warehouse configured: using the local DuckDB file .debussy/local/data/warehouse.duckdb and the storage folder .debussy/local/data/storage. Set the environment's warehouse to one of: actian, bigquery, duckdb.* An Airflow DAG without one fails to build (*No warehouse configured: set the environment's warehouse to one of: actian, bigquery, duckdb.*), since a DuckDB file on a worker's disk would lose the data.
@@ -245,7 +245,7 @@ engine:
 
 **The job files.** `debussy env create` uploads the job files to `{artifact_bucket}/debussy/<version>/spark/`, and pipelines run the copy of the installed version. The local runner needs no copy (its `artifact_bucket` is optional).
 
-**The source credentials.** The job never calls Secret Manager or any other service: a `stage_credentials` task reads `source.connection` (Secret Manager, `env:`, `file:` or a connection id, as for pandas) and writes the connection to a temporary file, `{staging_bucket}/debussy/credentials/<dag id>/<run id>/<movement>/<token>.json`; the job reads it, and `delete_credentials` deletes it after the job, even when the job failed. `debussy env create` also adds a lifecycle rule to the staging bucket that deletes files under `debussy/credentials/` after one day, in case a deletion did not run, keeping the bucket's other rules; `debussy env check` checks the folder and the rule.
+**The source credentials.** The job never calls Secret Manager or any other service: a `stage_credentials` task reads `source.connection` (Secret Manager, `env:`, `file:` or a connection id, as for pandas) and writes the connection to a temporary file, `{staging_bucket}/debussy/credentials/<pipeline id>/<run id>/<movement>/<token>.json`; the job reads it, and `delete_credentials` deletes it after the job, even when the job failed. `debussy env create` also adds a lifecycle rule to the staging bucket that deletes files under `debussy/credentials/` after one day, in case a deletion did not run, keeping the bucket's other rules; `debussy env check` checks the folder and the rule.
 
 The old keys still work, with a deprecation warning, until 3.0: `extraction_engine` and `spark_config` are `engine`, `extraction_engine: dataproc` is `spark`, and `dataproc_config` (or `dataproc_serverless_config`) is the `dataproc` (or `dataproc_serverless`, with `type: serverless`) runner's options, with `pyspark_script` as `main_file_uri`.
 
