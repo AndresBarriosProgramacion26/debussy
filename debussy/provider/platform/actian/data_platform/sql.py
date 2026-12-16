@@ -190,8 +190,9 @@ def _is_column_after_from(sql: str, match: re.Match) -> bool:
     """Whether ``FROM <name>`` in ``match`` is followed by a column, not a table.
 
     That is the case in ``IS DISTINCT FROM t.col`` and inside the parentheses of
-    ``EXTRACT``, ``TRIM``, ``SUBSTRING``, ``SUBSTR`` and ``OVERLAY``. Parentheses
-    inside a string literal are not told apart, which only keeps a name as written.
+    ``EXTRACT``, ``TRIM``, ``SUBSTRING``, ``SUBSTR`` and ``OVERLAY``. ``sql`` is
+    the masked text (``_mask``), so parentheses in strings and comments do not
+    count.
     """
     if match["keyword"].upper() != "FROM":
         return False
@@ -210,6 +211,24 @@ def _is_column_after_from(sql: str, match: re.Match) -> bool:
     return False
 
 
+#: A string literal (``'it''s'``), a quoted identifier, or a comment.
+_NOT_CODE = re.compile(
+    r"'(?:[^']|'')*'?|\"(?:[^\"]|\"\")*\"?|--[^\n]*|/\*.*?(?:\*/|$)", re.S
+)
+
+
+def _mask(sql: str) -> str:
+    """``sql`` with its strings, quoted identifiers and comments blanked out.
+
+    Positions are kept, so a match maps back to ``sql``. What they hold is never
+    rewritten nor read as SQL (a ``(`` or a ``FROM a.b`` in a string).
+    """
+    return _NOT_CODE.sub(
+        lambda m: m[0][0] + " " * (len(m[0]) - 2) + m[0][-1] if len(m[0]) >= 2 else " ",
+        sql,
+    )
+
+
 def rewrite(sql: str, owner: str | None) -> str:
     """``sql`` with its tables named as Actian has them (``locate``).
 
@@ -222,18 +241,18 @@ def rewrite(sql: str, owner: str | None) -> str:
     """
     if not owner:
         return sql
-
-    def replace(match: re.Match) -> str:
+    masked = _mask(sql)
+    parts, end = [], 0
+    for match in _TABLE_REFERENCE.finditer(masked):
         *_, schema, table = match["name"].split(".")
-        if schema.lower() == owner or _is_column_after_from(sql, match):
-            return match[0]
-        return (
-            match["keyword"]
-            + match["space"]
-            + table_name(*locate(schema, table, owner))
-        )
-
-    return _TABLE_REFERENCE.sub(replace, sql)
+        if schema.lower() == owner or _is_column_after_from(masked, match):
+            continue
+        parts += [
+            sql[end : match.start("name")],
+            table_name(*locate(schema, table, owner)),
+        ]
+        end = match.end("name")
+    return "".join([*parts, sql[end:]])
 
 
 def table_name(schema: str, table: str) -> str:

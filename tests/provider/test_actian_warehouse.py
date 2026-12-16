@@ -521,3 +521,28 @@ def test_the_reverse_etl_query_reads_the_users_schema(user_database):
         'count(*) AS films FROM "debussy"."raw__film_actor" GROUP BY actor_id) '
         "debussy_query"
     ) in user_database.statements
+
+
+@pytest.mark.parametrize(
+    ("sql", "expected"),
+    [
+        (
+            "SELECT 'copied FROM debussy_raw.t' AS note FROM debussy_raw.t",
+            'SELECT \'copied FROM debussy_raw.t\' AS note FROM "debussy"."raw__t"',
+        ),
+        (
+            "SELECT 'it''s (' AS a FROM debussy_raw.t",
+            "SELECT 'it''s (' AS a FROM \"debussy\".\"raw__t\"",
+        ),
+        (
+            "SELECT EXTRACT(YEAR FROM ')' ) AS y FROM debussy_raw.t",
+            'SELECT EXTRACT(YEAR FROM \')\' ) AS y FROM "debussy"."raw__t"',
+        ),
+        (
+            "-- read FROM debussy_raw.old\nSELECT * FROM debussy_raw.t /* FROM x.y */",
+            '-- read FROM debussy_raw.old\nSELECT * FROM "debussy"."raw__t" /* FROM x.y */',
+        ),
+    ],
+)
+def test_strings_and_comments_are_never_rewritten(sql, expected):
+    assert db.rewrite(sql, "debussy") == expected
