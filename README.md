@@ -135,6 +135,7 @@ The [User's Guide](https://github.com/debussy-labs/debussy/wiki/User's-Guide) co
 | **Orchestrators** | Apache Airflow 3.4+, local (`debussy run`) | Prefect, Dagster, Kestra |
 | **Engines** | pandas, Spark (local, Dataproc, Dataproc Serverless), dbt (BigQuery, on Airflow) | dbt in `debussy run`, EMR, polars |
 | **Platforms** | Google Cloud, AWS, Azure, no cloud | |
+| **File formats** | Parquet (raw vault), CSV, JSON | Iceberg, Delta Lake, Avro |
 | **Warehouses** | BigQuery, Actian Data Platform, DuckDB | Snowflake, Databricks |
 | **Sources** | MySQL, PostgreSQL, SQL Server, SQLite, Ingres / Actian, BigQuery | Oracle, Db2, Informix and more |
 | **Reverse ETL to** | MySQL, PostgreSQL, SQL Server, SQLite, Cloud Storage, S3, ADLS, Azure Blob Storage (Airflow), SFTP, a local path | |
