@@ -1,7 +1,7 @@
 # Discord Guidelines:
 
 ## Be Nice. Be Respectful.
-We cannot stress enough that we want this to be a safe, comfortable and inclusive environment. Please read our [code of conduct](https://github.com/debussy-labs/debussy/wiki/Code-of-Conduct) if you need more information on this guideline.
+We cannot stress enough that we want this to be a safe, comfortable and inclusive environment. Please read our [code of conduct](../CODE_OF_CONDUCT.md) if you need more information on this guideline.
 
 ## Keep timezones in mind and be respectful of people's time.
 

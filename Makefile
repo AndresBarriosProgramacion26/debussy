@@ -1,4 +1,4 @@
-.PHONY: clean-pyc clean-build docs clean install ty
+.PHONY: clean-pyc clean-build docs clean install ty check
 
 clean: clean-build clean-pyc clean-test
 
@@ -27,3 +27,12 @@ ty:
 # Run it in an active virtual environment (uv venv && source .venv/bin/activate).
 install:
 	uv pip install -e ".[nocloud]" --group dev
+
+# What the "Lint" and "Test" CI jobs run, in an active virtual environment. Run it
+# before pushing. CI also runs the suite without Airflow, from uv.lock and end to
+# end: docs/testing.md lists every job.
+check:
+	uv lock --check
+	ruff check .
+	ruff format --check .
+	pytest -q

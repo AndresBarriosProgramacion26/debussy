@@ -1,0 +1,33 @@
+# AGENTS.md
+
+Guidance for AI coding agents working in this repository. People follow the same rules, from [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Debussy is a Python framework that builds data pipelines (ingestion, transformation, reverse ETL) from YAML or Python and runs them on Airflow or locally with the `debussy` command.
+
+## Read first
+
+- [README.md](README.md): what Debussy is and what it supports.
+- [GLOSSARY.md](GLOSSARY.md): the project's words (composition, movement, phrase, motif, action, provider, declaration...). Use them.
+- [CODING_STANDARDS.md](CODING_STANDARDS.md): how code is written here; reviews check it.
+- [docs/architecture.md](docs/architecture.md) and [docs/adr/](docs/adr/README.md): how Debussy is built and why. Read the ADRs of the area you change.
+- [docs/contract.md](docs/contract.md): what users rely on. A change there needs a deprecated alias, not a break.
+- [docs/testing.md](docs/testing.md): what CI runs and how to test by hand.
+
+## Setup and checks
+
+```bash
+uv venv --python 3.14 .venv && source .venv/bin/activate
+uv pip install -e ".[nocloud]" --group dev    # or: make install
+make check                                      # uv lock --check, ruff check, ruff format --check, pytest
+```
+
+Run one test file while you work (`pytest tests/test_cli.py -q`), then `make check` before you push. Tests never reach a cloud or a database server: fake the client, or use SQLite and DuckDB.
+
+## Rules that are easy to miss
+
+- Code, comments, docstrings, commits, pull requests and docs are in English.
+- The core (`debussy/core`) imports no orchestrator, engine or cloud SDK and names no provider; providers and engines declare what they add. Tests enforce it.
+- Never write credentials, real project or bucket names, or hosts in code, tests, examples or logs. Use the placeholders the examples use.
+- A change to a generated DAG changes its snapshot on purpose: `DEBUSSY_UPDATE_SNAPSHOTS=1 pytest tests/characterization`, then explain the diff.
+- Every pull request adds a `CHANGELOG.md` entry under "Unreleased" and fills in the [pull request template](.github/pull_request_template.md).
+- A decision that changes how Debussy is built gets an ADR; a new term gets a glossary entry.

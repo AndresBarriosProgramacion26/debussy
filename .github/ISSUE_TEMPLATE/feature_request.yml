@@ -1,0 +1,35 @@
+name: Feature request
+description: A new pipeline type, source, warehouse, engine, orchestrator or option.
+labels: ["feature"]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Thanks! Please check the [roadmap](https://github.com/debussy-labs/debussy/issues?q=is%3Aopen+label%3Afeature)
+        and the [integrations page](https://github.com/debussy-labs/debussy/wiki/Integrations) first:
+        it may be planned already.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you are trying to do, and what stops you today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: The proposal
+      description: How it could work. A YAML sketch of the pipeline or environment helps.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: Other ways you considered, or how you work around it now.
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contributing
+      options:
+        - label: I would like to open a pull request for this.
