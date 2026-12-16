@@ -131,12 +131,39 @@ def test_hive_values():
     ) == ("CAST('2006-02-15 00:00:00+00:00' AS TIMESTAMP WITH TIME ZONE)")
 
 
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("2006-02-15T00-00-00", "2006-02-15 00:00:00"),
+        ("2006-02-15T13-05-09+0000", "2006-02-15 13:05:09+00:00"),
+        ("2006-02-15_13-05-09-0300", "2006-02-15 13:05:09-03:00"),
+        ("incr", "incr"),
+    ],
+)
+def test_a_timestamp_written_for_a_path_is_read_back(value, expected):
+    assert warehouse._constant(value, "T") == f"CAST('{expected}' AS T)"
+
+
+@pytest.mark.parametrize(
+    "uri",
+    [
+        "gs://v/a/_ts_window_start=2006-02-15 00:00:00/*.parquet",
+        "gs://v/a/_ts_window_start=2006-02-15T00:00:00/*.parquet",
+        "gs://v/a b/*.parquet",
+    ],
+)
+def test_load_refuses_a_path_hadoop_cannot_open(database, uri):
+    with pytest.raises(ValueError, match="takes no ':' or space"):
+        warehouse.load(TABLE, uri, columns=COLUMNS)
+    assert database.statements == []
+
+
 def test_create_table_creates_its_schema_and_keeps_the_partitioning(database):
     result = warehouse.create_table(
         TABLE, columns=COLUMNS, partitioning={"type": "DAY", "field": "last_update"}
     )
     assert result == "debussy_raw.film_actor"
-    assert 'CREATE SCHEMA "debussy_raw"' in database.statements
+    assert not any(s.startswith("CREATE SCHEMA") for s in database.statements)
     assert (
         'CREATE TABLE "debussy_raw"."film_actor" ("actor_id" BIGINT, '
         '"last_update" TIMESTAMP WITH TIME ZONE, "_hash_key" VARCHAR(4000))'
@@ -189,7 +216,7 @@ def test_load_replaces_a_partition_through_an_external_table(database):
     database.tables["debussy_raw.debussy_partitioning"] = [("table_name", "VARCHAR")]
     database.partitioning = ("DAY", "_ts_window_start")
     prefix = "gs://vault/sqlite/sakila/film_actor"
-    uri = f"{prefix}/_load_flag=incr/_ts_window_start=2006-02-15 00:00:00/*.parquet"
+    uri = f"{prefix}/_load_flag=incr/_ts_window_start=2006-02-15T00-00-00/*.parquet"
     rows = warehouse.load(
         TABLE,
         [uri],
@@ -317,8 +344,205 @@ def test_external_tables_read_s3_through_s3a():
     assert warehouse.reference(uri) == uri
 
 
-def test_truncate_without_a_partition_warns(database, caplog):
-    caplog.set_level("WARNING")
+def test_truncate_without_a_partition_says_it_replaces_every_row(database, caplog):
+    caplog.set_level("INFO")
     database.tables["debussy_raw.film_actor"] = [("actor_id", "BIGINT")]
     warehouse.load(TABLE, "gs://v/*.parquet", columns=COLUMNS, write_mode="truncate")
-    assert "truncate without a partition deletes every row" in caplog.text
+    assert "replacing every row of" in caplog.text
+
+
+@pytest.fixture
+def user_database(database, monkeypatch):
+    """The connection names a user: every dataset's tables go in its schema."""
+    monkeypatch.setattr(db, "settings", lambda connection_id: {"user": "Debussy"})
+    return database
+
+
+def test_a_dataset_prefixes_the_table_in_the_users_schema():
+    assert db.locate("debussy_raw", "film_actor", "debussy") == (
+        "debussy",
+        "raw__film_actor",
+    )
+    # The examples' ``debussy_`` is dropped: the schema already says it. A bare
+    # ``debussy_`` is kept, and a name without it has nothing to drop.
+    assert db.locate("raw", "film_actor", "debussy") == db.locate(
+        "debussy_raw", "film_actor", "debussy"
+    )
+    assert db.locate("debussy_", "t", "debussy") == ("debussy", "debussy___t")
+    assert db.locate("debussy_raw", "t", "other_user") == ("other_user", "raw__t")
+    # A dataset named as the user needs no prefix; without a user, nothing changes.
+    assert db.locate("Debussy", "film_actor", "debussy") == ("Debussy", "film_actor")
+    assert db.locate("debussy_raw", "film_actor", None) == ("debussy_raw", "film_actor")
+
+
+def test_the_owner_is_the_connections_user_in_lower_case(user_database, monkeypatch):
+    assert db.owner("actian_warehouse") == "debussy"
+    monkeypatch.setattr(db, "settings", lambda connection_id: {})
+    assert db.owner("actian_warehouse") is None
+
+
+def test_the_owner_is_unknown_without_a_connection(monkeypatch):
+    monkeypatch.delenv(db.CONNECTION_VARIABLE, raising=False)
+    assert db.owner(None) is None
+
+
+def test_create_table_uses_the_users_schema(user_database):
+    result = warehouse.create_table(TABLE, columns=COLUMNS)
+    assert result == "debussy.raw__film_actor"
+    # No CREATE SCHEMA (a syntax error over JDBC): the first table makes the schema.
+    assert not any(s.startswith("CREATE SCHEMA") for s in user_database.statements)
+    assert any(
+        s.startswith('CREATE TABLE "debussy"."debussy_partitioning"')
+        for s in user_database.statements
+    )
+    assert (
+        'CREATE TABLE "debussy"."raw__film_actor" ("actor_id" BIGINT, '
+        '"last_update" TIMESTAMP WITH TIME ZONE, "_hash_key" VARCHAR(4000))'
+    ) in user_database.statements
+
+
+def test_the_users_schema_is_created_once(user_database):
+    user_database.schemas.add("debussy")
+    warehouse.create_table(TABLE, columns=COLUMNS)
+    assert not any("debussy_partitioning" in s for s in user_database.statements)
+
+
+def test_the_schema_functions_work_on_the_users_schema(user_database):
+    assert warehouse.schema_exists("my-db", "debussy_raw") is False
+    user_database.schemas.add("debussy")
+    assert warehouse.schema_exists("my-db", "debussy_raw") is True
+    assert warehouse.create_schema("my-db", "debussy_trusted") == "debussy"
+    assert not any(s.startswith("CREATE") for s in user_database.statements)
+
+
+def test_create_schema_creates_the_first_table(user_database):
+    assert warehouse.create_schema("my-db", "debussy_raw") == "debussy"
+    created = [s for s in user_database.statements if s.startswith("CREATE")]
+    assert len(created) == 1
+    assert created[0].startswith('CREATE TABLE "debussy"."debussy_partitioning"')
+
+
+def test_load_stages_and_inserts_in_the_users_schema(user_database):
+    user_database.tables["debussy.raw__film_actor"] = [
+        ("actor_id", "BIGINT"),
+        ("last_update", "TIMESTAMP WITH TIME ZONE"),
+        ("_hash_key", "VARCHAR"),
+    ]
+    warehouse.load(TABLE, "gs://v/film_actor/*.parquet", columns=COLUMNS)
+    statements = [s for s in user_database.statements if not s.startswith("SELECT")]
+    assert statements[0].startswith('CREATE EXTERNAL TABLE "debussy"."debussy_load_')
+    assert statements[1].startswith('INSERT INTO "debussy"."raw__film_actor"')
+    assert statements[2].startswith('DROP TABLE "debussy"."debussy_load_')
+
+
+def test_query_and_extract_use_the_users_schema(user_database, tmp_path):
+    warehouse.query(
+        sql="SELECT 1 AS a",
+        destination_table="my-db.reverse_etl.films",
+        write_mode="empty",
+    )
+    assert (
+        'CREATE TABLE "debussy"."reverse_etl__films" AS SELECT * FROM (SELECT 1 AS a)'
+        " debussy_query WHERE 1 = 0"
+    ) in user_database.statements
+    user_database.extract_columns = ["a"]
+    user_database.extract_rows = [(1,)]
+    warehouse.extract("my-db.reverse_etl.films", str(tmp_path / "films.csv"))
+    assert 'SELECT * FROM "debussy"."reverse_etl__films"' in user_database.statements
+
+
+@pytest.mark.parametrize(
+    ("sql", "expected"),
+    [
+        (
+            "SELECT actor_id FROM debussy_raw.film_actor GROUP BY actor_id",
+            'SELECT actor_id FROM "debussy"."raw__film_actor" GROUP BY actor_id',
+        ),
+        (
+            "select * from my-db.debussy_reverse_etl.films where x = 1",
+            'select * from "debussy"."reverse_etl__films" where x = 1',
+        ),
+        (
+            "SELECT a.x FROM debussy_raw.a a\n  JOIN debussy_trusted.b b ON a.id = b.id",
+            'SELECT a.x FROM "debussy"."raw__a" a\n  JOIN "debussy"."trusted__b" b '
+            "ON a.id = b.id",
+        ),
+        (
+            "DELETE FROM debussy_temp.t; INSERT INTO debussy_temp.t SELECT 1",
+            'DELETE FROM "debussy"."temp__t"; INSERT INTO "debussy"."temp__t" SELECT 1',
+        ),
+        (
+            "SELECT EXTRACT(YEAR FROM fa.last_update), COUNT(*) "
+            "FROM debussy_raw.film_actor fa",
+            "SELECT EXTRACT(YEAR FROM fa.last_update), COUNT(*) "
+            'FROM "debussy"."raw__film_actor" fa',
+        ),
+    ],
+)
+def test_a_query_names_the_datasets_tables_as_actian_has_them(sql, expected):
+    assert db.rewrite(sql, "debussy") == expected
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "SELECT a.actor_id, b.films FROM a JOIN b ON a.id = b.id",
+        'SELECT * FROM "other"."table"',
+        "SELECT * FROM debussy.raw__film_actor",
+        "SELECT * FROM Debussy.raw__film_actor",
+        "SELECT * FROM (SELECT 1 AS a) debussy_query",
+        "SELECT * FROM s.f(1)",
+        "SELECT * FROM a.b.c.d",
+        "SELECT EXTRACT(YEAR FROM fa.last_update) FROM film_actor fa",
+        "SELECT extract(year from fa.last_update) FROM film_actor fa",
+        "SELECT TRIM(BOTH ' ' FROM t.name) FROM t",
+        "SELECT SUBSTRING(t.name FROM t.start) FROM t",
+        "SELECT * FROM a, b WHERE a.x IS DISTINCT FROM b.y",
+    ],
+)
+def test_a_query_keeps_columns_quoted_names_and_the_users_own_tables(sql):
+    assert db.rewrite(sql, "debussy") == sql
+
+
+def test_a_query_is_unchanged_without_a_user():
+    sql = "SELECT * FROM debussy_raw.film_actor"
+    assert db.rewrite(sql, None) == sql
+
+
+def test_the_reverse_etl_query_reads_the_users_schema(user_database):
+    warehouse.query(
+        sql="SELECT actor_id, count(*) AS films FROM debussy_raw.film_actor "
+        "GROUP BY actor_id",
+        destination_table="my-db.debussy_reverse_etl.films",
+        write_mode="append",
+    )
+    assert (
+        'INSERT INTO "debussy"."reverse_etl__films" SELECT * FROM (SELECT actor_id, '
+        'count(*) AS films FROM "debussy"."raw__film_actor" GROUP BY actor_id) '
+        "debussy_query"
+    ) in user_database.statements
+
+
+@pytest.mark.parametrize(
+    ("sql", "expected"),
+    [
+        (
+            "SELECT 'copied FROM debussy_raw.t' AS note FROM debussy_raw.t",
+            'SELECT \'copied FROM debussy_raw.t\' AS note FROM "debussy"."raw__t"',
+        ),
+        (
+            "SELECT 'it''s (' AS a FROM debussy_raw.t",
+            "SELECT 'it''s (' AS a FROM \"debussy\".\"raw__t\"",
+        ),
+        (
+            "SELECT EXTRACT(YEAR FROM ')' ) AS y FROM debussy_raw.t",
+            'SELECT EXTRACT(YEAR FROM \')\' ) AS y FROM "debussy"."raw__t"',
+        ),
+        (
+            "-- read FROM debussy_raw.old\nSELECT * FROM debussy_raw.t /* FROM x.y */",
+            '-- read FROM debussy_raw.old\nSELECT * FROM "debussy"."raw__t" /* FROM x.y */',
+        ),
+    ],
+)
+def test_strings_and_comments_are_never_rewritten(sql, expected):
+    assert db.rewrite(sql, "debussy") == expected
