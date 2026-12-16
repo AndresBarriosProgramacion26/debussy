@@ -5,7 +5,6 @@ import json
 import sqlite3
 from pathlib import Path
 
-import duckdb
 import pytest
 
 from debussy.cli import main
@@ -74,6 +73,7 @@ def test_plan_of_one_movement():
 
 
 def test_run_runs_every_movement(local_home):
+    duckdb = pytest.importorskip("duckdb")
     code, out = run_cli("run", SPLIT, *WINDOW, "--local")
     assert code == 0, out
     assert [line.split(":")[0] for line in out.splitlines()] == IDS
@@ -84,6 +84,7 @@ def test_run_runs_every_movement(local_home):
 
 
 def test_resume_picks_the_movement_of_the_summary(local_home):
+    pytest.importorskip("duckdb")
     code, out = run_cli("run", SPLIT, *WINDOW, "--local", "--movement", "actor")
     assert code == 0, out
     summary = next((local_home / "runs" / IDS[1]).glob("*.json"))
