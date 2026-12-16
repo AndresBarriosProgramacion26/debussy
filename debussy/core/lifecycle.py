@@ -8,6 +8,7 @@ orchestrator implements: ``debussy.begin`` (returns the run's dates as the
 task's result) and ``debussy.noop`` (does nothing; a join point).
 """
 
+import dataclasses
 import logging
 from typing import Protocol
 
@@ -35,15 +36,44 @@ def log_input(**kwargs):
 
 
 class StartMotif(MotifBase):
-    """Marks the start of a pipeline and logs its configuration."""
+    """Marks the start of a pipeline and logs its configuration.
+
+    In a pipeline built per movement (``pipeline.split_by_movement``), each
+    workflow logs the configuration with its own movement only.
+    """
+
+    _workflow_id: str | None = None
+
+    def build(self, workflow_dag, phrase_group):
+        """Note the workflow's id, then build the tasks."""
+        self._workflow_id = getattr(workflow_dag, "dag_id", None)
+        return super().build(workflow_dag, phrase_group)
 
     def tasks(self):
         return [
             TaskSpec(name="begin_dag", action=BEGIN, params={"phase": "dag"}),
             TaskSpec(
-                name="log_input", action=log_input, params={"config": self.config}
+                name="log_input",
+                action=log_input,
+                params={"config": self.logged_config()},
             ),
         ]
+
+    def logged_config(self):
+        """The configuration to log: one movement's in a workflow per movement."""
+        config = self.config
+        pipeline = getattr(config, "pipeline", None)
+        if not (pipeline and pipeline.split_by_movement and self._workflow_id):
+            return config
+        movement = self._workflow_id.removeprefix(f"{pipeline.id}.")
+        return dataclasses.replace(
+            config,
+            movements_parameters=[
+                parameters
+                for parameters in config.movements_parameters
+                if parameters.name == movement
+            ],
+        )
 
 
 class EndMotif(MotifBase):

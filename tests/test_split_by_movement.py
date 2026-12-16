@@ -109,3 +109,19 @@ def test_movement_needs_a_split_pipeline(capsys):
     code, _ = run_cli("plan", SINGLE, "--movement", "film_actor")
     assert code == 2
     assert "is one workflow" in capsys.readouterr().err
+
+
+def _logged_movements(plan):
+    (task,) = [task for task in plan.tasks.values() if task.spec.name == "log_input"]
+    return [
+        movement.name for movement in task.spec.params["config"].movements_parameters
+    ]
+
+
+def test_each_workflow_logs_only_its_movement():
+    from debussy.cli import build_plans
+
+    plans = build_plans(SPLIT, None)
+    assert [_logged_movements(plan) for plan in plans] == [["film_actor"], ["actor"]]
+    (single,) = build_plans(SINGLE, None)
+    assert _logged_movements(single) == ["film_actor"]
