@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "debussy"
-description = "Low-code framework to compose portable data pipelines (ingestion, transformation, reverse ETL) that run on Airflow or locally"
+description = "Low-code framework to compose portable data pipelines (ingestion, transformation, reverse ETL), independent of orchestrator, engine and cloud"
 authors = [{ name = "Lawrence Fernandes", email = "github@lawrencestfs.com" }]
 license = "Apache-2.0"
 license-files = ["LICENSE"]

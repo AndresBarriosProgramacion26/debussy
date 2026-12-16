@@ -7,7 +7,7 @@
 **Compose data pipelines like music: low-code, portable, production-ready.**
 
 An open-source framework to build data pipelines (ingestion, transformation, reverse ETL)<br/>
-from YAML or Python, and run them on Airflow or on your laptop.
+from YAML or Python, and run them on the orchestrator, engine and cloud of your choice.
 
 | | |
 | --- | --- |
