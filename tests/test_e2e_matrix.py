@@ -52,7 +52,15 @@ def test_a_filter_adds_the_ingestion_a_reverse_etl_reads():
     assert [case.id for case in chosen][0] == (
         "e2e_local_pandas_ingestion_sqlite_actian"
     )
-    assert len(chosen) == 5
+    assert len(chosen) == 8
+    # Each reverse ETL reads the ingestion of its own engine and orchestrator.
+    spark = matrix.select(
+        matrix.all_cases(),
+        matrix.parse_filter("warehouse=actian,orchestrator=airflow,engine=spark"),
+    )
+    assert {(case.engine, case.orchestrator) for case in spark} == {
+        ("spark", "airflow")
+    }
     only_sources = matrix.select(
         matrix.all_cases(), matrix.parse_filter("source=ingres,engine=spark+pandas")
     )
@@ -187,7 +195,7 @@ def test_every_case_runs_its_example(settings):
     assert pipeline["name"] == pipeline["pipeline"]["id"] == case.id
     assert pipeline["engine"] == example["engine"]
     (movement,) = pipeline["movements"]
-    assert "sqlite_sakila_e2e_pandas_local " in movement["reverse_etl_query"]
+    assert "sqlite_sakila_e2e_spark_airflow " in movement["reverse_etl_query"]
     assert f"{case.id}_films_per_actor" in movement["extraction_query_from_temp"]
     assert (
         movement["destination_uri"]

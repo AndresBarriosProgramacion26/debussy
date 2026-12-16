@@ -19,8 +19,9 @@ A case is one flow on one combination:
   so cases never overwrite each other's results.
 * ``reverse_etl``: warehouse -> storage -> SQLite, with the ``pandas`` or
   ``spark`` load engine, on either orchestrator. It reads the raw table of the
-  SQLite, pandas, local ingestion case of the same warehouse, which runs first
-  when selected (``--only`` adds it).
+  SQLite ingestion case of the same warehouse, engine and orchestrator, which
+  runs first (``--only`` adds it): a filter such as ``engine=spark`` runs no
+  case of another engine or orchestrator.
 
 Each case writes its pipeline YAML under ``<home>/pipelines/tests/e2e/<case>/``
 (the guide's Airflow loader reads it from there), runs it, then checks:
@@ -160,7 +161,7 @@ def dependency(case: Case) -> Case | None:
     """The ingestion a reverse ETL case reads from."""
     if case.flow != "reverse_etl":
         return None
-    return Case("ingestion", case.warehouse, "pandas", "local", "sqlite")
+    return Case("ingestion", case.warehouse, case.engine, case.orchestrator, "sqlite")
 
 
 def parse_filter(text: str | None) -> dict[str, set[str]]:
