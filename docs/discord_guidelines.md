@@ -39,8 +39,8 @@ We will warn you if your promotion becomes excessive or goes against the code of
 - `#general`: open forum for questions and collaboration. Having trouble getting started or using Debussy? Post here.
 - `#announcements`: releases and community news, posted by admins only.
 - `#news-and-events`: data news, articles, conferences and anything in the data world.
-- `#debussy`: technical discussion about Debussy 2.x, the core framework (the `debussy` repository): documentation, new integrations, engines and compositions, bugs and enhancements.
-- `#debussy-airflow`: technical discussion about the Debussy Airflow helpers (1.x line): hooks, operators and sensors.
+- `#debussy`: technical discussion about Debussy itself (the `debussy` repository): pipelines, engines, integrations, documentation, bugs and enhancements.
+- `#debussy-airflow`: technical discussion about the Debussy Airflow helpers for Debussy 1.x: hooks, operators and sensors.
 - `#tools-and-services`: promote products or services and propose partnerships with Debussy.
 
 ## Questions or comments
