@@ -3,7 +3,7 @@
 
 No release reads this pipeline type yet. These tests keep the schema a valid
 JSON Schema, check that the pipeline of the test resources and the sketch in the
-ADR follow it, and pin what it refuses.
+spec (docs/design/synthetic-data-generation.md) follow it, and pin what it refuses.
 """
 
 import copy
@@ -17,7 +17,7 @@ import yaml
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SCHEMA_FILE = REPO_ROOT / "docs/schemas/synthetic_to_rdbms.schema.json"
 PIPELINE_FILE = REPO_ROOT / "tests/resource/yaml/synthetic_to_rdbms/retail_oltp.yaml"
-ADR_FILE = next((REPO_ROOT / "docs/adr").glob("0035-*.md"))
+SPEC_FILE = REPO_ROOT / "docs/design/synthetic-data-generation.md"
 
 
 @pytest.fixture(scope="module")
@@ -41,9 +41,9 @@ def test_the_test_pipeline_follows_the_schema(validator, pipeline):
     assert _errors(validator, pipeline) == []
 
 
-def test_the_adr_sketch_follows_the_schema(validator):
-    blocks = re.findall(r"```yaml\n(.*?)```", ADR_FILE.read_text(), re.DOTALL)
-    assert blocks, "ADR-0035 has a YAML sketch"
+def test_the_spec_sketch_follows_the_schema(validator):
+    blocks = re.findall(r"```yaml\n(.*?)```", SPEC_FILE.read_text(), re.DOTALL)
+    assert blocks, "the spec has a YAML sketch"
     for block in blocks:
         assert _errors(validator, yaml.safe_load(block)) == []
 
@@ -84,7 +84,7 @@ def _unknown_generator(p):
 
 
 def _unknown_column_type(p):
-    _column(_movement(p, "orders"), "total")["type"] = "DECIMAL"
+    _column(_movement(p, "orders"), "total")["type"] = "INT64"  # a BigQuery name
 
 
 def _fraction_above_one(p):

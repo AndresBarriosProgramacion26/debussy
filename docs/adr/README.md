@@ -21,6 +21,7 @@ A record may also have a **Known gap** paragraph, when the code does not yet fol
 
 - A pull request that takes a decision of this kind adds a record, numbered after the last one, as `NNNN-short-title.md`, and adds it to the index below.
 - A **Proposed** record becomes **Accepted** by changing its Status line and adding the pull request to References; nothing else in it changes.
+- A record keeps only the decision. When building it needs a detailed spec (shapes, tables, commands, defaults), the spec goes to [`docs/design/`](../design/README.md) and the record links it; the pull request that ships the code moves the spec into the user documentation and deletes it.
 - A decision that differs from an existing record is a **new** record. The old one's Status becomes "Superseded by ADR-NNNN", with a link to the new record, its text stays as it was, and the new one says which record it supersedes.
 
 ## Template
@@ -81,3 +82,5 @@ A record may also have a **Known gap** paragraph, when the code does not yet fol
 | [0035](0035-synthetic-data-generation-writes-to-the-source-deterministic-per-data-interval.md) | Synthetic data generation writes to the source, deterministic per data interval | Proposed | 2026-12-17 |
 | [0036](0036-column-types-follow-iso-sql.md) | Column types follow ISO SQL; BigQuery names until 3.0 | Proposed | 2026-12-17 |
 | [0037](0037-a-database-registry-in-2-0.md) | A database registry in 2.0; new databases in 2.1 | Proposed | 2026-12-17 |
+| [0038](0038-the-cli-scaffolds-projects-and-pipelines-from-the-source.md) | The CLI scaffolds projects and pipelines from the source | Proposed | 2026-12-17 |
+| [0039](0039-warehouse-ingestion-replaces-bigquery-ingestion.md) | `warehouse_ingestion` replaces `bigquery_ingestion` | Proposed | 2026-12-17 |
