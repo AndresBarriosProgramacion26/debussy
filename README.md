@@ -26,10 +26,9 @@ from YAML or Python, and run them on the orchestrator, engine and cloud of your 
 
 Data teams rebuild the same plumbing for every pipeline, and tie it to one orchestrator, one engine and one cloud. Debussy turns short pipeline definitions into runnable workflows, with data architecture and software engineering best practices built in.
 
-- **Templates, not boilerplate.** Ready-to-use pipelines for data ingestion, data transformation and reverse ETL. A new table is a few lines of YAML; Python is there when you need it.
-- **Write once, run where your data is.** The same pipeline runs on Airflow or locally with `debussy run`. The cloud (Google Cloud, AWS, Azure or none) and the warehouse (BigQuery, Actian, DuckDB) come from one environment file, not from the pipeline.
-- **Architecture included.** Every environment follows the TRACER layers (Transient, Raw, Clean, Enhanced, Reverse ETL): full history in a raw vault, partitioned tables, credentials never in files.
-- **Install only what you use.** The core depends on no orchestrator, no processing or transformation engine and no provider: it implements a semantic model that makes data pipelines simpler to build. Each orchestrator, engine, cloud and database comes as an extra.
+- **Write once, run anywhere.** Ready-to-use templates for ingestion, transformation and reverse ETL: a new table is a few lines of YAML. The same pipeline runs on any supported orchestrator, engine and provider (cloud, warehouse, database).
+- **Data architecture built in.** The TRACER layers give every table a known origin and quality level. The raw vault keeps every load, so any table can be rebuilt, and reruns never duplicate data.
+- **Engineering built in.** Pipelines are validated before they run, on shared, tested code. Secrets stay out of your pipeline files, and you install only the extras you use.
 
 ### Why not just...?
 
