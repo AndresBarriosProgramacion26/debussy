@@ -34,11 +34,9 @@ We will warn you if your promotion becomes excessive or goes against the code of
 
 ## All channels
 
-- `#welcome`: the default Discord welcome channel.
 - `#introductions`: introduce yourself to the community.
-- `#general`: open forum for questions and collaboration. Having trouble getting started or using Debussy? Post here.
-- `#announcements`: releases and community news, posted by admins only.
-- `#debussy`: technical discussion about Debussy itself (the `debussy` repository): pipelines, engines, integrations, documentation, bugs and enhancements.
+- `#general`: open forum for questions, ideas and collaboration. Having trouble getting started or using Debussy? Post here.
+- `#announcements`: new releases and community news.
 - `#debussy-airflow`: technical discussion about the Debussy Airflow helpers for Debussy 1.x: hooks, operators and sensors.
 
 ## Questions or comments
