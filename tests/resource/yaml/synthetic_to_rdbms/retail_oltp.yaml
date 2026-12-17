@@ -19,11 +19,11 @@ movements:
     primary_key: [customer_id]
     volume: {initial: 50000, history: 730d, per_day: 120}
     columns:
-      - {name: customer_id, type: INT64, generator: {sequence: {}}}
-      - {name: name, type: STRING, generator: {faker: name}}
-      - {name: email, type: STRING, generator: {faker: email, unique: true}, null_fraction: 0.01}
+      - {name: customer_id, type: BIGINT, generator: {sequence: {}}}
+      - {name: name, type: VARCHAR, generator: {faker: name}}
+      - {name: email, type: VARCHAR, generator: {faker: email, unique: true}, null_fraction: 0.01}
       - name: segment
-        type: STRING
+        type: VARCHAR
         generator:
           choice: {values: [retail, smb, enterprise], weights: [0.80, 0.17, 0.03]}
       - {name: created_at, type: TIMESTAMP, generator: {created_at: {}}}
@@ -36,9 +36,9 @@ movements:
       - {columns: [parent_id], references: {movement: categories, columns: [category_id]}}
     volume: {initial: 40}
     columns:
-      - {name: category_id, type: INT64, generator: {sequence: {}}}
-      - {name: parent_id, type: INT64, generator: {reference: {}}, null_fraction: 0.25}
-      - {name: name, type: STRING, generator: {faker: {provider: word}}}
+      - {name: category_id, type: BIGINT, generator: {sequence: {}}}
+      - {name: parent_id, type: BIGINT, generator: {reference: {}}, null_fraction: 0.25}
+      - {name: name, type: VARCHAR, generator: {faker: {provider: word}}}
       - {name: created_at, type: TIMESTAMP, generator: {created_at: {}}}
       - {name: updated_at, type: TIMESTAMP, generator: {updated_at: {}}}
   - name: orders
@@ -49,16 +49,16 @@ movements:
       per_hour: {poisson: {lam: 800}}
       seasonality: {weekday: [1.0, 1.0, 1.0, 1.1, 1.3, 1.6, 0.7]}
     columns:
-      - {name: order_id, type: INT64, generator: {sequence: {}}}
-      - {name: customer_id, type: INT64, generator: {reference: {zipf: {a: 1.3}}}}
+      - {name: order_id, type: BIGINT, generator: {sequence: {}}}
+      - {name: customer_id, type: BIGINT, generator: {reference: {zipf: {a: 1.3}}}}
       - name: status
-        type: STRING
+        type: VARCHAR
         generator:
           choice:
             values: [created, paid, shipped, cancelled]
             weights: [0.1, 0.6, 0.25, 0.05]
       - name: total
-        type: NUMERIC
+        type: "DECIMAL(10, 2)"
         generator: {lognormal: {mean: 4.2, sigma: 0.8}, round: 2, min: 1}
       - {name: created_at, type: TIMESTAMP, generator: {created_at: {}}}
       - {name: updated_at, type: TIMESTAMP, generator: {updated_at: {}}}
@@ -76,9 +76,9 @@ movements:
         function: retail_demo.generators:payments
         params: {fraud_rate: 0.003}
     columns:
-      - {name: payment_id, type: INT64}
-      - {name: order_id, type: INT64}
-      - {name: amount, type: NUMERIC}
-      - {name: is_fraud, type: BOOL}
+      - {name: payment_id, type: BIGINT}
+      - {name: order_id, type: BIGINT}
+      - {name: amount, type: "DECIMAL(10, 2)"}
+      - {name: is_fraud, type: BOOLEAN}
       - {name: created_at, type: TIMESTAMP}
       - {name: updated_at, type: TIMESTAMP}

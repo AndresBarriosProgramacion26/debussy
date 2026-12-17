@@ -1,6 +1,6 @@
 # ADR-0033: Column types use the BigQuery Standard SQL names
 
-- **Status**: Proposed (records current behavior)
+- **Status**: Superseded by [ADR-0036](0036-column-types-follow-iso-sql.md)
 - **Date**: 2026-12-16 (behavior since [#76](https://github.com/debussy-labs/debussy/pull/76))
 
 **Context.** The table contract (`core/contracts/table.py`) describes columns with BigQuery Standard SQL types (`STRING`, `INT64`, `RECORD`...), modes (`NULLABLE`, `REQUIRED`, `REPEATED`) and `policy_tags`. The pandas engine and the DuckDB and Actian warehouses translate from these names. The contract was extracted from 1.x, which ran only on BigQuery.

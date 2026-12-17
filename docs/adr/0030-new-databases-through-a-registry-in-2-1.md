@@ -1,6 +1,6 @@
 # ADR-0030: New databases through a registry, in 2.1
 
-- **Status**: Proposed
+- **Status**: Superseded by [ADR-0037](0037-a-database-registry-in-2-0.md)
 - **Date**: 2026-12-10
 
 **Context.** Oracle, Db2, Actian Informix and Zen, and later NoSQL stores were requested. Today each database is wired in several places.

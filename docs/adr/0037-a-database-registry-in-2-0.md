@@ -1,0 +1,11 @@
+# ADR-0037: A database registry in 2.0; new databases in 2.1
+
+- **Status**: Proposed
+- **Date**: 2026-12-17
+- **Supersedes**: [ADR-0030](0030-new-databases-through-a-registry-in-2-1.md)
+
+**Context.** Each relational database (MySQL, PostgreSQL, SQL Server, SQLite, Ingres) is wired in about ten modules of `engine/`, `orchestrator/airflow/` and `pipeline/reverse_etl/`: aliases three times, upsert per dialect twice, JDBC, Airflow connection types, read-only statements, drivers. ISO column types ([ADR-0036](0036-column-types-follow-iso-sql.md)) and synthetic data ([ADR-0035](0035-synthetic-data-generation-writes-to-the-source-deterministic-per-data-interval.md)) need a type map per database, which has no single place to live.
+
+**Decision.** In 2.0, add the registry planned for 2.1 by [ADR-0030](0030-new-databases-through-a-registry-in-2-1.md), with the five current databases and no new one, on the model of the warehouses ([ADR-0012](0012-a-neutral-warehouse-contract.md)). The router is `debussy/provider/routing/database.py`; each provider package declares `DATABASES` (name -> module): `debussy/provider/database/<name>/` for MySQL, PostgreSQL, SQL Server and SQLite, `debussy/provider/platform/actian/` for Ingres. An entry holds aliases, drivers in fallback order ([ADR-0023](0023-database-drivers-with-an-ordered-fallback.md)), JDBC, Airflow connection type, read-only statement, upsert/merge and the ISO type map. Oracle, Db2, Actian Informix and Zen follow in 2.1, one pull request each.
+
+**Consequences.** No YAML or behavior changes; the end-to-end matrix checks it. `engine/` and `orchestrator/` stop naming databases, which closes the known gap of [ADR-0011](0011-core-names-no-provider-declarations-and-guard-tests.md). Adding a database is one entry plus tests. A product that is both a database and a warehouse declares both in one package and shares its type map. The introspection a database entry gains for [ADR-0038](0038-the-cli-scaffolds-projects-and-pipelines-from-the-source.md) (`tables`, `describe`, native-to-ISO map) is the same interface warehouses implement as sources ([ADR-0039](0039-warehouse-ingestion-replaces-bigquery-ingestion.md)). The entry's shape stays internal until a record makes it public.
