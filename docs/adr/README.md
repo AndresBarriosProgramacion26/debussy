@@ -78,3 +78,4 @@ A record may also have a **Known gap** paragraph, when the code does not yet fol
 | [0032](0032-environment-values-are-exported-as-debussy-variables.md) | Environment values are exported as `DEBUSSY__*` variables | Proposed | 2026-12-16 (behavior since #77) |
 | [0033](0033-column-types-use-the-bigquery-standard-sql-names.md) | Column types use the BigQuery Standard SQL names | Proposed | 2026-12-16 (behavior since #76) |
 | [0034](0034-play-is-the-models-public-verb-one-workflow-per-movement-on-request.md) | `play` is the model's public verb; one workflow per movement on request | Accepted | 2026-12-16 |
+| [0035](0035-synthetic-data-generation-writes-to-the-source-deterministic-per-data-interval.md) | Synthetic data generation writes to the source, deterministic per data interval | Proposed | 2026-12-17 |
