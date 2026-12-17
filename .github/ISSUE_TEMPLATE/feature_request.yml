@@ -5,9 +5,14 @@ body:
   - type: markdown
     attributes:
       value: >-
-        Thanks! Please check the [roadmap](https://github.com/debussy-labs/debussy/issues?q=is%3Aopen+label%3Afeature)
+        Thanks! Please check the [roadmap](https://github.com/orgs/debussy-labs/projects/1)
         and the [integrations page](https://github.com/debussy-labs/debussy/wiki/Integrations) first:
         it may be planned already.
+
+
+        **Title:** an imperative sentence with the outcome, for example *Add Snowflake as a warehouse*,
+        with a YAML key or pipeline type in backticks at the end when it helps: *(`mongodb_ingestion`)*.
+        No `2.x:` or type prefixes: maintainers set the labels and the milestone.
   - type: textarea
     id: problem
     attributes:
@@ -22,6 +27,20 @@ body:
       description: How it could work. A YAML sketch of the pipeline or environment helps.
     validations:
       required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: The part of Debussy it touches, from the inside out. Pick the closest.
+      options:
+        - Core
+        - Engines
+        - Pipeline types
+        - Providers (sources, warehouses, storage, clouds)
+        - Orchestrators
+        - CLI
+        - Docs
+        - CI and packaging
   - type: textarea
     id: alternatives
     attributes:

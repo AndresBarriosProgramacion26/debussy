@@ -140,7 +140,7 @@ The [User's Guide](https://github.com/debussy-labs/debussy/wiki/User's-Guide) co
 | **Sources** | MySQL, PostgreSQL, SQL Server, SQLite, Ingres / Actian, BigQuery | Oracle, Db2, Informix and more |
 | **Reverse ETL to** | MySQL, PostgreSQL, SQL Server, SQLite, Cloud Storage, S3, ADLS, Azure Blob Storage (Airflow), SFTP, a local path | |
 
-The [roadmap](https://github.com/debussy-labs/debussy/issues?q=is%3Aopen+label%3Afeature) and the [integrations page](https://github.com/debussy-labs/debussy/wiki/Integrations) have the details.
+The [roadmap](https://github.com/orgs/debussy-labs/projects/1) and the [integrations page](https://github.com/debussy-labs/debussy/wiki/Integrations) have the details.
 
 **Tested against real services:** BigQuery and Cloud Storage, the Actian warehouse, and MySQL, PostgreSQL and SQL Server as sources and as reverse ETL destinations. CI runs SQLite, DuckDB and local Spark end to end, locally and on Airflow, on every pull request. S3 and ADLS have run only against fake clients in CI, and Ingres not yet against a real instance ([#124](https://github.com/debussy-labs/debussy/issues/124)).
 
