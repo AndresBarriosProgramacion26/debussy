@@ -167,4 +167,4 @@ It counts the films per actor in DuckDB and writes the result to the table `film
 - **A cloud:** `debussy init` without `--set` asks for the platform and the warehouse; `debussy env create` creates the buckets and datasets.
 - **Airflow:** one `load_dags` file builds a DAG for every pipeline ([Deploying to Airflow](https://github.com/debussy-labs/debussy/wiki/User's-Guide#deploying-to-airflow)).
 - **More options:** [local runs](local.md) covers credentials, partial reprocessing (`--only`, `--from`, `--resume`) and what runs only on Airflow.
-- **Questions:** [Discord](https://discord.gg/FpNX79pY) or [GitHub issues](https://github.com/debussy-labs/debussy/issues).
+- **Questions:** [Discord](https://discord.gg/etUmCjHMSt) or [GitHub issues](https://github.com/debussy-labs/debussy/issues).

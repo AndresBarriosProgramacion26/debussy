@@ -7,7 +7,7 @@ Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md). To repor
 ## Before you start
 
 - **Bugs:** open a [GitHub issue](https://github.com/debussy-labs/debussy/issues) with the Debussy version, the orchestrator (Airflow or the `debussy` command), the pipeline YAML (without credentials) and the full error.
-- **Features:** open an issue first to discuss the use case and the proposal with the maintainers, then fork the project and open a pull request. You can also find us on [Discord](https://discord.gg/FpNX79pY).
+- **Features:** open an issue first to discuss the use case and the proposal with the maintainers, then fork the project and open a pull request. You can also find us on [Discord](https://discord.gg/etUmCjHMSt).
 
 ## Quick setup
 
