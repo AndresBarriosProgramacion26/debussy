@@ -18,8 +18,6 @@ The core Debussy team is currently based in Brazil, but the community is worldwi
 - Found a bug or want a feature? Open a [GitHub issue](https://github.com/debussy-labs/debussy/issues) so it can be tracked.
 - Use `#general` on Discord for quick questions and conversation. See [All channels](#all-channels) for where each topic belongs.
 
-Debussy 2.x lives in a single repository, [debussy-labs/debussy](https://github.com/debussy-labs/debussy). The Airflow helpers of the 1.x line live in [debussy-labs/debussy_airflow](https://github.com/debussy-labs/debussy_airflow).
-
 ## Promoting products or services
 
 Debussy is one piece of the data practitioner's puzzle, and we are happy to hear about other tools. If you share a tool or service you are associated with, please:
@@ -37,7 +35,6 @@ We will warn you if your promotion becomes excessive or goes against the code of
 - `#welcome`: the default welcome channel. Say hello and introduce yourself to the community.
 - `#general`: open forum for questions, ideas and collaboration. Having trouble getting started or using Debussy? Post here.
 - `#announcements`: new releases and community news.
-- `#debussy-airflow`: technical discussion about the Debussy Airflow helpers for Debussy 1.x: hooks, operators and sensors.
 
 ## Questions or comments
 
