@@ -24,7 +24,7 @@ Debussy 2.x lives in a single repository, [debussy-labs/debussy](https://github.
 
 Debussy is one piece of the data practitioner's puzzle, and we are happy to hear about other tools. If you share a tool or service you are associated with, please:
 
-1. Promote it only in `#tools-and-services`, or when you introduce yourself in `#introductions`.
+1. Share it only when it is relevant, or when you introduce yourself in `#introductions`.
 2. Post about it once. Beyond answering questions about it, repeated posts may be seen as excessive and receive a warning.
 3. Mention it when someone asks for it, or when it is a natural part of a solution.
 4. Never cold DM members to promote a product. Valid soliciting complaints lead to removal from the community.
@@ -38,10 +38,8 @@ We will warn you if your promotion becomes excessive or goes against the code of
 - `#introductions`: introduce yourself to the community.
 - `#general`: open forum for questions and collaboration. Having trouble getting started or using Debussy? Post here.
 - `#announcements`: releases and community news, posted by admins only.
-- `#news-and-events`: data news, articles, conferences and anything in the data world.
 - `#debussy`: technical discussion about Debussy itself (the `debussy` repository): pipelines, engines, integrations, documentation, bugs and enhancements.
 - `#debussy-airflow`: technical discussion about the Debussy Airflow helpers for Debussy 1.x: hooks, operators and sensors.
-- `#tools-and-services`: promote products or services and propose partnerships with Debussy.
 
 ## Questions or comments
 
