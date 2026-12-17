@@ -1,6 +1,6 @@
 # Architecture
 
-How Debussy is organized and how a pipeline is built and run, in six diagrams. Each section links the [Architecture Decision Records](adr/README.md) that explain why. The diagrams describe Debussy at the version of this file: a pull request that changes what they show updates them too.
+How Debussy is organized and how a pipeline is built and run, in ten diagrams. Each section links the [Architecture Decision Records](adr/README.md) that explain why. The diagrams describe Debussy at the version of this file: a pull request that changes what they show updates them too.
 
 For a shorter overview, see the [README](../README.md#how-it-works); for where to add a new provider, engine or pipeline type, see the wiki's [Contributing Guide](https://github.com/debussy-labs/debussy/wiki/Contributing-Guide).
 
@@ -12,6 +12,9 @@ Contents:
 4. [Running a pipeline locally](#4-running-a-pipeline-locally)
 5. [Building a pipeline on Airflow](#5-building-a-pipeline-on-airflow)
 6. [Provider registry](#6-provider-registry)
+7. [A data ingestion movement](#7-a-data-ingestion-movement)
+8. [A reverse ETL movement](#8-a-reverse-etl-movement)
+9. [A task in a local run](#9-a-task-in-a-local-run)
 
 ## 1. Packages and dependencies
 
@@ -298,6 +301,28 @@ sequenceDiagram
 
 When an action is a Python callable instead of a name, `build_task` wraps it in a `PythonOperator`. [ADR-0009](adr/0009-provider-operators-first-on-airflow-framework-code-as-fallback.md) explains when the fallback operator is used.
 
+### Which operator a task gets
+
+`build_task` turns each `TaskSpec` into one operator. A callable becomes a `PythonOperator`; a named action gets the operator its factory builds: the provider's own operator when the provider package is installed, else `DebussyActionOperator`, which runs the action's local implementation inside the task ([ADR-0009](adr/0009-provider-operators-first-on-airflow-framework-code-as-fallback.md)).
+
+```mermaid
+flowchart TD
+  start(["TaskSpec"]) --> caps{"Capabilities the task requires<br/>available on Airflow?"}
+  caps -- no --> err(["DAG fails to build,<br/>naming the task"])
+  caps -- yes --> kind{"action"}
+  kind -- "a Python callable" --> py["PythonOperator<br/>templated params rendered by Airflow"]
+  kind -- "a named action" --> reg["Airflow ActionRegistry:<br/>operator factory of the action"]
+  reg --> cloud{"Cloud action, provider package installed<br/>and DEBUSSY__AIRFLOW__USE_PROVIDER_OPERATORS<br/>not false?"}
+  cloud -- yes --> prov["Provider operator<br/>(BigQuery, Dataproc, GCS, S3...)"]
+  cloud -- no --> fb["DebussyActionOperator<br/>runs the local implementation in the task<br/>(warning: no deferrable mode, job links, OpenLineage)"]
+  reg -. "neutral actions<br/>(rdbms.*, credentials.*, storage.to_rdbms)" .-> own["Debussy's own operator"]
+  py --> opts
+  prov --> opts
+  fb --> opts
+  own --> opts
+  opts["doc_md, retries<br/>always_run: trigger_rule all_done"] --> done(["Operator in the DAG"])
+```
+
 ## 6. Provider registry
 
 Each provider declares what it offers, and consumers read the merged declarations, so adding a provider does not touch core ([ADR-0011](adr/0011-core-names-no-provider-declarations-and-guard-tests.md)).
@@ -324,3 +349,85 @@ flowchart LR
 ```
 
 The box lists the main declarations read through `declared()` on 2.0.0rc2; the full list, with what each one means, belongs in the wiki's "Where to add things". `AIRFLOW` points at the package's Airflow module, which the Airflow orchestrator imports only when it builds DAGs.
+
+## 7. A data ingestion movement
+
+Each movement of an `rdbms_ingestion` pipeline runs these steps; movements are independent, so a failure in one leaves the others as they were. The engine decides how the source reaches the raw vault: pandas inside the task, or a Spark job on the environment's runner. Spark needs the source's credentials outside Debussy's process, so they are staged in the staging bucket for the job and deleted whatever the outcome ([ADR-0016](adr/0016-secrets-never-in-files-credentials-staged-per-run.md), [ADR-0017](adr/0017-spark-as-an-engine-with-pluggable-runners.md)).
+
+```mermaid
+flowchart TD
+  begin(["Start of the movement<br/><small>begin_dag, log_input</small>"]) --> create["create_empty_table<br/>warehouse.create_table"]
+  create --> update["update_table_resources<br/>warehouse.update_table"]
+  update --> engine{"engine"}
+  engine -- "pandas (default)" --> pandas["rdbms_to_raw_vault<br/>rdbms.to_storage<br/>read-only session, Parquet + _hash_key"]
+  engine -- spark --> stage["stage_credentials<br/>credentials.stage"]
+  stage --> runtime{"runner has a runtime?<br/>(dataproc cluster)"}
+  runtime -- yes --> startspark["start_spark<br/>spark.start"]
+  runtime -- "no (dataproc_serverless, local)" --> submit
+  startspark --> submit["jdbc_to_raw_vault<br/>spark.submit<br/>JDBC read, Parquet + _hash_key"]
+  submit --> stopq{"runtime started?"}
+  stopq -- yes --> stopspark["stop_spark<br/>spark.stop (always runs)"]
+  stopq -- no --> delete
+  stopspark --> delete["delete_credentials<br/>credentials.delete (always runs)"]
+  pandas --> load
+  delete --> ok{"extraction succeeded?"}
+  ok -- yes --> load["load_raw_vault_to_raw_table<br/>warehouse.load<br/>replaces the window's partition"]
+  ok -- no --> failed(["movement failed:<br/>nothing loaded, credentials gone"])
+  load --> finish(["End of the movement<br/><small>EndMotif</small>"])
+```
+
+## 8. A reverse ETL movement
+
+A reverse ETL movement builds its result in the warehouse, exports it to storage, and delivers it to a database or to another storage. Rerunning a logical date replaces that date's partition in the reverse ETL table; a database destination is upserted by its primary key ([ADR-0022](adr/0022-backend-neutral-reverse-etl-idempotent-per-run-date.md)). With the Spark load, the rows go to a staging table first and are merged in one transaction, so a failed run leaves the destination as it was.
+
+```mermaid
+flowchart TD
+  begin(["Start of the movement<br/><small>begin_dag, log_input</small>"]) --> q1["query_to_reverse_etl_table<br/>warehouse.query<br/>replaces the date's partition"]
+  q1 --> q2["reverse_etl_table_to_temp_table<br/>warehouse.query"]
+  q2 --> export["export_temp_table_to_storage<br/>warehouse.extract<br/>Parquet or CSV, one or many files"]
+  export --> dest{"destination"}
+  dest -- "storage (gcs, s3, adls, sftp, local)" --> copy["storage_to_&lt;destination&gt;<br/>storage.to_storage"]
+  dest -- database --> engine{"engine"}
+  engine -- "pandas (default)" --> batches["storage_to_rdbms<br/>storage.to_rdbms<br/>upsert and commit per batch_size rows"]
+  engine -- spark --> stage["stage_credentials<br/>credentials.stage"]
+  stage --> files["files_to_staging<br/>spark.submit<br/>JDBC into &lt;table&gt;__dby_&lt;id&gt;"]
+  files --> merge["merge_staging<br/>rdbms.merge<br/>one transaction, by primary key"]
+  merge --> drop["drop_staging<br/>rdbms.drop_table (always runs)"]
+  drop --> delete["delete_credentials<br/>credentials.delete (always runs)"]
+  copy --> finish(["End of the movement<br/><small>EndMotif</small>"])
+  batches --> finish
+  delete --> finish
+```
+
+With the pandas load, a run that fails halfway keeps the batches it committed, and a rerun upserts them again. A destination without a primary key gets plain inserts, so a rerun duplicates its rows. Give it one.
+
+## 9. A task in a local run
+
+`debussy run` runs the plan's tasks in topological order (`debussy/orchestrator/local/runner.py`). After the first failure no other task starts, except the `always_run` ones (cleanup). The run summary records each task's state, and `--resume` reads it back.
+
+```mermaid
+stateDiagram-v2
+  direction LR
+  [*] --> Selected
+  [*] --> skipped : not selected by --only or --from
+  [*] --> kept : --resume, not selected<br/>(earlier state and result kept)
+
+  state Selected {
+    [*] --> Waiting
+    Waiting --> upstream_failed : an upstream task did not succeed
+    Waiting --> not_run : the run already failed elsewhere
+    Waiting --> Running : upstream done, or always_run
+    Running --> Running : failed, attempt < 1 + retries<br/>(wait --retry-delay)
+    Running --> success
+    Running --> failed : last attempt failed
+  }
+
+  success --> [*]
+  failed --> [*]
+  upstream_failed --> [*]
+  not_run --> [*]
+  skipped --> [*]
+  kept --> [*]
+```
+
+Only `success` and `skipped` let downstream tasks run, and the run succeeds when every task ends in one of them. `--resume` without `--only` or `--from` selects the tasks that did not succeed. Their downstream tasks then see the earlier results through `ti.xcom_pull` and `task_result`.
