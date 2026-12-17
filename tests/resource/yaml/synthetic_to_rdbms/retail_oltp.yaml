@@ -1,0 +1,84 @@
+# The synthetic_to_rdbms pipeline of ADR-0035 (Proposed), checked against
+# docs/schemas/synthetic_to_rdbms.schema.json. No release reads it yet: it is a
+# test resource, not an example, so the example snapshots skip it.
+composition_type: synthetic_to_rdbms
+name: retail_oltp
+target:
+  type: mysql
+  name: retail
+  connection: env:RETAIL_OLTP_WRITE
+generator:
+  seed: 20261216
+  locale: en_US
+pipeline:
+  id: retail_oltp
+  schedule: "@hourly"
+  start_date: {year: 2026, month: 1, day: 1}
+movements:
+  - name: customers
+    primary_key: [customer_id]
+    volume: {initial: 50000, history: 730d, per_day: 120}
+    columns:
+      - {name: customer_id, type: INT64, generator: {sequence: {}}}
+      - {name: name, type: STRING, generator: {faker: name}}
+      - {name: email, type: STRING, generator: {faker: email, unique: true}, null_fraction: 0.01}
+      - name: segment
+        type: STRING
+        generator:
+          choice: {values: [retail, smb, enterprise], weights: [0.80, 0.17, 0.03]}
+      - {name: created_at, type: TIMESTAMP, generator: {created_at: {}}}
+      - {name: updated_at, type: TIMESTAMP, generator: {updated_at: {}}}
+      - {name: deleted_at, type: TIMESTAMP, generator: {constant: null}}
+    soft_deletes: {fraction_per_window: 0.001, column: deleted_at}
+  - name: categories
+    primary_key: [category_id]
+    foreign_keys:
+      - {columns: [parent_id], references: {movement: categories, columns: [category_id]}}
+    volume: {initial: 40}
+    columns:
+      - {name: category_id, type: INT64, generator: {sequence: {}}}
+      - {name: parent_id, type: INT64, generator: {reference: {}}, null_fraction: 0.25}
+      - {name: name, type: STRING, generator: {faker: {provider: word}}}
+      - {name: created_at, type: TIMESTAMP, generator: {created_at: {}}}
+      - {name: updated_at, type: TIMESTAMP, generator: {updated_at: {}}}
+  - name: orders
+    primary_key: [order_id]
+    foreign_keys:
+      - {columns: [customer_id], references: {movement: customers, columns: [customer_id]}}
+    volume:
+      per_hour: {poisson: {lam: 800}}
+      seasonality: {weekday: [1.0, 1.0, 1.0, 1.1, 1.3, 1.6, 0.7]}
+    columns:
+      - {name: order_id, type: INT64, generator: {sequence: {}}}
+      - {name: customer_id, type: INT64, generator: {reference: {zipf: {a: 1.3}}}}
+      - name: status
+        type: STRING
+        generator:
+          choice:
+            values: [created, paid, shipped, cancelled]
+            weights: [0.1, 0.6, 0.25, 0.05]
+      - name: total
+        type: NUMERIC
+        generator: {lognormal: {mean: 4.2, sigma: 0.8}, round: 2, min: 1}
+      - {name: created_at, type: TIMESTAMP, generator: {created_at: {}}}
+      - {name: updated_at, type: TIMESTAMP, generator: {updated_at: {}}}
+    updates:
+      fraction_per_window: 0.02
+      columns:
+        status: {transitions: {created: [paid, cancelled], paid: [shipped]}}
+  - name: payments
+    primary_key: [payment_id]
+    foreign_keys:
+      - {columns: [order_id], references: {movement: orders, columns: [order_id]}}
+    volume: {per_hour: 760}
+    generator:
+      callable:
+        function: retail_demo.generators:payments
+        params: {fraud_rate: 0.003}
+    columns:
+      - {name: payment_id, type: INT64}
+      - {name: order_id, type: INT64}
+      - {name: amount, type: NUMERIC}
+      - {name: is_fraud, type: BOOL}
+      - {name: created_at, type: TIMESTAMP}
+      - {name: updated_at, type: TIMESTAMP}
