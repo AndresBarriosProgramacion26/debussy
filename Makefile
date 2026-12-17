@@ -28,11 +28,11 @@ ty:
 install:
 	uv pip install -e ".[nocloud]" --group dev
 
-# What the "Lint" and "Test" CI jobs run, in an active virtual environment. Run it
+# What the "Lint" and "Test" CI jobs run, with the coverage, in an active virtual environment. Run it
 # before pushing. CI also runs the suite without Airflow, from uv.lock and end to
 # end: docs/testing.md lists every job.
 check:
 	uv lock --check
 	ruff check .
 	ruff format --check .
-	pytest -q
+	pytest -q --cov --cov-report=term:skip-covered

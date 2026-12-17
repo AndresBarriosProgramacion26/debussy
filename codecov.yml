@@ -1,0 +1,15 @@
+# Codecov: the coverage of the "Test from uv.lock (Python 3.14)" job in ci.yml.
+# Informational only: the project and patch checks report the numbers on each
+# pull request but never fail it.
+coverage:
+  status:
+    project:
+      default:
+        informational: true
+    patch:
+      default:
+        informational: true
+
+comment:
+  layout: "condensed_header, diff, files"
+  require_changes: true

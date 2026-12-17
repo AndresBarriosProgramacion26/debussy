@@ -17,7 +17,7 @@ cd debussy
 uv venv --python 3.14 .venv
 source .venv/bin/activate
 uv pip install -e ".[gcp,nocloud]" --group dev
-make check    # uv lock --check, ruff check, ruff format --check, pytest
+make check    # uv lock --check, ruff check, ruff format --check, pytest with coverage
 ```
 
 This one environment runs the test suite. To try a branch by hand, use one virtual environment per orchestrator instead: one for the `debussy` command (for example `.venvs/debussy`, with the extras of your platform) and one for Airflow (`.venvs/debussy-airflow`, with the `airflow-*` extra). Airflow brings many dependencies and pins some of them, so keeping it apart means a local run sees the same packages as a user without Airflow. [docs/testing.md](docs/testing.md#22-for-each-branch) has the commands.

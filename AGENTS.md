@@ -18,7 +18,7 @@ Debussy is a Python framework that builds data pipelines (ingestion, transformat
 ```bash
 uv venv --python 3.14 .venv && source .venv/bin/activate
 uv pip install -e ".[nocloud]" --group dev    # or: make install
-make check                                      # uv lock --check, ruff check, ruff format --check, pytest
+make check                                      # uv lock --check, ruff check, ruff format --check, pytest --cov
 ```
 
 Run one test file while you work (`pytest tests/test_cli.py -q`), then `make check` before you push. Tests never reach a cloud or a database server: fake the client, or use SQLite and DuckDB.

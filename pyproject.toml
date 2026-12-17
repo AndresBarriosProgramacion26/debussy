@@ -144,7 +144,13 @@ airflow-sftp = [
 # Keep the ruff pin in sync with RUFF_VERSION in .github/workflows/ci.yml and
 # with .pre-commit-config.yaml, so local runs match CI.
 [dependency-groups]
-dev = ["pytest", "ruff==0.17.6", "ty"]
+dev = ["pytest", "pytest-cov", "ruff==0.17.6", "ty"]
+
+[tool.coverage.run]
+source = ["debussy"]
+
+[tool.coverage.report]
+skip_empty = true
 
 [tool.setuptools.dynamic]
 version = { attr = "debussy.__version__" }

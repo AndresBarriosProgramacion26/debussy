@@ -10,7 +10,7 @@ Every pull request runs `.github/workflows/ci.yml`. Its jobs are:
 | --- | --- |
 | Lint | `ruff check` and `ruff format --check` (rules in `pyproject.toml`, including the `D`, `S` and `PT` rules), and `uv lock --check` (`uv.lock` matches `pyproject.toml`) |
 | Test (Python 3.11 to 3.14, Airflow 3.4) | The whole test suite, with the newest dependencies the pins allow |
-| Test from uv.lock | The test suite with the locked dependencies (`uv sync --locked`) |
+| Test from uv.lock | The test suite with the locked dependencies (`uv sync --locked`); on Python 3.14 it measures the coverage and uploads it to [Codecov](https://app.codecov.io/gh/debussy-labs/debussy), which reports it on each pull request without failing it |
 | Core without Airflow | The core and the local orchestrator import and run without Airflow installed |
 | Minimal install | `debussy[nocloud]` alone, with no cloud SDK and no Airflow: `debussy validate` and `debussy run` of the no-cloud examples |
 | No cloud, end to end (3 shards) | The SQLite and DuckDB cases of the end-to-end script (section 5), locally and on Airflow, with pandas and Spark |
@@ -31,6 +31,8 @@ uv pip install -e ".[nocloud]" --group dev
 ruff check . && ruff format --check .
 pytest -q
 ```
+
+`make check` runs the same checks, with the coverage of the tests you have the extras for (`pytest --cov`).
 
 `make install` runs the same install. Install the extras of what you change too, such as `airflow-gcp`, `spark` or `aws`: tests of a missing extra are skipped. The snapshots of the example DAGs (`tests/characterization`) and the `debussy migrate` golden files (`tests/migrate`) are regenerated with `DEBUSSY_UPDATE_SNAPSHOTS=1 pytest tests/characterization tests/migrate`; review their diff before committing it.
 
