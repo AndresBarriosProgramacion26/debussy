@@ -81,10 +81,18 @@ jobs:
   # and the highest Python the package supports. The spark extra is left out
   # (its tests need Maven, like the job above) and so is airflow-mysql, whose
   # mysqlclient is built against the MySQL client headers.
+  #
+  # On Python 3.14, the job with every extra measures the coverage and uploads it
+  # to Codecov (codecov.yml: informational only, it never fails a pull request).
+  # The upload authenticates with OIDC, so the repository keeps no token; pull
+  # requests from forks upload without one. A failed upload does not fail CI.
   test-locked:
     name: Test from uv.lock (Python ${{ matrix.python-version }})
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
     strategy:
       fail-fast: false
       matrix:
@@ -106,7 +114,16 @@ jobs:
         env:
           AIRFLOW_HOME: ${{ runner.temp }}/airflow
           AIRFLOW__CORE__LOAD_EXAMPLES: "False"
-        run: uv run --no-sync pytest -v
+          COVERAGE: ${{ matrix.python-version == '3.14' && '--cov --cov-report=xml' || '' }}
+        run: uv run --no-sync pytest -v $COVERAGE
+
+      - name: Upload coverage to Codecov
+        if: matrix.python-version == '3.14' && github.actor != 'dependabot[bot]'
+        uses: codecov/codecov-action@v7
+        with:
+          files: coverage.xml
+          use_oidc: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork) }}
+          fail_ci_if_error: false
 
   core-without-airflow:
     name: Core without Airflow
