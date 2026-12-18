@@ -42,7 +42,7 @@ body:
       options:
         - Core
         - Engines
-        - Pipeline types
+        - Pipelines
         - Providers (sources, warehouses, storage, clouds)
         - Orchestrators
         - CLI
