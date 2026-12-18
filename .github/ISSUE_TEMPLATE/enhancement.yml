@@ -1,0 +1,41 @@
+name: Enhancement or task
+description: Work inside Debussy that changes no feature, such as a refactor, tests, CI, packaging or docs.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        **Title:** an imperative sentence with the outcome, for example *Remove global state from building a pipeline*.
+        No prefixes: maintainers set the labels and the milestone.
+        A new user-facing capability is a feature request instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What and why
+      description: What should change, and what it makes better (a bug risk, a rule it breaks, code it simplifies).
+    validations:
+      required: true
+  - type: textarea
+    id: where
+    attributes:
+      label: Where
+      description: The modules, files or docs involved, and the ADR or issue it relates to, if any.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: The part of Debussy it touches, from the inside out. Pick the closest.
+      options:
+        - Core
+        - Engines
+        - Pipelines
+        - Providers (sources, warehouses, storage, clouds)
+        - Orchestrators
+        - CLI
+        - Docs
+        - CI and packaging
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: How a reviewer can tell it is finished (tests, a guard test, a doc updated).
