@@ -112,6 +112,8 @@ jobs:
     permissions:
       contents: read
     steps:
+      - uses: actions/checkout@v7
+
       - name: Post the release to the Discord announcements channel
         env:
           GH_TOKEN: ${{ github.token }}
@@ -124,17 +126,29 @@ jobs:
           fi
           version="${TAG#v}"
           url="https://github.com/${GITHUB_REPOSITORY}/releases/tag/${TAG}"
-          body="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body)"
-          # Keep the first changes as "⦁ title" lines (drop "by @user in <url>"),
-          # then say how many more there are. Discord allows 2000 characters.
-          changes="$(printf '%s\n' "$body" | grep '^\* ' | sed -E 's/^\* //; s/ by @[^ ]+ in https:[^ ]+$//; s/^/⦁ /')"
-          total="$(printf '%s\n' "$changes" | grep -c . || true)"
-          notes="$(printf '%s\n' "$changes" | head -n 8)"
-          if [ "$total" -gt 8 ]; then
-            notes="$(printf '%s\n…and %s more changes.' "$notes" "$((total - 8))")"
+          file="docs/announcements/${TAG}.md"
+          if [ -f "$file" ]; then
+            # A hand-written announcement, used as is.
+            message="$(cat "$file")"
+          else
+            # No hand-written file: a short list of the release's changes.
+            body="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body)"
+            # Keep the first changes as "⦁ title" lines (drop "by @user in <url>"),
+            # then say how many more there are.
+            changes="$(printf '%s\n' "$body" | grep '^\* ' | sed -E 's/^\* //; s/ by @[^ ]+ in https:[^ ]+$//; s/^/⦁ /')"
+            total="$(printf '%s\n' "$changes" | grep -c . || true)"
+            notes="$(printf '%s\n' "$changes" | head -n 8)"
+            if [ "$total" -gt 8 ]; then
+              notes="$(printf '%s\n…and %s more changes.' "$notes" "$((total - 8))")"
+            fi
+            message="$(printf '📢 Debussy %s is out! 🎶\n\n%s\n\n📦 `pip install debussy==%s`\n📝 Full notes: %s' \
+              "$version" "$notes" "$version" "$url")"
           fi
-          message="$(printf '📢 Debussy %s is out! 🎶\n\n%s\n\n📦 `pip install debussy==%s`\n📝 Full notes: %s' \
-            "$version" "$notes" "$version" "$url")"
+          # Discord messages are limited to 2000 characters.
+          if [ "${#message}" -gt 2000 ]; then
+            echo "The announcement has ${#message} characters; truncating to 2000."
+            message="${message:0:1990}…"
+          fi
           jq -n --arg content "$message" '{content: $content, allowed_mentions: {parse: []}}' \
             | curl --fail --silent --show-error -X POST \
                 -H "Content-Type: application/json" --data @- "$DISCORD_WEBHOOK"
