@@ -4,13 +4,12 @@ A motif builds a group of tasks inside a phrase.
 """
 
 from abc import ABC
-from collections.abc import Callable
 from typing import Protocol, TypeVar
 
 import inject
 
 from debussy.core.config.composition import ConfigComposition
-from debussy.core.contracts.workflow import PMotifGroup, PWorkflowDag, PWorkflowService
+from debussy.core.contracts.workflow import PMotifGroup, PWorkflowService
 
 ConfigCompositionType = TypeVar("ConfigCompositionType", bound=ConfigComposition)
 
@@ -79,18 +78,6 @@ class MotifBase(PMotif, ABC):
         The two names do the same; ``build`` has the code.
         """
         return self.build(*args, **kwargs)
-
-    def _build(
-        self,
-        workflow_dag,
-        phrase_group,
-        task_builder: Callable[[PWorkflowDag, PMotifGroup], None],
-    ):
-        motif_group = self.workflow_service.motif_group(
-            group_id=self.name, workflow_dag=workflow_dag, phrase_group=phrase_group
-        )
-        task_builder(workflow_dag, motif_group)
-        return motif_group
 
     def build(self, workflow_dag, phrase_group) -> PMotifGroup:
         """Build the tasks of ``tasks()`` in ``phrase_group``.
