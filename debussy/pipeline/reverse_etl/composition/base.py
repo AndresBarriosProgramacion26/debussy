@@ -20,7 +20,7 @@ class ReverseEtlBase(CompositionBase):
     def data_warehouse_raw_to_reverse_etl_phrase(
         self, partition_type, partition_field, connection_id
     ) -> DataWarehouseToReverseEtlPhrase:
-        """Build the query that replaces the run date’s partition."""
+        """Build the query that replaces the run date's partition."""
         time_partitioning = TimePartitioning(type=partition_type, field=partition_field)
 
         query_motif = WarehouseQueryMotif(
