@@ -124,9 +124,15 @@ jobs:
           fi
           version="${TAG#v}"
           url="https://github.com/${GITHUB_REPOSITORY}/releases/tag/${TAG}"
-          notes="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body)"
-          # Discord messages are limited to 2000 characters.
-          notes="${notes:0:1200}"
+          body="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body)"
+          # Keep the first changes as "⦁ title" lines (drop "by @user in <url>"),
+          # then say how many more there are. Discord allows 2000 characters.
+          changes="$(printf '%s\n' "$body" | grep '^\* ' | sed -E 's/^\* //; s/ by @[^ ]+ in https:[^ ]+$//; s/^/⦁ /')"
+          total="$(printf '%s\n' "$changes" | grep -c . || true)"
+          notes="$(printf '%s\n' "$changes" | head -n 8)"
+          if [ "$total" -gt 8 ]; then
+            notes="$(printf '%s\n…and %s more changes.' "$notes" "$((total - 8))")"
+          fi
           message="$(printf '📢 Debussy %s is out! 🎶\n\n%s\n\n📦 `pip install debussy==%s`\n📝 Full notes: %s' \
             "$version" "$notes" "$version" "$url")"
           jq -n --arg content "$message" '{content: $content, allowed_mentions: {parse: []}}' \
