@@ -5,6 +5,10 @@ body:
   - type: markdown
     attributes:
       value: >-
+        **Title:** what goes wrong and when, for example *Reverse ETL to SQL Server fails when the table has no primary key*.
+        No prefixes: maintainers set the labels and the milestone.
+
+
         Never paste credentials, environment files with real values, connection strings or customer data.
         Use placeholders such as `my-gcp-project`. Security problems go through the security policy instead.
   - type: textarea
@@ -30,6 +34,20 @@ body:
       label: Error and logs
       description: The full error and traceback, from the terminal, the run summary or the Airflow task log.
       render: text
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: The part of Debussy it touches, from the inside out. Pick the closest.
+      options:
+        - Core
+        - Engines
+        - Pipelines
+        - Providers (sources, warehouses, storage, clouds)
+        - Orchestrators
+        - CLI
+        - Docs
+        - CI and packaging
   - type: input
     id: version
     attributes:

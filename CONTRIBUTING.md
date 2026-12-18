@@ -8,6 +8,8 @@ Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md). To repor
 
 - **Bugs:** open a [GitHub issue](https://github.com/debussy-labs/debussy/issues) with the Debussy version, the orchestrator (Airflow or the `debussy` command), the pipeline YAML (without credentials) and the full error.
 - **Features:** open an issue first to discuss the use case and the proposal with the maintainers, then fork the project and open a pull request. You can also find us on [Discord](https://discord.gg/etUmCjHMSt).
+- **Refactors, tests, CI and docs work:** the "Enhancement or task" form.
+- **Titles:** a bug says what goes wrong and when (*Reverse ETL to SQL Server fails when the table has no primary key*); anything else is an imperative sentence with the outcome (*Add Snowflake as a warehouse*), with a YAML key or pipeline type in backticks at the end when it helps. No `2.x:` or type prefixes: maintainers set the labels, the milestone and the [roadmap](https://github.com/orgs/debussy-labs/projects/1) fields.
 
 ## Quick setup
 
