@@ -33,11 +33,6 @@ class PWorkflowDag(Protocol):
     pass
 
 
-class PConfigComposition(Protocol):
-    def load_from_file(cls, composition_config_file_path, env_file_path):
-        pass
-
-
 class PWorkflowService(Protocol):
     def motif_group(self, group_id, workflow_dag, phrase_group) -> PMotifGroup:
         pass

@@ -135,6 +135,10 @@ Each item has its migration step. The [migration guide](https://github.com/debus
 - The dbt paths of the `sakila_transformation` example.
 - The Dataproc cluster's `temp_bucket` is the staging bucket's name: a `gs://bucket/prefix` value made cluster creation fail.
 
+### Removed
+
+- Dropped unused motif, workflow protocol and ingestion branching scaffolding. Generated DAGs are unchanged.
+
 ## [1.2.0]
 
 ### Added

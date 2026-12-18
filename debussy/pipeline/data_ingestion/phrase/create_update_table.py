@@ -11,31 +11,20 @@ class CreateOrUpdateRawTablePhrase(PhraseBase, PIngestionSourceToRawVaultStorage
         create_table_motif,
         check_table_exist_motif=None,
         update_table_motif=None,
-        branching_motif=None,
         name=None,
     ) -> None:
         self.check_table_exist_motif = check_table_exist_motif
         self.create_table_motif = create_table_motif
         self.update_table_motif = update_table_motif
-        self.branching_motif = branching_motif
         motifs = [
             self.check_table_exist_motif,
             self.create_table_motif,
             self.update_table_motif,
-            self.branching_motif,
         ]
         super().__init__(name=name, motifs=motifs)
 
     def setup(self, table_uri):
         self.create_table_motif.setup(table_uri=table_uri)
-        # self.check_table_exist_motif.setup(
-        #     table_uri=destination_table_uri
-        # )
-        # self.branching_motif.setup(
-        #     condition_motif=self.check_table_exist_motif,
-        #     case_true_motif=self.update_table_motif,
-        #     case_false_motif=self.create_table_motif
-        # )
         return self
 
     def build(self, workflow_dag, movement_group):
