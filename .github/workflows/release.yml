@@ -99,3 +99,36 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --title "$GITHUB_REF_NAME" \
             dist/*
+
+  announce:
+    name: Announce on Discord
+    needs: github-release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    # Only final versions (v2.0.0) are announced; dev, alpha, beta and release
+    # candidates are not. A release created with the workflow token cannot
+    # trigger a separate "release: published" workflow, so this runs as a job here.
+    if: ${{ !contains(github.ref_name, 'dev') && !contains(github.ref_name, 'a') && !contains(github.ref_name, 'b') && !contains(github.ref_name, 'rc') }}
+    permissions:
+      contents: read
+    steps:
+      - name: Post the release to the Discord announcements channel
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_RELEASES_WEBHOOK }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if [ -z "$DISCORD_WEBHOOK" ]; then
+            echo "DISCORD_RELEASES_WEBHOOK is not set; skipping the announcement."
+            exit 0
+          fi
+          version="${TAG#v}"
+          url="https://github.com/${GITHUB_REPOSITORY}/releases/tag/${TAG}"
+          notes="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body)"
+          # Discord messages are limited to 2000 characters.
+          notes="${notes:0:1200}"
+          message="$(printf '📢 Debussy %s is out! 🎶\n\n%s\n\n📦 `pip install debussy==%s`\n📝 Full notes: %s' \
+            "$version" "$notes" "$version" "$url")"
+          jq -n --arg content "$message" '{content: $content, allowed_mentions: {parse: []}}' \
+            | curl --fail --silent --show-error -X POST \
+                -H "Content-Type: application/json" --data @- "$DISCORD_WEBHOOK"
